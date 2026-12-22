@@ -57,6 +57,96 @@ addon.Look = {
     end,
 }
 
+-- the level-up card, boxer style: the dog's face on top, a paw by every line, and a word from him
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
+local CHEERS = {
+    "BORK! Good human. Best human.",
+    "*happy butt wiggle* You did it!",
+    "Zoomies for you! Treats for me?",
+    "I watched the whole thing. Mostly. Woof.",
+    "New level! Is it walk o'clock?",
+}
+function addon.LevelCardCheer(card)
+    if not card.done then return "Keep going, human. I'm guarding your spot." end
+    return CHEERS[(card.level or 0) % #CHEERS + 1]
+end
+-- confetti: little paper bits burst out of the dog's face, flutter down and are gone
+local PIECES, LIFE, GRAVITY = 70, 3.5, 230
+local COLORS = { { 0.31, 0.82, 0.77 }, { 1, 0.82, 0.2 }, { 1, 0.45, 0.65 }, { 0.55, 0.75, 1 }, { 0.6, 0.95, 0.4 }, { 1, 1, 1 } }
+local function Between(a, b) return a + math.random() * (b - a) end
+function addon.ConfettiStep(c, dt)
+    c.age = c.age + dt
+    if c.age >= LIFE then c:Hide(); return end
+    local fade = c.age > LIFE - 1 and (LIFE - c.age) or 1
+    for _, p in ipairs(c.pieces) do
+        p.vy = math.max(p.vy - GRAVITY * dt, -90)                 -- paper falls slowly
+        p.vx = p.vx * (1 - math.min(1, 1.4 * dt))
+        p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+        p.tex:ClearAllPoints()
+        p.tex:SetPoint("CENTER", c, "TOP", p.x + math.sin(c.age * p.sway + p.turn) * 6, p.y)
+        p.tex:SetSize(math.max(1, p.w * math.abs(math.cos(c.age * p.flip + p.turn))), p.h)      -- turning over as it falls
+        p.tex:SetAlpha(fade)
+    end
+end
+function addon.Confetti(f)
+    local c = f.confetti
+    if not c then
+        c = CreateFrame("Frame", nil, f)
+        c:SetAllPoints()
+        c:SetFrameStrata("DIALOG")
+        c.pieces = {}
+        for i = 1, PIECES do
+            local tex = c:CreateTexture(nil, "OVERLAY")
+            local color = COLORS[(i - 1) % #COLORS + 1]
+            tex:SetColorTexture(color[1], color[2], color[3], 1)
+            c.pieces[i] = { tex = tex }
+        end
+        c:SetScript("OnUpdate", addon.ConfettiStep)
+        f.confetti = c
+    end
+    for _, p in ipairs(c.pieces) do
+        p.x, p.y = Between(-20, 20), Between(-15, 10)
+        p.vx, p.vy = Between(-260, 260), Between(30, 220)
+        p.w, p.h = Between(5, 9), Between(3, 6)
+        p.sway, p.flip, p.turn = Between(2, 5), Between(5, 12), Between(0, 6.28)
+    end
+    c.age = 0
+    c:Show()
+    addon.ConfettiStep(c, 0)
+end
+
+function addon.DressLevelCard(f, card, rows)
+    if not f.boxer then
+        f.boxer = true
+        f:SetSize(280, 252)
+        local mark = f:CreateTexture(nil, "BORDER")
+        mark:SetTexture(MEDIA .. "watermark")
+        mark:SetSize(170, 170); mark:SetPoint("CENTER", 0, -10); mark:SetAlpha(0.06)
+        local face = f:CreateTexture(nil, "OVERLAY")
+        face:SetTexture(MEDIA .. "icon")
+        face:SetSize(84, 84); face:SetPoint("CENTER", f, "TOP", 0, -2)
+        f.title:ClearAllPoints(); f.title:SetPoint("TOP", 0, -46)
+        f.under:ClearAllPoints(); f.under:SetPoint("TOP", 0, -72)
+        f.paws = {}
+        for i, line in ipairs(f.rows) do
+            local y = -78 - i * 18
+            line[1]:ClearAllPoints(); line[1]:SetPoint("TOPLEFT", 36, y)
+            line[2]:ClearAllPoints(); line[2]:SetPoint("TOPRIGHT", -24, y)
+            local paw = f:CreateTexture(nil, "OVERLAY")
+            paw:SetTexture(MEDIA .. "paw")
+            paw:SetSize(12, 12); paw:SetPoint("TOPLEFT", 18, y)
+            f.paws[i] = paw
+        end
+        f.cheer = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        f.cheer:SetPoint("BOTTOM", 0, 44)
+        f.cheer:SetWidth(250)
+        f.cheer:SetTextColor(0.31, 0.82, 0.77)
+    end
+    for i, paw in ipairs(f.paws) do paw:SetShown(rows[i] ~= nil) end
+    f.cheer:SetText(addon.LevelCardCheer(card))
+    addon.Confetti(f)
+end
+
 -- a small window of lines (reports): addon.ReportWindow(title, lines)
 local report
 function addon.ReportWindow(title, lines)
@@ -169,7 +259,7 @@ B.EXTRAS = {
       "Keeps the game's own loot sparkle on, so you never walk past a quest item. Graphics presets switch it off; this puts it back." },
     { "Sparkle mining nodes and herbs while Find Minerals / Find Herbs is on", "nodeSparkles", "on", function() B.SparkleApply() end,
       "The game has one sparkle switch for lootable things. With this ticked it is also on while Find Minerals or Find Herbs is switched on in the minimap tracking menu." },
-    { "Show the level-up card by itself when I level (/boxer levelcard shows the last one)", "levelCard", "off", nil,
+    { "Show the level-up card by itself when I level (/boxer levelcard shows the last one)", "levelCard", "on", nil,
       "A card when you level that says how the level went: time, quests handed in, distance walked, money and deaths. The numbers are kept either way." },
     { "Coach and pace: learn from my own play, kept on this computer only (/boxer coach, /boxer pace)", "hiveOn", "off", nil,
       "Measures how much XP you really earn per hour, per zone, from your own play. Nothing is sent to anyone. The coach needs this to have anything to say." },

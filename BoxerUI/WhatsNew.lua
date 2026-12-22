@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.5", title = "Party animal", lines = {
+        "The level-up card got a boxer: the dog's face on top, paw prints, a word of praise and a burst of confetti. It shows by itself when you level.",
+        "See your pack on the map: guild members show as class-coloured dots with a green ring. Off until you tick it in the TrueNorth options. Guild only, and it works with OpenMap both ways.",
+    } },
     { version = "0.0.4", title = "Fresh bones", lines = {
         "Quest, creature and item data updated from QuestieDB 1.1.16.",
     } },

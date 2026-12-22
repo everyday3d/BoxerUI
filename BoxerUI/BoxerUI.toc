@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BoxerUI
 ## Notes: WOOF! Your whole screen in one glass look, fetched by one very good boxer. One window for every part, and a layout mode to nose things around.
-## Version: 0.0.4
+## Version: 0.0.5
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
 ## SavedVariables: BoxerUIDB, GlassSkinDB, DeepsterDB, PillboxUFDB, GabbyDB, BagtasticDB, LazyBagsDB, TippleDB, LibTippleDB, CubbyholeDB, TrueNorthDB, SkillbenchDB, BragBookDB, PallyativeDB, HeyoDB, LazyShamanDB, LazyRiderDB
@@ -106,6 +106,7 @@ Modules\TrueNorth\Carrot.lua
 Modules\TrueNorth\Thanks.lua
 Modules\TrueNorth\Crafts.lua
 Modules\TrueNorth\Bar.lua
+Modules\TrueNorth\GuildMap.lua
 Modules\TrueNorth\Options.lua
 Modules\Skillbench\Core.lua
 Modules\Skillbench\Look.lua

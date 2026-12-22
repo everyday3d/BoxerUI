@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.5
+
+### New
+- The level-up card got a boxer: the dog's face on top, paw prints, a word of praise and a burst of confetti.
+- See your pack on the map: guild members show as class-coloured dots with a green ring on the world map and minimap. Off until you tick it in the TrueNorth options; guild only, and it works with OpenMap both ways.
+- Restart the game after updating.
+
+### Changed
+- The level-up card now shows by itself when you level.
+
 ## 0.0.4
 
 ### Changed

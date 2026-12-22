@@ -214,6 +214,7 @@ function addon.CompassMenu()
         Switch("My quests", "showQuests"),
         Switch("My map pins", "showPins"),
         Switch("My group", "showParty"),
+        Switch("See your pack on the map (they see you too)", "guildMap"),
         Switch("Hand in finished quests", "autoTurnIn"),
         Switch("Lock the compass", "compassLocked"),
     }
@@ -308,6 +309,12 @@ local function Command(msg)
             end
         end
     elseif cmd == "options" or cmd == "settings" then addon.OpenOptions()
+    elseif cmd == "guild" then
+        local db = addon.GetDB()
+        db.guildMap = not db.guildMap
+        addon.RefreshOptions()
+        addon.Print(db.guildMap and "guild members on the map: ON. Guild members who have it on see you too. /tn guild turns it off."
+            or "guild members on the map: off. Your position is no longer sent.")
     elseif cmd == "lock" then
         local db = addon.GetDB()
         db.compassLocked = not db.compassLocked
