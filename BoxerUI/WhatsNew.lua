@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.2", title = "Talk, don't bite", lines = {
+        "The compass no longer shows a skull where nothing needs killing: a quest item to use shows that item's picture, and a friendly person to talk to shows a speech bubble.",
+    } },
     { version = "0.0.1", title = "BoxerUI, first release", lines = {
         "Glass panels along the bottom: the chat window sits inside the left one, the damage meter in the right one, and the Questie quest tracker hangs under the minimap. Panels fade when nothing is happening and wake with the mouse, a whisper or combat.",
         "A welcome tour the first time you run it, pointing at each part of your screen. /boxer welcome shows it again.",

@@ -59,7 +59,7 @@ local function QuestSource(t, top)
     if t.line and t.line ~= "" then name = name .. " - " .. t.line end
     kept = { t.instance, t.x, t.y, QUEST_COLOR, nil, nil,
         { who = t.focused and "Focused quest" or "My quest", name = name,
-          kind = t.done and "turnin" or (top and "kill" or "more") } }
+          kind = t.done and "turnin" or (top and (t.ask or "kill") or "more"), icon = t.icon } }
     store[t] = kept
     return kept
 end

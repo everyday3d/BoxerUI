@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.2
+
+### Fixed
+- The compass no longer shows a skull where nothing needs killing: a quest item to use shows that item's picture, and a friendly person to talk to shows a speech bubble.
+
 ## 0.0.1
 
 First release.

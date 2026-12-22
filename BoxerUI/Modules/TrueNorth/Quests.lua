@@ -144,6 +144,40 @@ local function RefFor(refs, objectives, i, o)
     return nil
 end
 
+-- is this objective just a word with someone? every creature it points at is friendly to my side (or its own words say so)
+function Q.IsTalk(ref, o)
+    local words = (o and o.text or ""):lower()
+    if words:find("speak ", 1, true) or words:find("talk ", 1, true) then return true end
+    if not (ref and ref.store == "npcs") then return false end
+    local side = UnitFactionGroup and UnitFactionGroup("player")
+    local mine = side == "Alliance" and "A" or side == "Horde" and "H" or nil
+    if not mine then return false end
+    for _, id in ipairs(ref.ids) do
+        local f = Field("npcs", id, "friendlyToFaction")
+        if not (type(f) == "string" and f:find(mine, 1, true)) then return false end
+    end
+    return #ref.ids > 0
+end
+
+-- what an open objective asks of me: "talk", or "use" and the item's picture, or nil (kill or collect). A quest with an item
+-- to use is not a chat, however friendly the thing it points at (those are often just a mark on the ground)
+function Q.Ask(i, id, ref, o)
+    local words = (o and o.text or ""):lower()
+    if words:find("speak ", 1, true) or words:find("talk ", 1, true) then return "talk" end
+    if GetQuestLogSpecialItemInfo then
+        local ok, link, icon = pcall(GetQuestLogSpecialItemInfo, i)
+        if ok and link and icon then return "use", icon end
+    end
+    if not Q.IsTalk(ref, o) then return nil end
+    local item = Field("quests", id, "sourceItemId")
+    if type(item) == "number" and item > 0 then
+        local get = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+        local ok, icon = pcall(get or error, item)
+        return "use", ok and icon or nil
+    end
+    return "talk"
+end
+
 --------------------------------------------------------------------------------
 -- My log
 --------------------------------------------------------------------------------
@@ -177,7 +211,8 @@ function Q.Wanted()
                         local ref = not o.finished and RefFor(refs, objectives, n, o)
                         local spots = ref and Q.Spots(ref)
                         if spots and #spots > 0 then
-                            wanted[#wanted + 1] = { id = id, title = title, done = false, line = o.text or "", spots = spots }
+                            local ask, icon = Q.Ask(i, id, ref, o)
+                            wanted[#wanted + 1] = { id = id, title = title, done = false, ask = ask, icon = icon, line = o.text or "", spots = spots }
                         end
                     end
                 end
@@ -219,7 +254,7 @@ function Q.Targets(pinst, px, py)
     for _, w in ipairs(Q.Wanted()) do
         local s, d = Nearest(w.spots, pinst, px, py)
         if s and (not per[w.id] or d < per[w.id].dist) then
-            per[w.id] = { instance = s.instance, x = s.x, y = s.y, title = w.title, line = w.line, done = w.done, id = w.id,
+            per[w.id] = { instance = s.instance, x = s.x, y = s.y, title = w.title, line = w.line, done = w.done, ask = w.ask, icon = w.icon, id = w.id,
                           dist = d, focused = w.id == focus }
         end
     end
