@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.0.6
+
+### New
+- Level-up card: a different heading and saying from the dog for every level from 2 to 60, dog biscuits, and a soft boxer woof.
+- The card lists the dungeons you cleared, with an icon on every line.
+- A bar showing how far you are from 60, and a mount fund bar: about 100g up to level 40, about 1000g from 41.
+- Levels 40 and 60 get bigger cards. 60 has a crown, biscuits raining down the screen and fireworks. Preview them with /boxer levelcard 40 or 60.
+
+### Changed
+- The welcome tour has the dog on it, and the panels stay visible until it closes.
+- The level-up card stays about eight seconds, then fades away.
+- If the guild map keeps hitting an error, it now switches itself off and tells you.
+- Restart the game after updating.
+
 ## 0.0.5
 
 ### New

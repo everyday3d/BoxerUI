@@ -3,6 +3,7 @@
 --   right  : the meter and the icons - back for combat, whispers, or the mouse
 --   tracker: the quest tracker - gone while you have no quests in this zone; otherwise back for quest changes or the mouse.
 --            The mouse over it always brings it back.
+-- Nothing fades while the welcome tour is up (B.touring, set by Welcome.lua).
 -- Switch off with /boxer fade off.
 local ADDON, ns = ...
 local B = ns.B
@@ -103,7 +104,13 @@ ev:SetScript("OnUpdate", function(_, elapsed)
     -- Gabby tells us how far its window has faded
     local g = ns.mods and ns.mods.Gabby
     if g and g.addon and not g.addon.ShadeHook then g.addon.ShadeHook = function(a) B.chatShade = a end end
-    local on = B.FadeOn()
+    -- the welcome tour points at these parts, so they all stay up until it closes (and the usual quiet time after)
+    local touring = B.touring
+    if touring then
+        for k in pairs(woke) do Wake(k) end
+        if g and g.addon and g.addon.ChatWake then g.addon.ChatWake() end
+    end
+    local on = B.FadeOn() and not touring
     for key in pairs(shade) do
         local p = Panel(key)
         if p and p:IsShown() then

@@ -15,32 +15,42 @@ end
 
 local STEPS = {
     { title = "Welcome to BoxerUI",
+      woof = "Oh! A new friend! Follow me, I know where everything is. Mostly.",
       text = "One glass-style home for your whole screen: chat, the damage meter, unit frames, bags, action bars, tooltips and more, all in the same look and all in one place.\n\nThis tour takes about a minute. It points at each part as it goes. You can leave any time, and it is always back with /boxer welcome." },
     { title = "The left panel: chat",
+      woof = "This is where people bark at each other.",
       text = "Your chat lives here, in its own glass window with tabs: General, Guild, Party and Trade.\n\nThe box at the bottom has a channel button: pick Say, Party, Guild and so on, and it remembers. Click the Guild or Party tab and it speaks there; any other tab goes back to Say.\n\nWhen things are quiet the panel fades away. Move the mouse over it, or start typing, and it comes back.",
       target = function() return Named("BoxerUILeftPanel") end },
     { title = "The right panel: meter and icons",
+      woof = "It counts who bit the hardest. I vote you.",
       text = "The damage meter sits in the right panel. Switch between damage, healing and more, this fight or overall. Live bars show while you fight.\n\nAlong its top is a strip of icons: Heyo (whispers), your hearthstone, your bags and the game menu. Drag any of them left or right to put them in the order you like.",
       target = function() return Named("BoxerUIRightStrip", "BoxerUIRightPanel") end },
     { title = "The hearthstone",
+      woof = "The go-home rock. My favourite word is home. After dinner.",
       text = "A green tick on the hearthstone means it is ready. If it is on cooldown, the time left is shown on it instead. Click it to go home.",
       target = function() return Named("BoxerUIHearthButton") end },
     { title = "Your frames",
+      woof = "That's your face in the circle. Very handsome. Needs more jowl.",
       text = "Your player frame is a slim pill with a round portrait. The ring round the portrait is your experience: hover the ring or the bar under your health for the details, including rested XP, how long Bonus XP has left and what your finished quests would give.\n\nBuffs sit above the frame, with debuffs stacked above them, clear of your action bars.",
       target = function() return Named("PillboxUF_playerFrame") end },
     { title = "Action bars and experience",
+      woof = "Buttons! I'm not allowed to press them. Paws too big.",
       text = "BoxerUI has its own action bars. They use the spells already on your bars and your key bindings. The stance or form buttons sit beside them, and a thin experience bar runs along the bottom.\n\nQuick keybind: point at a button and press a key to put it there (/boxer keys).",
       target = function() return Named("BoxerUIBar1", "BoxerUIXPBar") end },
     { title = "Quests and the minimap",
+      woof = "Walkies list on the side. I'm ready. I've been ready.",
       text = "The quest tracker hangs under the minimap. It fades when nothing is happening.\n\nThe little buttons on the minimap (tracking, calendar, the sun and the rest) can be dragged round its rim. They stay where you drop them. /boxer mapicons reset puts them back.",
       target = function() return Named("Questie_BaseFrame", "BoxerUITrackerPanel", "Minimap") end },
     { title = "The BoxerUI window",
+      woof = "My toy box. You can move things. I won't chew them.",
       text = "Open it with the gear icon, or /boxer. The Home page lists every part and whether it is running. There is a tab for each part, with all of its options on it and what it does written at the top. Hover over any tick box and it tells you what it does.\n\nLayout mode lets you drag frames wherever you want. The Characters tab lets one character have its own settings.",
       button = { "Open the BoxerUI window", function() if B.Toggle then B.Toggle() end end } },
     { title = "Good to know",
+      woof = "Good human. You did the whole walk. Biscuit?",
       text = "/boxer             open the BoxerUI window\n/boxer new         what changed in this version\n/boxer welcome     this tour again\n/boxer fade off    stop the panels fading when quiet\n/boxer why         shows which parts are running and why\n\nYour old settings were copied the first time BoxerUI ran. /boxer restore puts them back.\n\nThat is the tour. Enjoy." },
 }
 
+local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\"
 local card, index
 local spot
 
@@ -94,6 +104,7 @@ local function Render()
     if not (card and s) then return end
     card.title:SetText(s.title)
     card.body:SetText(s.text)
+    card.woof:SetText(s.woof or "")
     card.count:SetText(string.format("%d / %d", index, #STEPS))
     card.back:SetEnabled(index > 1)
     local last = index == #STEPS
@@ -101,7 +112,9 @@ local function Render()
     if s.button then card.extra.text:SetText(s.button[1]); card.extra:Show() else card.extra:Hide() end
     card.skip:SetShown(not last)
     for i, d in ipairs(card.dots) do
-        if i == index then d:SetColorTexture(gold[1], gold[2], gold[3], 1) else d:SetColorTexture(teal[1], teal[2], teal[3], 0.35) end
+        -- a paw print per card: the ones walked so far are lit
+        if i == index then d:SetVertexColor(gold[1], gold[2], gold[3], 1); d:SetSize(18, 18)
+        else d:SetVertexColor(teal[1], teal[2], teal[3], i < index and 0.9 or 0.3); d:SetSize(13, 13) end
     end
     local target = s.target and s.target() or nil
     Spotlight(target)
@@ -113,8 +126,8 @@ end
 function B.Welcome(step)
     if not card then
         card = CreateFrame("Frame", "BoxerUIWelcome", UIParent, "BackdropTemplate")
-        card:SetSize(580, 360)
-        card:SetPoint("CENTER", 0, 120)
+        card:SetSize(580, 430)
+        card:SetPoint("CENTER", 0, 100)
         card:SetFrameStrata("FULLSCREEN_DIALOG")
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
         card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
@@ -122,28 +135,43 @@ function B.Welcome(step)
         card:SetScript("OnDragStart", function(self) self:StartMoving() end)
         card:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
         if UISpecialFrames then table.insert(UISpecialFrames, "BoxerUIWelcome") end
-        card:SetScript("OnHide", function() if spot then spot:Hide() end end)
+        card:SetScript("OnShow", function() B.touring = true end)
+        card:SetScript("OnHide", function() B.touring = nil; if spot then spot:Hide() end end)
 
         card.icon = card:CreateTexture(nil, "ARTWORK")
-        card.icon:SetSize(48, 48); card.icon:SetPoint("TOPLEFT", 20, -16)
-        card.icon:SetTexture("Interface\\AddOns\\BoxerUI\\media\\icon")
+        card.icon:SetSize(96, 96); card.icon:SetPoint("CENTER", card, "TOP", 0, -2)       -- the dog, peeking over the top
+        card.icon:SetTexture(MEDIA .. "icon")
+        local mark = card:CreateTexture(nil, "BORDER")
+        mark:SetTexture(MEDIA .. "watermark")
+        mark:SetSize(230, 230); mark:SetPoint("CENTER", 0, -6); mark:SetAlpha(0.07)
         card.title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-        card.title:SetPoint("LEFT", card.icon, "RIGHT", 14, 0)
-        card.title:SetTextColor(0.95, 0.97, 0.97)
+        card.title:SetPoint("TOP", 0, -56)
+        card.title:SetTextColor(gold[1], gold[2], gold[3])
         card.count = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         card.count:SetPoint("TOPRIGHT", -20, -22); card.count:SetTextColor(teal[1], teal[2], teal[3])
         local rule = card:CreateTexture(nil, "ARTWORK")
-        rule:SetPoint("TOPLEFT", 20, -78); rule:SetPoint("TOPRIGHT", -20, -78); rule:SetHeight(1)
+        rule:SetPoint("TOPLEFT", 20, -86); rule:SetPoint("TOPRIGHT", -20, -86); rule:SetHeight(1)
         rule:SetColorTexture(teal[1], teal[2], teal[3], 0.4)
 
         card.body = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        card.body:SetPoint("TOPLEFT", 22, -94); card.body:SetPoint("RIGHT", card, "RIGHT", -22, 0)
+        card.body:SetPoint("TOPLEFT", 22, -102); card.body:SetPoint("RIGHT", card, "RIGHT", -22, 0)
         card.body:SetJustifyH("LEFT"); card.body:SetJustifyV("TOP"); card.body:SetSpacing(3)
+
+        -- what the dog has to say about it, a paw either side
+        card.woof = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        card.woof:SetPoint("BOTTOM", 0, 84); card.woof:SetWidth(480)
+        card.woof:SetTextColor(teal[1], teal[2], teal[3])
+        for _, x in ipairs({ 18, 544 }) do
+            local paw = card:CreateTexture(nil, "OVERLAY")
+            paw:SetTexture(MEDIA .. "paw")
+            paw:SetSize(18, 18); paw:SetPoint("BOTTOMLEFT", x, 82)
+        end
 
         card.dots = {}
         for i = 1, #STEPS do
             local d = card:CreateTexture(nil, "ARTWORK")
-            d:SetSize(8, 8); d:SetPoint("BOTTOM", card, "BOTTOM", (i - (#STEPS + 1) / 2) * 14, 74)
+            d:SetTexture(MEDIA .. "paw")
+            d:SetSize(13, 13); d:SetPoint("CENTER", card, "BOTTOM", (i - (#STEPS + 1) / 2) * 22, 66)
             card.dots[i] = d
         end
 

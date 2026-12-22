@@ -4,6 +4,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.6", title = "Who's a good level?", lines = {
+        "Every level from 2 to 60 gets its own word from the dog, with dog biscuits and a soft woof. The card lists the dungeons you cleared and stays about eight seconds.",
+        "Two new bars on the card: how far you are from 60, and your mount fund (about 100g up to level 40, about 1000g from 41).",
+        "Levels 40 and 60 are the big ones. 60 has a crown, biscuit rain and fireworks. Peek with /boxer levelcard 40 or 60.",
+        "The welcome tour has the dog on it, and nothing fades until it closes. Restart the game after updating.",
+    } },
     { version = "0.0.5", title = "Party animal", lines = {
         "The level-up card got a boxer: the dog's face on top, paw prints, a word of praise and a burst of confetti. It shows by itself when you level.",
         "See your pack on the map: guild members show as class-coloured dots with a green ring. Off until you tick it in the TrueNorth options. Guild only, and it works with OpenMap both ways.",
