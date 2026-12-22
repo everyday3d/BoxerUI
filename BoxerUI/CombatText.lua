@@ -1,5 +1,6 @@
 -- BoxerUI's scrolling combat text (experimental, off to start with): two small areas, "Out" (what you do to your target) and
--- "In" (what hits you and heals you), with crits that hold and pop, quick repeat hits merged, and three movement styles.
+-- "In" (what hits you and heals you). The "blizzard" style (the usual one) works like the game's own numbers: they rise off the
+-- nameplate of what you hit, one per hit, and crits punch in big. Three more styles stay in the two areas and merge quick hits.
 -- Written from scratch for BoxerUI. Ideas only from the way other combat text addons cope with Forever, which hides the combat log.
 --
 -- What it can know: the game tells an addon what happened to a unit (UNIT_COMBAT: the kind of hit, crit flag, amount, school),
@@ -9,17 +10,18 @@
 local ADDON, ns = ...
 local B = ns.B
 
-local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+local FONT = DAMAGE_TEXT_FONT or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local DURATION = { scroll = 1.9, pop = 1.4, fountain = 1.7 }
+local DURATION = { blizzard = 1.5, scroll = 1.9, pop = 1.4, fountain = 1.7 }
 local RISE = 110
 local MERGE = 0.2             -- seconds: readable hits of one kind this close together become one number
 
 function B.CombatTextDB()
     local db = B.DB()
-    db.sct = db.sct or { on = false, style = "scroll", size = 22, nameplates = false, heals = true, incoming = true,
+    db.sct = db.sct or { on = false, style = "blizzard", size = 22, nameplates = false, heals = true, incoming = true,
                          areas = { out = { x = 140, y = 60 }, inc = { x = -140, y = 60 } } }
     local d = db.sct
+    if not d.blizz then d.blizz, d.style = true, "blizzard" end      -- once: settings saved before this style existed
     d.areas = d.areas or {}
     d.areas.out = d.areas.out or { x = 140, y = 60 }
     d.areas.inc = d.areas.inc or { x = -140, y = 60 }
@@ -105,6 +107,13 @@ local function Spawn(areaKey, spec)
     local d = B.CombatTextDB()
     local a = Area(areaKey)
     local now = GetTime()
+    local blizz = d.style == "blizzard"
+    if blizz then spec.merge = nil end      -- the game shows every hit
+    local plate
+    if blizz and spec.unit and C_NamePlate and C_NamePlate.GetNamePlateForUnit then
+        local ok, p = pcall(C_NamePlate.GetNamePlateForUnit, spec.unit)
+        plate = ok and p or nil
+    end
     -- readable hits of one kind in a burst become one number
     if spec.merge and spec.amount and not Hidden(spec.amount) then
         for _, ln in ipairs(active) do
@@ -125,11 +134,12 @@ local function Spawn(areaKey, spec)
         -- a hidden amount is handed to the text to fill in, never read
         if not (fs.SetFormattedText and pcall(fs.SetFormattedText, fs, spec.fmt or "%d", spec.amount)) then fs:SetText("") end
     else fs:SetText(string.format(spec.fmt or "%d", spec.amount or 0)) end
-    fs:ClearAllPoints(); fs:SetPoint("CENTER", a, "CENTER", 0, 0)
+    fs:ClearAllPoints()
+    if plate then fs:SetPoint("CENTER", plate, "TOP", 0, 0) else fs:SetPoint("CENTER", a, "CENTER", 0, 0) end
     fs:SetAlpha(1); fs:Show()
-    local style = spec.crit and "crit" or d.style
+    local style = (blizz and "blizzard") or (spec.crit and "crit") or d.style
     local ln = { fs = fs, area = a, born = now, style = style, dir = (areaKey == "out") and 1 or 1,
-                 sway = (math.random() - 0.5) * 2, value = (not Hidden(spec.amount)) and spec.amount or nil, mergeKey = spec.merge, crit = spec.crit }
+                 sway = (math.random() - 0.5) * 2, value = (not Hidden(spec.amount)) and spec.amount or nil, mergeKey = spec.merge, crit = spec.crit, plate = plate }
     active[#active + 1] = ln
     return ln
 end
@@ -138,7 +148,7 @@ B.CombatTextSpawn = Spawn
 local function Animate(now)
     for i = #active, 1, -1 do
         local ln = active[i]
-        local dur = ln.crit and 1.6 or (DURATION[ln.style] or 1.9)
+        local dur = ln.crit and (ln.style == "blizzard" and 1.8 or 1.6) or (DURATION[ln.style] or 1.9)
         local p = (now - ln.born) / dur
         if p >= 1 then
             ln.fs:Hide(); ln.fs:ClearAllPoints()
@@ -146,7 +156,17 @@ local function Animate(now)
             table.remove(active, i)
         else
             local x, y, scale = 0, 0, 1
-            if ln.crit then
+            if ln.style == "blizzard" then
+                if ln.crit then
+                    -- punches in very big, settles a little above normal size and barely moves
+                    scale = (p < 0.12) and (2.2 - 1.0 * (p / 0.12)) or 1.2
+                    y = 10 + p * 18
+                else
+                    scale = (p < 0.08) and (1.35 - 0.35 * (p / 0.08)) or 1
+                    x = ln.sway * 28
+                    y = p * RISE * 0.7
+                end
+            elseif ln.crit then
                 -- pops in big, settles, holds in place, then drifts up as it fades
                 if p < 0.1 then scale = 1.5 - 0.5 * (p / 0.1) else scale = 1 end
                 y = (p > 0.6) and ((p - 0.6) / 0.4 * RISE * 0.4) or 0
@@ -161,12 +181,33 @@ local function Animate(now)
             end
             ln.fs:SetScale(scale)
             ln.fs:ClearAllPoints()
-            ln.fs:SetPoint("CENTER", ln.area, "CENTER", x, y)
+            if ln.frozen then ln.fs:SetPoint("CENTER", UIParent, "BOTTOMLEFT", ln.frozen[1] + x, ln.frozen[2] + y)
+            elseif ln.plate then ln.fs:SetPoint("CENTER", ln.plate, "TOP", x, y)
+            else ln.fs:SetPoint("CENTER", ln.area, "CENTER", x, y) end
             ln.fs:SetAlpha(p > 0.7 and (1 - (p - 0.7) / 0.3) or 1)
         end
     end
 end
 B.CombatTextAnimate = Animate
+
+-- a nameplate is going away (and will be handed to another creature): its numbers stay where they are on the screen
+local function PlateGone(unit)
+    if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
+    local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+    if not (ok and plate) then return end
+    for _, ln in ipairs(active) do
+        if ln.plate == plate then
+            local at
+            pcall(function()
+                local k = plate:GetEffectiveScale() / ln.area:GetEffectiveScale()
+                local cx = plate:GetCenter()
+                at = { cx * k, plate:GetTop() * k }
+            end)
+            ln.plate, ln.frozen = nil, at
+            if not at then ln.born = -1e9 end
+        end
+    end
+end
 
 -- what happened to a unit
 local function Handle(unit, event, flag, amount, school)
@@ -187,13 +228,13 @@ local function Handle(unit, event, flag, amount, school)
     if not (isTarget or (isPlate and d.nameplates)) then return end
     if isPlate and Plain(UnitIsUnit, unit, "target") then return end      -- the target's own event already came
     if Plain(UnitCanAttack, "player", unit) ~= true then
-        if event == "HEAL" and d.heals and isTarget then Spawn("out", { amount = amount, fmt = "+%d", colour = { 0.4, 1, 0.5 }, crit = crit, merge = "oh" .. tostring(crit)}) end
+        if event == "HEAL" and d.heals and isTarget then Spawn("out", { amount = amount, fmt = "+%d", colour = { 0.4, 1, 0.5 }, crit = crit, unit = unit, merge = "oh" .. tostring(crit)}) end
         return
     end
     if not (UnitAffectingCombat and Plain(UnitAffectingCombat, "player")) then return end
-    if MISSES[event] then Spawn("out", { text = MISSES[event], colour = { 0.75, 0.75, 0.75 } }); return end
+    if MISSES[event] then Spawn("out", { text = MISSES[event], colour = { 0.9, 0.9, 0.9 }, unit = unit }); return end
     if event == "WOUND" then
-        Spawn("out", { amount = amount, fmt = crit and "%d!" or "%d", colour = colour, crit = crit, merge = "d" .. tostring(school) .. tostring(crit)})
+        Spawn("out", { amount = amount, fmt = crit and "%d!" or "%d", colour = colour, crit = crit, unit = unit, merge = "d" .. tostring(school) .. tostring(crit)})
     end
 end
 B.CombatTextHandle = Handle
@@ -226,7 +267,7 @@ end
 
 function B.CombatTextSet(key, value)
     local d = B.CombatTextDB()
-    if key == "style" and (value == "scroll" or value == "pop" or value == "fountain") then d.style = value
+    if key == "style" and (value == "blizzard" or value == "scroll" or value == "pop" or value == "fountain") then d.style = value
     elseif key == "size" then d.size = math.max(12, math.min(48, tonumber(value) or d.size))
     elseif key == "nameplates" or key == "heals" or key == "incoming" then d[key] = value and true or false end
 end
@@ -236,7 +277,10 @@ function B.StartCombatText()
     Area("out"); Area("inc")
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("UNIT_COMBAT")
-    ev:SetScript("OnEvent", function(_, event, ...) if event == "UNIT_COMBAT" then Handle(...) end end)
+    ev:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+    ev:SetScript("OnEvent", function(_, event, ...)
+        if event == "UNIT_COMBAT" then Handle(...) elseif event == "NAME_PLATE_UNIT_REMOVED" then PlateGone(...) end
+    end)
     driver = CreateFrame("Frame")
     driver:SetScript("OnUpdate", function() if #active > 0 then Animate(GetTime()) end end)
     B.combatTextEvents = ev

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.3
+
+### New
+- Combat text has a Blizzard style, on by default: numbers rise off the enemy's nameplate, one per hit, with big crits marked with a !.
+
+### Fixed
+- Errors about blocked action and stance bars in combat, and about casting from the spellbook.
+- The sections on BoxerUI's page in the game's Options no longer step off the right side of the window.
+
 ## 0.0.2
 
 ### Fixed

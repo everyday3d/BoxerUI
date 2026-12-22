@@ -72,7 +72,7 @@ for _, g in ipairs(GROUPS) do
             end
         end)
         x = x + 156
-        if key == g[2][#g[2]] then prev = b end
+        if key == g[2][1] then prev = b end          -- the next heading hangs under the FIRST button, or the page walks off right
     end
 end
 

@@ -86,7 +86,7 @@ function B.BuildFeatures(page, Tip)
     test:SetScript("OnClick", function() B.CombatTextTest() end)
     Tip(test, "Show samples", "Puts a few sample numbers in both areas so you can see how they look and move them.")
     local c2 = Row(page, c1)
-    local STYLES = { "scroll", "pop", "fountain" }
+    local STYLES = { "blizzard", "scroll", "pop", "fountain" }
     local styleBtn = CreateFrame("Button", nil, c2, "UIPanelButtonTemplate")
     styleBtn:SetSize(200, 22); styleBtn:SetPoint("LEFT", 28, 0)
     local function StyleText() styleBtn:SetText("Movement: " .. tostring(B.CombatTextDB().style)) end
@@ -95,7 +95,7 @@ function B.BuildFeatures(page, Tip)
         for i, s in ipairs(STYLES) do if s == cur then B.CombatTextSet("style", STYLES[i % #STYLES + 1]); break end end
         StyleText()
     end)
-    Tip(styleBtn, "Movement", "How the numbers move: scroll (rise and fade), pop (jump and fade) or fountain (arc out).")
+    Tip(styleBtn, "Movement", "How the numbers move: blizzard (like the game's own, rising off what you hit), or in the Out area: scroll, pop or fountain.")
     updates[#updates + 1] = StyleText
     Step(c2, 250, "Size", function() return B.CombatTextDB().size end, function(v) B.CombatTextSet("size", v) end, 2, Tip, "How big the numbers are.")
     local c3 = Row(page, c2)

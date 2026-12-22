@@ -404,6 +404,8 @@ end
 --------------------------------------------------------------------------------
 function B.PlaceStance()
     if InCombatLockdown and InCombatLockdown() then return end       -- the game's stance bar is a locked frame in a fight
+    local ours = _G.BoxerUIBar1
+    if ours and ours.IsShown and ours:IsShown() then return end     -- our form button stands in: never move the game's
     local first = _G.StanceButton1
     local bar = _G.StanceBar or _G.StanceBarFrame
     -- the game's own name for it differs from version to version: fall back to the first button, which the rest hang from
@@ -425,13 +427,10 @@ function B.PlaceStance()
     end
     B.placingStance = true
     local done = pcall(function()
-        bar:SetMovable(true)
-        if bar.SetUserPlaced then bar:SetUserPlaced(true) end
-        bar:ClearAllPoints()
-        -- beside the first action bar, on its left, so the forms are always at hand
-        local bar1 = _G.BoxerUIBar1
-        if bar1 and bar1.IsShown and bar1:IsShown() then bar:SetPoint("BOTTOMRIGHT", bar1, "BOTTOMLEFT", -10, 0)
-        else bar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", lx + 300, ly + lh + 6) end
+        -- the ...Base moves: the game's own SetPoint on this bar runs its Edit Mode code, which would then be marked as ours
+        local clear, set = bar.ClearAllPointsBase or bar.ClearAllPoints, bar.SetPointBase or bar.SetPoint
+        clear(bar)
+        set(bar, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", lx + 300, ly + lh + 6)
     end)
     B.placingStance = false
 end

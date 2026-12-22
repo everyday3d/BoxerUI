@@ -4,6 +4,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.3", title = "Down, errors!", lines = {
+        "Combat text has a Blizzard style, on by default: numbers rise off the enemy's nameplate, one per hit, with big crits marked with a !.",
+        "Errors about blocked action and stance bars in combat, and about casting from the spellbook.",
+        "The sections on BoxerUI's page in the game's Options no longer step off the right side of the window.",
+    } },
     { version = "0.0.2", title = "Talk, don't bite", lines = {
         "The compass no longer shows a skull where nothing needs killing: a quest item to use shows that item's picture, and a friendly person to talk to shows a speech bubble.",
     } },
