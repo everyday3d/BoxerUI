@@ -25,7 +25,8 @@ B.SCOPES = {
 }
 -- these stay for the whole account: the list of characters, the backup, and which modules are built in (that has to be known
 -- before anything loads)
-local RESERVED = { chars = true, backup = true, embed = true, carry = true, migrated = true, handed = true }
+local RESERVED = { chars = true, backup = true, embed = true, carry = true, migrated = true, handed = true,
+    own = true, fetch = true, choice = true, off = true, gaveBack = true }
 
 local stash = {}        -- scope key -> the account's settings while this character's own are in place
 
@@ -144,6 +145,7 @@ end
 function B.Migrate()
     local d = BoxerUIDB
     if not d then return end
+    if d.choice == "default" then return end          -- asked on arrival, and they wanted a fresh start (Import.lua)
     d.migrated = d.migrated or {}
     local orig = d.backup and d.backup.original and d.backup.original.vars
     for _, s in ipairs(B.SCOPES) do
@@ -172,6 +174,7 @@ f:RegisterEvent("PLAYER_LOGOUT")
 f:SetScript("OnEvent", function(self, event, arg)
     if event == "ADDON_LOADED" and arg == ADDON then
         self:UnregisterEvent("ADDON_LOADED")
+        if B.ImportAtLoad then pcall(B.ImportAtLoad) end
         pcall(B.Migrate)
         B.ProfilesStart()
     elseif event == "PLAYER_LOGOUT" then

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.7
+
+Fully restart the game after updating (this version adds a new file).
+
+### New
+- Bringing your own toys? If you used our separate addons before, BoxerUI asks whether to fetch your old settings or start with its own. Ask again any time with /boxer import.
+- Turn BoxerUI off (the button in its window, or /boxer off) and pick which of your addons come back.
+- Heyo: an Invite button at the top of a chat brings that person into your group.
+
+### Fixed
+- The quest tracker stays in its panel when the minimap is resized.
+- An error from the "Bags full? Toss this" window, and missing item names and prices in the built-in helpers.
+
 ## 0.0.6
 
 ### New

@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: BoxerUI
 ## Notes: WOOF! Your whole screen in one glass look, fetched by one very good boxer. One window for every part, and a layout mode to nose things around.
-## Version: 0.0.6
+## Version: 0.0.7
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
 ## SavedVariables: BoxerUIDB, GlassSkinDB, DeepsterDB, PillboxUFDB, GabbyDB, BagtasticDB, LazyBagsDB, TippleDB, LibTippleDB, CubbyholeDB, TrueNorthDB, SkillbenchDB, BragBookDB, PallyativeDB, HeyoDB, LazyShamanDB, LazyRiderDB
 ## IconTexture: Interface\AddOns\BoxerUI\media\icon
-## OptionalDeps: PillboxUF, Bagtastic, Gabby, Tipple, Cubbyhole, Deepster, GlassSkin, TrueNorth, Skillbench, BragBook, LazyRider, LazyShaman, Pallyative
+## OptionalDeps: PillboxUF, Bagtastic, Gabby, Tipple, Cubbyhole, Deepster, GlassSkin, TrueNorth, Skillbench, BragBook, LazyRider, LazyShaman, Pallyative, Heyo, LazyBags
 
 libs\LibStub\LibStub.lua
 libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
@@ -154,5 +154,6 @@ Modules\BoxerExtras\Hive.lua
 Modules\BoxerExtras\Coach.lua
 # <<< built-in modules
 OptionsHubEnd.lua
+Import.lua
 Window.lua
 Skin.lua

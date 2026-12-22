@@ -10,6 +10,13 @@ local ns = host.mods.Bagtastic
 local addon = {}
 ns.addon = addon
 
+-- this client keeps the item functions in C_Item only: bring the old names back, or the shared files call nothing
+if C_Item then
+    if not GetItemInfo and C_Item.GetItemInfo then GetItemInfo = C_Item.GetItemInfo end
+    if not GetItemCount and C_Item.GetItemCount then GetItemCount = C_Item.GetItemCount end
+    if not GetItemIcon and C_Item.GetItemIconByID then GetItemIcon = C_Item.GetItemIconByID end
+end
+
 -- the shared files talk about BoxerUI and its command: say mine instead
 local SWAPS = {
     { "/boxer bags", "/bt" },

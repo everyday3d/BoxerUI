@@ -5,6 +5,13 @@ local ADDON, ns = ...
 local B = {}
 ns.B = B
 
+-- this client keeps the item functions in C_Item only: bring the old names back, or the built-in modules call nothing
+if C_Item then
+    if not GetItemInfo and C_Item.GetItemInfo then GetItemInfo = C_Item.GetItemInfo end
+    if not GetItemCount and C_Item.GetItemCount then GetItemCount = C_Item.GetItemCount end
+    if not GetItemIcon and C_Item.GetItemIconByID then GetItemIcon = C_Item.GetItemIconByID end
+end
+
 -- the modules: the addon folder (what the game loads), the slash command that opens its options, a plain line on what it does,
 -- and how to unlock it for layout mode (only where the module has a lock to turn)
 B.MODULES = {
@@ -135,7 +142,7 @@ function B.HandOver()
                         end
                     end
                 end
-                if pcall(api.DisableAddOn, m.addon) then done[#done + 1] = m.name end
+                if pcall(api.DisableAddOn, m.addon) then done[#done + 1] = m.name; d.off = d.off or {}; d.off[m.addon] = true end
             end
         end
     end
@@ -148,7 +155,9 @@ local hand = CreateFrame("Frame")
 hand:RegisterEvent("PLAYER_LOGIN")
 hand:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    if C_Timer and C_Timer.After then C_Timer.After(5, function() pcall(B.HandOver) end) end
+    if C_Timer and C_Timer.After then C_Timer.After(5, function()
+        if not (B.ImportNeedsAsk and B.ImportNeedsAsk()) then pcall(B.HandOver) end          -- else the pop-up does it (Import.lua)
+    end) end
 end)
 
 -- a small window with text that stays: select it with the mouse and copy it with Ctrl+C
@@ -261,6 +270,8 @@ local function Command(msg)
     elseif cmd == "backup" then
         local ok, n = B.TakeBackup("latest")
         B.Print(ok and ("kept a newer copy of the settings of " .. n .. " addon(s)") or "could not keep a copy")
+    elseif cmd == "import" then B.ImportAsk()
+    elseif cmd == "off" then B.OffWindow()
     elseif cmd == "restore" then
         local which = (msg or ""):lower():find("latest") and "latest" or "original"
         if not B.RestoreBackup(which) then B.Print("there is no " .. which .. " copy to put back") end

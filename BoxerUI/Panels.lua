@@ -39,10 +39,14 @@ function B.PanelRect(key)
         local top = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 1080
         if type(top) ~= "number" then top = 1080 end
         local mm = _G.Minimap
+        -- a minimap with its own scale says where it is in its own units: put that into screen units
+        local s = 1
+        if mm and mm.GetEffectiveScale and UIParent.GetEffectiveScale then s = mm:GetEffectiveScale() / UIParent:GetEffectiveScale() end
+        if type(s) ~= "number" or s <= 0 then s = 1 end
         local bottom = mm and mm.GetBottom and mm:GetBottom()
-        if type(bottom) ~= "number" then bottom = top - 250 end
+        if type(bottom) == "number" then bottom = bottom * s else bottom = top - 250 end
         local right = mm and mm.GetRight and mm:GetRight()
-        if type(right) == "number" and right > p.w then x = right - p.w end
+        if type(right) == "number" and right * s > p.w then x = right * s - p.w end
         return x, math.max(MARGIN, bottom - GAP - p.h), p.w, p.h
     end
     return x, MARGIN, p.w, p.h
@@ -232,12 +236,19 @@ function B.BareTracker(d, docked)
     end
 end
 
+local hungAt      -- where the panel under the minimap was last put
 function B.PinTracker()
     local d = BoxerUIDB
     if not d then return false end
     local t = d.panels and d.panels.tracker
     local docked = t and t.docked and t.show and true or false
     B.BareTracker(d, docked)
+    -- the minimap can move or be resized after the panels were placed: the panel goes with it, not only the tracker
+    if docked then
+        local px, py = B.PanelRect("tracker")
+        local at = math.floor(px + 0.5) .. ":" .. math.floor(py + 0.5)
+        if at ~= hungAt then hungAt = at; B.PlacePanels() end
+    end
     if not docked or d.layout then return false end
     if InCombatLockdown and InCombatLockdown() then return false end
     local f = _G.Questie_BaseFrame

@@ -4,6 +4,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.7", title = "Fetch!", lines = {
+        "Used our separate addons before? BoxerUI asks whether to fetch your old settings or use its own. /boxer import asks again.",
+        "Turning BoxerUI off (the button, or /boxer off) lets you pick which of your addons come back.",
+        "Heyo has an Invite button at the top of a chat.",
+        "Good boy now stays put: the quest tracker sits in its panel, and the toss-this window no longer throws an error. Restart the game after updating.",
+    } },
     { version = "0.0.6", title = "Who's a good level?", lines = {
         "Every level from 2 to 60 gets its own word from the dog, with dog biscuits and a soft woof. The card lists the dungeons you cleared and stays about eight seconds.",
         "Two new bars on the card: how far you are from 60, and your mount fund (about 100g up to level 40, about 1000g from 41).",
