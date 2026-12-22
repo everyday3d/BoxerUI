@@ -1,0 +1,8 @@
+<Bindings>
+    <Binding name="HEYO_TOGGLE" header="HEYO">
+        SlashCmdList["HEYO"]("")
+    </Binding>
+    <Binding name="HEYO_PALETTE">
+        SlashCmdList["HEYO"]("go")
+    </Binding>
+</Bindings>

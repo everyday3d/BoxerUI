@@ -1,0 +1,182 @@
+-- BoxerUI's welcome tour: a short walk round the screen, one card at a time, with a glowing outline round the part being talked
+-- about. Opens once on a first run (before What's new), and any time with /boxer welcome or the Tour button in the BoxerUI window.
+local ADDON, ns = ...
+local B = ns.B
+
+local teal = { 0.31, 0.82, 0.77 }
+local gold = { 0.96, 0.78, 0.38 }
+
+local function Named(...)
+    for _, n in ipairs({ ... }) do
+        local f = _G[n]
+        if f and f.IsShown and f:IsShown() then return f end
+    end
+end
+
+local STEPS = {
+    { title = "Welcome to BoxerUI",
+      text = "One glass-style home for your whole screen: chat, the damage meter, unit frames, bags, action bars, tooltips and more, all in the same look and all in one place.\n\nThis tour takes about a minute. It points at each part as it goes. You can leave any time, and it is always back with /boxer welcome." },
+    { title = "The left panel: chat",
+      text = "Your chat lives here, in its own glass window with tabs: General, Guild, Party and Trade.\n\nThe box at the bottom has a channel button: pick Say, Party, Guild and so on, and it remembers. Click the Guild or Party tab and it speaks there; any other tab goes back to Say.\n\nWhen things are quiet the panel fades away. Move the mouse over it, or start typing, and it comes back.",
+      target = function() return Named("BoxerUILeftPanel") end },
+    { title = "The right panel: meter and icons",
+      text = "The damage meter sits in the right panel. Switch between damage, healing and more, this fight or overall. Live bars show while you fight.\n\nAlong its top is a strip of icons: Heyo (whispers), your hearthstone, your bags and the game menu. Drag any of them left or right to put them in the order you like.",
+      target = function() return Named("BoxerUIRightStrip", "BoxerUIRightPanel") end },
+    { title = "The hearthstone",
+      text = "A green tick on the hearthstone means it is ready. If it is on cooldown, the time left is shown on it instead. Click it to go home.",
+      target = function() return Named("BoxerUIHearthButton") end },
+    { title = "Your frames",
+      text = "Your player frame is a slim pill with a round portrait. The ring round the portrait is your experience: hover the ring or the bar under your health for the details, including rested XP, how long Bonus XP has left and what your finished quests would give.\n\nBuffs sit above the frame, with debuffs stacked above them, clear of your action bars.",
+      target = function() return Named("PillboxUF_playerFrame") end },
+    { title = "Action bars and experience",
+      text = "BoxerUI has its own action bars. They use the spells already on your bars and your key bindings. The stance or form buttons sit beside them, and a thin experience bar runs along the bottom.\n\nQuick keybind: point at a button and press a key to put it there (/boxer keys).",
+      target = function() return Named("BoxerUIBar1", "BoxerUIXPBar") end },
+    { title = "Quests and the minimap",
+      text = "The quest tracker hangs under the minimap. It fades when nothing is happening.\n\nThe little buttons on the minimap (tracking, calendar, the sun and the rest) can be dragged round its rim. They stay where you drop them. /boxer mapicons reset puts them back.",
+      target = function() return Named("Questie_BaseFrame", "BoxerUITrackerPanel", "Minimap") end },
+    { title = "The BoxerUI window",
+      text = "Open it with the gear icon, or /boxer. The Home page lists every part and whether it is running. There is a tab for each part, with all of its options on it and what it does written at the top. Hover over any tick box and it tells you what it does.\n\nLayout mode lets you drag frames wherever you want. The Characters tab lets one character have its own settings.",
+      button = { "Open the BoxerUI window", function() if B.Toggle then B.Toggle() end end } },
+    { title = "Good to know",
+      text = "/boxer             open the BoxerUI window\n/boxer new         what changed in this version\n/boxer welcome     this tour again\n/boxer fade off    stop the panels fading when quiet\n/boxer why         shows which parts are running and why\n\nYour old settings were copied the first time BoxerUI ran. /boxer restore puts them back.\n\nThat is the tour. Enjoy." },
+}
+
+local card, index
+local spot
+
+local function Spotlight(target)
+    if not spot then
+        spot = CreateFrame("Frame", nil, UIParent)
+        spot:SetFrameStrata("TOOLTIP")
+        spot.edges = {}
+        for i = 1, 4 do
+            local t = spot:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(teal[1], teal[2], teal[3], 1)
+            spot.edges[i] = t
+        end
+        local e = spot.edges
+        e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(3)
+        e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(3)
+        e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(3)
+        e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(3)
+        spot.glow = spot:CreateTexture(nil, "BACKGROUND")
+        spot.glow:SetAllPoints(); spot.glow:SetColorTexture(teal[1], teal[2], teal[3], 0.12)
+        spot.t = 0
+        spot:SetScript("OnUpdate", function(self, el)
+            self.t = self.t + el
+            self:SetAlpha(0.55 + 0.45 * math.sin(self.t * 4))
+        end)
+    end
+    spot:ClearAllPoints()
+    if target then
+        spot:SetPoint("TOPLEFT", target, "TOPLEFT", -5, 5)
+        spot:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", 5, -5)
+        spot:Show()
+    else
+        spot:Hide()
+    end
+end
+
+local function Button(parent, label, w, primary)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, 30)
+    b.back = b:CreateTexture(nil, "BACKGROUND"); b.back:SetAllPoints()
+    if primary then b.back:SetColorTexture(gold[1], gold[2], gold[3], 1) else b.back:SetColorTexture(0.10, 0.14, 0.20, 1) end
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("CENTER"); b.text:SetText(label)
+    if primary then b.text:SetTextColor(0.1, 0.07, 0.02) else b.text:SetTextColor(0.9, 0.95, 0.95) end
+    b.SetEnabled = function(self, on) self:EnableMouse(on and true or false); self.text:SetAlpha(on and 1 or 0.35) end
+    return b
+end
+
+local function Render()
+    local s = STEPS[index]
+    if not (card and s) then return end
+    card.title:SetText(s.title)
+    card.body:SetText(s.text)
+    card.count:SetText(string.format("%d / %d", index, #STEPS))
+    card.back:SetEnabled(index > 1)
+    local last = index == #STEPS
+    card.next.text:SetText(last and "Finish" or "Next >")
+    if s.button then card.extra.text:SetText(s.button[1]); card.extra:Show() else card.extra:Hide() end
+    card.skip:SetShown(not last)
+    for i, d in ipairs(card.dots) do
+        if i == index then d:SetColorTexture(gold[1], gold[2], gold[3], 1) else d:SetColorTexture(teal[1], teal[2], teal[3], 0.35) end
+    end
+    local target = s.target and s.target() or nil
+    Spotlight(target)
+    if s.target and not target then
+        card.body:SetText(s.text .. "\n\n(That part is not on your screen right now, so there is nothing to point at.)")
+    end
+end
+
+function B.Welcome(step)
+    if not card then
+        card = CreateFrame("Frame", "BoxerUIWelcome", UIParent, "BackdropTemplate")
+        card:SetSize(580, 360)
+        card:SetPoint("CENTER", 0, 120)
+        card:SetFrameStrata("FULLSCREEN_DIALOG")
+        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
+        card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
+        card:SetScript("OnDragStart", function(self) self:StartMoving() end)
+        card:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+        if UISpecialFrames then table.insert(UISpecialFrames, "BoxerUIWelcome") end
+        card:SetScript("OnHide", function() if spot then spot:Hide() end end)
+
+        card.icon = card:CreateTexture(nil, "ARTWORK")
+        card.icon:SetSize(48, 48); card.icon:SetPoint("TOPLEFT", 20, -16)
+        card.icon:SetTexture("Interface\\AddOns\\BoxerUI\\media\\icon")
+        card.title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        card.title:SetPoint("LEFT", card.icon, "RIGHT", 14, 0)
+        card.title:SetTextColor(0.95, 0.97, 0.97)
+        card.count = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        card.count:SetPoint("TOPRIGHT", -20, -22); card.count:SetTextColor(teal[1], teal[2], teal[3])
+        local rule = card:CreateTexture(nil, "ARTWORK")
+        rule:SetPoint("TOPLEFT", 20, -78); rule:SetPoint("TOPRIGHT", -20, -78); rule:SetHeight(1)
+        rule:SetColorTexture(teal[1], teal[2], teal[3], 0.4)
+
+        card.body = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        card.body:SetPoint("TOPLEFT", 22, -94); card.body:SetPoint("RIGHT", card, "RIGHT", -22, 0)
+        card.body:SetJustifyH("LEFT"); card.body:SetJustifyV("TOP"); card.body:SetSpacing(3)
+
+        card.dots = {}
+        for i = 1, #STEPS do
+            local d = card:CreateTexture(nil, "ARTWORK")
+            d:SetSize(8, 8); d:SetPoint("BOTTOM", card, "BOTTOM", (i - (#STEPS + 1) / 2) * 14, 74)
+            card.dots[i] = d
+        end
+
+        card.back = Button(card, "< Back", 100)
+        card.back:SetPoint("BOTTOMLEFT", 20, 18)
+        card.back:SetScript("OnClick", function() if index > 1 then index = index - 1; Render() end end)
+        card.skip = Button(card, "Skip tour", 100)
+        card.skip:SetPoint("LEFT", card.back, "RIGHT", 8, 0)
+        card.skip:SetScript("OnClick", function() card:Hide() end)
+        card.next = Button(card, "Next >", 120, true)
+        card.next:SetPoint("BOTTOMRIGHT", -20, 18)
+        card.next:SetScript("OnClick", function()
+            if index >= #STEPS then card:Hide() else index = index + 1; Render() end
+        end)
+        card.extra = Button(card, "", 200)
+        card.extra:SetPoint("RIGHT", card.next, "LEFT", -8, 0)
+        card.extra:SetScript("OnClick", function()
+            local s = STEPS[index]
+            if s and s.button then s.button[2]() end
+        end)
+    end
+    index = math.max(1, math.min(#STEPS, tonumber(step) or 1))
+    Render()
+    card:Show()
+end
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    local d = B.DB()
+    if not d.welcomeSeen then
+        d.welcomeSeen = true
+        if C_Timer and C_Timer.After then C_Timer.After(5, function() B.Welcome(1) end) end
+    end
+end)

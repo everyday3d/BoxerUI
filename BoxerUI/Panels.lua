@@ -1,0 +1,273 @@
+-- The two glass panels along the bottom of the screen (left and right), where the modules sit: chat on the left, for one.
+-- A panel is only the picture and its place; a module is docked into one by giving it the panel's rectangle.
+local ADDON, ns = ...
+local B = ns.B
+local ART = "Interface\\AddOns\\" .. ADDON .. "\\media\\boxer_panel"
+local ART_TALL = "Interface\\AddOns\\" .. ADDON .. "\\media\\boxer_panel_tall"   -- for a panel that is much taller (the tracker's)
+local TALL_AT = 250      -- a panel taller than this uses the tall picture, so its corners and rim are not stretched
+B.TALL_H = 372           -- the height that picture is made for (512 x 420 with its glow margin, drawn at 460 wide)
+local GLOW = 14 * 460 / 484        -- the picture has a margin for the glow round it
+
+B.PANELS = { left = { name = "Left panel" }, right = { name = "Right panel" }, tracker = { name = "Tracker panel" } }
+local DEFAULT = { show = true, w = 390, h = 150 }
+-- the slim one under the minimap is only there while something (Questie's tracker) is docked into it
+local TRACKER = { show = false, w = 230, h = 250 }
+local GAP = 10        -- between the minimap and that panel
+local MARGIN = 6
+
+function B.PanelDB(key)
+    local db = B.DB()
+    db.panels = db.panels or {}
+    local p = db.panels[key]
+    if not p then
+        local d = key == "tracker" and TRACKER or DEFAULT
+        p = { show = d.show, w = d.w, h = d.h }; db.panels[key] = p
+    end
+    if key ~= "tracker" and p.w == 460 then p.w = DEFAULT.w end   -- narrower, so the panels clear the unit frame and the bars
+    if key == "tracker" and p.w == 300 then p.w = TRACKER.w end   -- the first version was wider than the tracker needs
+    return p
+end
+
+-- where a panel is, from the screen's bottom left: x, y, width, height
+function B.PanelRect(key)
+    local p = B.PanelDB(key)
+    local screen = (UIParent and UIParent.GetWidth and UIParent:GetWidth()) or 1920
+    if type(screen) ~= "number" then screen = 1920 end
+    local x = key == "left" and MARGIN or (screen - MARGIN - p.w)
+    if key == "tracker" then
+        -- hangs under the minimap, right-aligned with it; without a minimap it sits where the minimap usually is
+        local top = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 1080
+        if type(top) ~= "number" then top = 1080 end
+        local mm = _G.Minimap
+        local bottom = mm and mm.GetBottom and mm:GetBottom()
+        if type(bottom) ~= "number" then bottom = top - 250 end
+        local right = mm and mm.GetRight and mm:GetRight()
+        if type(right) == "number" and right > p.w then x = right - p.w end
+        return x, math.max(MARGIN, bottom - GAP - p.h), p.w, p.h
+    end
+    return x, MARGIN, p.w, p.h
+end
+
+local frames = {}
+function B.BuildPanels()
+    for key in pairs(B.PANELS) do
+        if not frames[key] then
+            local f = CreateFrame("Frame", "BoxerUI" .. key:sub(1, 1):upper() .. key:sub(2) .. "Panel", UIParent)
+            f:SetFrameStrata("BACKGROUND")
+            local art = f:CreateTexture(nil, "BACKGROUND")
+            art:SetTexture(ART)
+            art:SetPoint("TOPLEFT", f, "TOPLEFT", -GLOW, GLOW)
+            art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", GLOW, -GLOW)
+            f.art = art
+            frames[key] = f
+        end
+    end
+end
+
+function B.PlacePanels()
+    B.BuildPanels()
+    for key, f in pairs(frames) do
+        local p = B.PanelDB(key)
+        local x, y, w, h = B.PanelRect(key)
+        f:SetSize(w, h)
+        f.art:SetTexture(h > TALL_AT and ART_TALL or ART)
+        f:ClearAllPoints()
+        f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+        f:SetShown(p.show and true or false)
+    end
+end
+
+function B.SetPanels(on)
+    for key in pairs(B.PANELS) do
+        local p = B.PanelDB(key)
+        -- the tracker panel only exists while something is docked in it
+        p.show = on and (key ~= "tracker" or p.docked) and true or false
+    end
+    B.PlacePanels()
+    if B.Refresh then B.Refresh() end
+end
+function B.PanelsOn() return B.PanelDB("left").show or B.PanelDB("right").show end
+
+-- docking: a module whose window can be placed (m.dock) is given the panel's rectangle, inside a small gap
+local INSET = 10
+function B.Dock(m)
+    local d = m.dock
+    if not (d and B.Loaded(m)) then return false end
+    if d.tall and B.PanelDB(d.panel).h ~= B.TALL_H then
+        B.PanelDB(d.panel).h = B.TALL_H
+        B.PlacePanels()
+    end
+    if d.panel == "tracker" then
+        local t = B.PanelDB("tracker")
+        t.docked = true
+        t.show = B.PanelsOn()
+        B.PlacePanels()
+    end
+    local x, y, w, h = B.PanelRect(d.panel)
+    x, y, w, h = x + INSET, y + INSET, w - 2 * INSET, h - 2 * INSET
+    if d.apply then d.apply(x, y, w, h); return true end
+    local saved = _G[d.db]
+    local f = _G[d.frame]
+    -- a window that has its own scale measures places and sizes in its own units: the panel is in screen units
+    local sc = (saved and d.scale and tonumber(saved[d.scale])) or (f and f.GetScale and tonumber(f:GetScale())) or 1
+    if sc <= 0 then sc = 1 end
+    local lx, ly, lw, lh = math.floor(x / sc + 0.5), math.floor(y / sc + 0.5), math.floor(w / sc + 0.5), math.floor(h / sc + 0.5)
+    if saved then saved[d.pos] = { lx, ly }; saved[d.size] = { lw, lh } end
+    if f then
+        f:SetSize(lw, lh)
+        f:ClearAllPoints()
+        f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", lx, ly)
+    end
+    if d.after then pcall(d.after) end
+    return true
+end
+-- the size of the writing in the game's chat window (chosen in the BoxerUI window; /boxer chat size 16)
+function B.ChatTextSize(n)
+    -- Gabby carries the chat: its own size is the one that moves
+    local gab = ns.mods and ns.mods.Gabby
+    if gab and gab.addon and _G.GabbyDB and B.embedded and B.embedded.gabby then
+        local g = _G.GabbyDB
+        if n then g.chatTextSize = math.max(8, math.min(30, math.floor(n + 0.5))) end
+        if gab.addon.ChatRefresh then pcall(gab.addon.ChatRefresh) end
+        B.DB().chatText = g.chatTextSize
+        return g.chatTextSize or 13
+    end
+    local d = B.DB()
+    if n then d.chatText = math.max(8, math.min(30, math.floor(n + 0.5))) end
+    local cf = _G.ChatFrame1
+    -- the size the player picked (here or in the chat tab's own menu) is kept; with none picked the game's own is left alone
+    local size = d.chatText
+    if cf and size and _G.FCF_SetChatWindowFontSize then
+        B.settingChatText = true
+        pcall(FCF_SetChatWindowFontSize, nil, cf, size)
+        B.settingChatText = false
+    end
+    if not size and cf and cf.GetFont then local _, h = cf:GetFont(); size = h and math.floor(h + 0.5) end
+    return size or 14
+end
+if hooksecurefunc and _G.FCF_SetChatWindowFontSize then
+    hooksecurefunc("FCF_SetChatWindowFontSize", function(_, frame, size)
+        if B.settingChatText or frame ~= _G.ChatFrame1 or type(size) ~= "number" then return end
+        B.DB().chatText = size
+    end)
+end
+-- the game's own chat window, when Gabby is not carrying the chat: it is put inside the left panel
+function B.DockGameChat()
+    if B.Loaded({ addon = "Gabby", key = "gabby" }) then return false end
+    local cf = _G.ChatFrame1
+    if not (cf and cf.SetSize and B.PanelRect) then return false end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    local x, y, w, h = B.PanelRect("left")
+    if not x then return false end
+    -- a normal size for the writing and for the window: the panel is measured in screen units
+    if cf.SetScale then pcall(cf.SetScale, cf, 1) end
+    B.ChatTextSize()
+    local sc = 1
+    -- room above the panel for the tabs is not needed: the tabs sit just over the panel's top edge
+    local lx, ly = (x + INSET) / sc, (y + INSET + 24) / sc
+    local lw, lh = (w - 2 * INSET) / sc, (h - 2 * INSET - 24) / sc
+    if cf.SetClipsChildren then pcall(cf.SetClipsChildren, cf, true) end   -- the writing stays inside the panel
+    if _G.SetChatWindowSize then pcall(SetChatWindowSize, 1, lw, lh) end
+    cf:SetSize(lw, lh)
+    cf:ClearAllPoints()
+    cf:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", lx, ly)
+    if cf.SetUserPlaced then pcall(cf.SetUserPlaced, cf, true) end
+    if cf.SetClampedToScreen then cf:SetClampedToScreen(true) end
+    if _G.FCF_SavePositionAndDimensions then pcall(FCF_SavePositionAndDimensions, cf) end
+    return true
+end
+local gcl = CreateFrame("Frame")
+gcl:RegisterEvent("PLAYER_LOGIN")
+gcl:RegisterEvent("UI_SCALE_CHANGED")
+gcl:RegisterEvent("DISPLAY_SIZE_CHANGED")
+gcl:SetScript("OnEvent", function()
+    if not (C_Timer and C_Timer.After) then return end
+    -- every login (the game keeps its own idea of the window's size and puts it back), and again a little later
+    local function Again()
+        local d = BoxerUIDB
+        if d and d.panels and B.PanelsOn() and not B.Loaded({ addon = "Gabby", key = "gabby" }) then
+            B.DockGameChat(); B.ChatTextSize()
+        end
+    end
+    -- modules that can be docked (Gabby's chat, Questie's tracker) are fitted into their panels once, when they first run here
+    local function DockOnce()
+        local d = BoxerUIDB
+        if d and d.panels and not d.dockedOnce and B.PanelsOn() then
+            local any = false
+            for _, m in ipairs(B.MODULES) do if m.dock and B.Loaded(m) then any = true end end
+            if any then d.dockedOnce = true; B.DockAll() end
+        end
+    end
+    C_Timer.After(4, DockOnce)
+    C_Timer.After(3, Again)
+    C_Timer.After(8, Again)
+end)
+-- Questie's tracker is held inside its panel. Questie keeps its own idea of where the tracker goes, and the panel moves with the
+-- minimap, so it is looked at every second and put back when it has strayed. Not in combat, and not in layout mode (that is
+-- when it is meant to be moved).
+-- in our panel the tracker needs no background of its own: Questie's backdrop, border and resize grip are switched off in its
+-- settings (what they were is remembered, and put back when the panel goes away)
+local BARE = { trackerBackdropEnabled = false, trackerBorderEnabled = false, trackerBackdropFader = false,
+    currentBackdropEnabled = false, currentBorderEnabled = false, currentBackdropFader = false, sizerHidden = true }
+function B.BareTracker(d, docked)
+    local q = _G.Questie
+    local prof = q and q.db and q.db.profile
+    if not prof then return end
+    if docked then
+        d.questieLook = d.questieLook or {}
+        local changed = false
+        for k, v in pairs(BARE) do
+            if d.questieLook[k] == nil then d.questieLook[k] = prof[k] and true or false end
+            if prof[k] ~= v then prof[k] = v; changed = true end
+        end
+        local f = _G.Questie_BaseFrame
+        if changed and f and f.SetBackdropColor then
+            pcall(f.SetBackdropColor, f, 0, 0, 0, 0)
+            pcall(f.SetBackdropBorderColor, f, 1, 1, 1, 0)
+            if f.sizer then pcall(f.sizer.SetAlpha, f.sizer, 0) end
+        end
+    elseif d.questieLook then
+        for k, v in pairs(d.questieLook) do prof[k] = v end
+        d.questieLook = nil
+    end
+end
+
+function B.PinTracker()
+    local d = BoxerUIDB
+    if not d then return false end
+    local t = d.panels and d.panels.tracker
+    local docked = t and t.docked and t.show and true or false
+    B.BareTracker(d, docked)
+    if not docked or d.layout then return false end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    local f = _G.Questie_BaseFrame
+    if not (f and f.IsShown and f:IsShown() and f.GetLeft) then return false end
+    local m
+    for _, v in ipairs(B.MODULES or {}) do if v.key == "questie" then m = v end end
+    if not (m and m.dock) then return false end
+    local x, y, w, h = B.PanelRect("tracker")
+    x, y, w, h = x + INSET, y + INSET, w - 2 * INSET, h - 2 * INSET
+    local sc = 1
+    if f.GetEffectiveScale and UIParent.GetEffectiveScale then sc = f:GetEffectiveScale() / UIParent:GetEffectiveScale() end
+    if type(sc) ~= "number" or sc <= 0 then sc = 1 end
+    local left, top, wide, tall = f:GetLeft(), f:GetTop(), f:GetWidth(), f:GetHeight()
+    if not (left and top and wide and tall) then return false end
+    if math.abs(left * sc - x) <= 2 and math.abs(top * sc - (y + h)) <= 2 and wide * sc <= w + 2 and tall * sc <= h + 2 then return false end
+    m.dock.apply(x / sc, y / sc, w / sc, h / sc)
+    if tall * sc > h + 2 and f.SetHeight then pcall(f.SetHeight, f, h / sc) end
+    return true
+end
+local pin, waited = CreateFrame("Frame"), 0
+pin:SetScript("OnUpdate", function(_, elapsed)
+    waited = waited + (elapsed or 0)
+    if waited < 1 then return end
+    waited = 0
+    pcall(B.PinTracker)
+end)
+
+function B.DockAll()
+    local docked = {}
+    if B.DockGameChat() then docked[#docked + 1] = "Chat" end
+    for _, m in ipairs(B.MODULES) do if B.Dock(m) then docked[#docked + 1] = m.name end end
+    return docked
+end

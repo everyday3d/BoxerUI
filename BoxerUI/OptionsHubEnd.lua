@@ -1,0 +1,3 @@
+-- puts the Options > AddOns registration back to normal once the built-in modules have loaded
+local ADDON, ns = ...
+if ns.B and ns.B.OptionsHubEnd then ns.B.OptionsHubEnd() end

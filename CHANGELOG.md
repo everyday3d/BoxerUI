@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.0.1
+
+First release.
+
+- Glass panels along the bottom: the chat window sits inside the left one, the damage meter in the right one, and the Questie quest tracker hangs under the minimap. Panels fade when nothing is happening and wake with the mouse, a whisper or combat.
+- A welcome tour the first time you run it, pointing at each part of your screen. /boxer welcome shows it again.
+- Fifteen of our addons are built in. Tick one in the BoxerUI window and /reload. Each has a tab of options with what it does written at the top, and hovering over any tick box says what it does and whether it is on. In the game's Options, AddOns list there is one BoxerUI entry with a page for each part.
+- A strip of icons along the top of the right panel: Heyo, BoxerUI's settings, friends online, your hearthstone (a green tick when ready, the time left when not), your bags and the game menu. A durability warning joins them when your gear drops under 50%. Drag them into any order.
+- The damage meter fills the right panel, with its own tabs above it: Damage, Healing, Total, /sec, Fight, All and Reset. Right-click Damage or Healing for damage taken, interrupts, dispels and deaths. Live bars while you fight.
+- Chat: a channel button in the input box (Say, Party, Raid, Guild and so on) that remembers where you last spoke, except Yell. Click the Guild or Party tab and it speaks there, any other tab goes back to Say. Scrolling never skips lines.
+- Player frame: a bigger name, an experience ring with twenty marks, rested XP behind it, and a green +XP with the time left while you have Bonus XP. Hover the ring or the bar for the details, including what your finished quests would give. Buffs sit above the frame with debuffs stacked above them, clear of your action bars.
+- Our own action bars, using your spells and your key bindings, with stance and form buttons that stay put in combat. Quick keybind mode: /boxer keys.
+- The buttons on the minimap (tracking, calendar, the sun, group finder and the rest) can be dragged round its rim and stay where you drop them.
+- More to tick when you want it: a cooldown line, floating combat text, an info bar, a boat and zeppelin timer, and slim nameplates (experimental).
+- Sell junk on by default, and an experience bar between the panels.
+- Windows get the glass look, including solid readable tabs on the auction house, bank and mail.
+- Settings can be kept per character. Your old settings were copied the first time BoxerUI ran: /boxer restore puts them back.

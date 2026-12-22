@@ -1,0 +1,145 @@
+-- BoxerUI's What's new: one window, opened once after an update (and with /boxer new, or the button in the BoxerUI window).
+-- Newest release first; < Older / Newer > step through them. The modules carried inside BoxerUI have no cards of their own.
+local ADDON, ns = ...
+local B = ns.B
+
+local NOTES = {
+    { version = "0.0.1", title = "BoxerUI, first release", lines = {
+        "Glass panels along the bottom: the chat window sits inside the left one, the damage meter in the right one, and the Questie quest tracker hangs under the minimap. Panels fade when nothing is happening and wake with the mouse, a whisper or combat.",
+        "A welcome tour the first time you run it, pointing at each part of your screen. /boxer welcome shows it again.",
+        "Fifteen of our addons are built in. Tick one in the BoxerUI window and /reload. Each has a tab of options with what it does written at the top, and hovering over any tick box says what it does and whether it is on. In the game's Options, AddOns list there is one BoxerUI entry with a page for each part.",
+        "A strip of icons along the top of the right panel: Heyo, BoxerUI's settings, friends online, your hearthstone (a green tick when ready, the time left when not), your bags and the game menu. A durability warning joins them when your gear drops under 50%. Drag them into any order.",
+        "The damage meter fills the right panel, with its own tabs above it: Damage, Healing, Total, /sec, Fight, All and Reset. Right-click Damage or Healing for damage taken, interrupts, dispels and deaths. Live bars while you fight.",
+        "Chat: a channel button in the input box (Say, Party, Raid, Guild and so on) that remembers where you last spoke, except Yell. Click the Guild or Party tab and it speaks there, any other tab goes back to Say. Scrolling never skips lines.",
+        "Player frame: a bigger name, an experience ring with twenty marks, rested XP behind it, and a green +XP with the time left while you have Bonus XP. Hover the ring or the bar for the details, including what your finished quests would give. Buffs sit above the frame with debuffs stacked above them, clear of your action bars.",
+        "Our own action bars, using your spells and your key bindings, with stance and form buttons that stay put in combat. Quick keybind mode: /boxer keys.",
+        "The buttons on the minimap (tracking, calendar, the sun, group finder and the rest) can be dragged round its rim and stay where you drop them.",
+        "More to tick when you want it: a cooldown line, floating combat text, an info bar, a boat and zeppelin timer, and slim nameplates (experimental).",
+        "Sell junk on by default, and an experience bar between the panels.",
+        "Windows get the glass look, including solid readable tabs on the auction house, bank and mail.",
+        "Settings can be kept per character. Your old settings were copied the first time BoxerUI ran: /boxer restore puts them back.",
+    } },
+}
+B.NOTES = NOTES
+
+local gold = { 0.96, 0.78, 0.38 }
+local teal = { 0.31, 0.82, 0.77 }
+
+local card, index = nil, 1
+
+local function Render()
+    local n = NOTES[index]
+    if not (card and n) then return end
+    card.head:SetText("What's new in BoxerUI")
+    card.sub:SetText(string.format("%d change%s in this release", #n.lines, #n.lines == 1 and "" or "s"))
+    card.version:SetText("v" .. n.version)
+    card.latest:SetShown(index == 1)
+    local text = {}
+    for _, line in ipairs(n.lines) do text[#text + 1] = "-  " .. line end
+    card.body:SetText(table.concat(text, "\n\n"))
+    card.older:SetEnabled(index < #NOTES)
+    card.newer:SetEnabled(index > 1)
+    card.scroll:SetVerticalScroll(0)
+    card.body:GetParent():SetHeight(math.max(card.body:GetStringHeight() + 20, 10))
+end
+
+local function Button(parent, label, w, primary)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, 30)
+    b.back = b:CreateTexture(nil, "BACKGROUND"); b.back:SetAllPoints()
+    if primary then b.back:SetColorTexture(gold[1], gold[2], gold[3], 1) else b.back:SetColorTexture(0.10, 0.14, 0.20, 1) end
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("CENTER"); b.text:SetText(label)
+    if primary then b.text:SetTextColor(0.1, 0.07, 0.02) else b.text:SetTextColor(0.9, 0.95, 0.95) end
+    b.SetEnabled = function(self, on)
+        self:EnableMouse(on and true or false)
+        self.text:SetAlpha(on and 1 or 0.35)
+    end
+    return b
+end
+
+function B.WhatsNew(which)
+    if not NOTES[1] then return end
+    if not card then
+        card = CreateFrame("Frame", "BoxerUIWhatsNew", UIParent, "BackdropTemplate")
+        card:SetSize(640, 440)
+        card:SetPoint("CENTER", 0, 40)
+        card:SetFrameStrata("DIALOG")
+        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
+        card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
+        card:SetScript("OnDragStart", function(self) self:StartMoving() end)
+        card:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+        if UISpecialFrames then table.insert(UISpecialFrames, "BoxerUIWhatsNew") end
+
+        local close = CreateFrame("Button", nil, card)
+        close:SetSize(26, 26); close:SetPoint("TOPRIGHT", -12, -12)
+        close.back = close:CreateTexture(nil, "BACKGROUND"); close.back:SetAllPoints(); close.back:SetColorTexture(0.10, 0.14, 0.20, 1)
+        close.x = close:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); close.x:SetPoint("CENTER"); close.x:SetText("x")
+        close:SetScript("OnClick", function() card:Hide() end)
+
+        card.icon = card:CreateTexture(nil, "ARTWORK")
+        card.icon:SetSize(56, 56); card.icon:SetPoint("TOPLEFT", 20, -18)
+        card.icon:SetTexture("Interface\\AddOns\\BoxerUI\\media\\icon")
+        card.head = card:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        card.head:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 14, -2)
+        card.head:SetTextColor(0.95, 0.97, 0.97)
+        card.sub = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        card.sub:SetPoint("TOPLEFT", card.head, "BOTTOMLEFT", 0, -6)
+        card.sub:SetTextColor(teal[1], teal[2], teal[3])
+
+        local rule = card:CreateTexture(nil, "ARTWORK")
+        rule:SetPoint("TOPLEFT", 20, -92); rule:SetPoint("TOPRIGHT", -20, -92); rule:SetHeight(1)
+        rule:SetColorTexture(teal[1], teal[2], teal[3], 0.4)
+
+        card.version = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        card.version:SetPoint("TOPLEFT", 20, -108)
+        card.version:SetTextColor(0.95, 0.97, 0.97)
+        card.latest = CreateFrame("Frame", nil, card)
+        card.latest:SetSize(56, 22); card.latest:SetPoint("LEFT", card.version, "RIGHT", 12, 0)
+        card.latest.back = card.latest:CreateTexture(nil, "BACKGROUND"); card.latest.back:SetAllPoints()
+        card.latest.back:SetColorTexture(teal[1] * 0.4, teal[2] * 0.4, teal[3] * 0.4, 1)
+        card.latest.text = card.latest:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        card.latest.text:SetPoint("CENTER"); card.latest.text:SetText("Latest"); card.latest.text:SetTextColor(0.9, 1, 1)
+
+        local scroll = CreateFrame("ScrollFrame", "BoxerUIWhatsNewScroll", card, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 20, -142); scroll:SetPoint("BOTTOMRIGHT", -40, 64)
+        local child = CreateFrame("Frame", nil, scroll)
+        child:SetSize(560, 10)
+        scroll:SetScrollChild(child)
+        card.scroll = scroll
+        card.body = child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        card.body:SetPoint("TOPLEFT", 0, 0); card.body:SetWidth(556); card.body:SetJustifyH("LEFT"); card.body:SetSpacing(2)
+
+        card.guild = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        card.guild:SetPoint("TOPRIGHT", -50, -20); card.guild:SetTextColor(teal[1], teal[2], teal[3])
+        card.guild:SetText("From the guild  <Leave It To Cleaver>")
+
+        card.older = Button(card, "< Older", 110)
+        card.older:SetPoint("BOTTOMLEFT", 20, 18)
+        card.older:SetScript("OnClick", function() if index < #NOTES then index = index + 1; Render() end end)
+        card.newer = Button(card, "Newer >", 110)
+        card.newer:SetPoint("LEFT", card.older, "RIGHT", 8, 0)
+        card.newer:SetScript("OnClick", function() if index > 1 then index = index - 1; Render() end end)
+        card.done = Button(card, "Done", 120, true)
+        card.done:SetPoint("BOTTOMRIGHT", -20, 18)
+        card.done:SetScript("OnClick", function() card:Hide() end)
+    end
+    index = tonumber(which) or 1
+    Render()
+    card:Show()
+end
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    local d = B.DB()
+    local latest = NOTES[1] and NOTES[1].version
+    if latest and d.whatsSeen ~= latest then
+        d.whatsSeen = latest
+        -- a first run gets the welcome tour instead; What's new is one click away
+        if not d.welcomeSeen and B.Welcome then return end
+        if C_Timer and C_Timer.After then C_Timer.After(6, function() B.WhatsNew(1) end) end
+    end
+end)
