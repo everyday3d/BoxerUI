@@ -47,6 +47,18 @@ Tilt your head, type /boxer why, and leave a comment with what it says. I'll fet
 
 **WOOF!! Good boy. Good UI.**
 
+## Look!
+
+![whole-screen](art/gallery/1-whole-screen.jpg)
+
+![meter-menu](art/gallery/2-meter-menu.jpg)
+
+![experience](art/gallery/3-experience.jpg)
+
+![window](art/gallery/4-window.jpg)
+
+![whats-new](art/gallery/5-whats-new.jpg)
+
 ## Install
 
 Copy the BoxerUI folder into `Interface\AddOns`. If you also have one of the separate addons (Gabby, Deepster and so on), that one stays in charge of itself and BoxerUI's copy steps aside.
