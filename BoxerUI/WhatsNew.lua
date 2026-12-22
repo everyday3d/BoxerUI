@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.4", title = "Fresh bones", lines = {
+        "Quest, creature and item data updated from QuestieDB 1.1.16.",
+    } },
     { version = "0.0.3", title = "Down, errors!", lines = {
         "Combat text has a Blizzard style, on by default: numbers rise off the enemy's nameplate, one per hit, with big crits marked with a !.",
         "Errors about blocked action and stance bars in combat, and about casting from the spellbook.",
