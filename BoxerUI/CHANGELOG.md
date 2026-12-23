@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.20
+
+### New
+- With the experience ring on round your portrait, the bottom experience bar is put away. A tick in the Pillbox settings ("Keep BoxerUI's bottom experience bar as well") brings it back.
+- When that bar is put away, the action bars and the frames above them drop into its space.
+
+### Fixed
+- The bottom experience bar's tooltip now says the same things as the ring round the portrait: to go, bubbles, rested, finished quests to hand in and bonus XP.
+
 ## 0.0.19
 
 ### New

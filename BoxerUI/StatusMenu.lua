@@ -28,6 +28,96 @@ local function PutAway(f)
 end
 
 --------------------------------------------------------------------------------
+-- the experience tooltip: the same things the ring round the player frame says
+--------------------------------------------------------------------------------
+local function Commas(n)
+    local out = tostring(math.floor((n or 0) + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (out:gsub("^,", ""))
+end
+local function Number(fn, ...)
+    if not fn then return nil end
+    local ok, v = pcall(fn, ...)
+    if ok and type(v) == "number" and not (issecretvalue and issecretvalue(v)) then return v end
+end
+
+-- quests finished but not handed in: how many, and the experience they would give
+local function DoneQuests()
+    local count, xp = 0, 0
+    local Q = C_QuestLog
+    if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo) then return 0, 0 end
+    for i = 1, Number(Q.GetNumQuestLogEntries) or 0 do
+        pcall(function()
+            local info = Q.GetInfo(i)
+            local id = info and not info.isHeader and info.questID
+            if not id then return end
+            local ready
+            if Q.ReadyForTurnIn then ready = Q.ReadyForTurnIn(id) elseif Q.IsComplete then ready = Q.IsComplete(id) end
+            if not ready then return end
+            count = count + 1
+            local give = Number(_G.GetQuestLogRewardXP, id)
+            if (not give or give == 0) and SelectQuestLogEntry and GetRewardXP then
+                SelectQuestLogEntry(info.questLogIndex or i); give = Number(GetRewardXP)
+            end
+            xp = xp + (give or 0)
+        end)
+    end
+    return count, xp
+end
+
+-- seconds left on an experience bonus buff, if one is running
+local function BonusLeft()
+    local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    if not get then return nil end
+    for i = 1, 40 do
+        local ok, left = pcall(function()
+            local a = get("player", i, "HELPFUL")
+            if not a then return false end
+            local n = a.name:lower()
+            if n == "boosted rest" or (n:find("bonus", 1, true) and (n:find("xp", 1, true) or n:find("experience", 1, true))) then
+                return a.expirationTime - GetTime()
+            end
+        end)
+        if ok and left == false then return nil end
+        if ok and type(left) == "number" and left > 0 then return left end
+    end
+end
+
+function B.XPTip(owner)
+    local xp, top = Number(UnitXP, "player"), Number(UnitXPMax, "player")
+    GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+    local level = Number(UnitLevel, "player")
+    GameTooltip:AddLine("Experience" .. (level and ("  -  level " .. level) or ""), 1, 0.82, 0.3)
+    if xp and top and top > 0 then
+        local pct = xp / top * 100
+        local function Row(l, r, c1, c2, c3) GameTooltip:AddDoubleLine(l, r, c1 or 0.8, c2 or 0.8, c3 or 0.85, 1, 1, 1) end
+        Row("This level", string.format("%s / %s  (%.1f%%)", Commas(xp), Commas(top), pct))
+        Row("To go", string.format("%s  (%.1f%%)", Commas(top - xp), 100 - pct))
+        Row("Bubbles left", string.format("%d of 20", math.ceil((top - xp) / top * 20 - 0.0001)))
+        local rested = Number(GetXPExhaustion) or 0
+        if rested > 0 then
+            Row("Rested", string.format("%s  (%.0f%% of a level)", Commas(rested), rested / top * 100), 0.3, 0.7, 1)
+            GameTooltip:AddLine("Kills give double experience until it runs out.", 0.6, 0.6, 0.65, true)
+        else
+            Row("Rested", "none", 0.3, 0.7, 1)
+        end
+        local done, give = DoneQuests()
+        GameTooltip:AddLine(" ")
+        Row("Finished quests to hand in", done > 0 and tostring(done) or "none", 1, 0.82, 0.3)
+        if give > 0 then
+            Row("They would give", string.format("%s  (%.1f%% of a level)", Commas(give), give / top * 100), 1, 0.82, 0.3)
+            if xp + give >= top then GameTooltip:AddLine("Enough to take you to the next level!", 0.35, 1, 0.45, true)
+            else Row("You would be at", string.format("%.1f%% of this level", (xp + give) / top * 100)) end
+        end
+        if _G.IsResting and IsResting() then GameTooltip:AddLine("You are resting: rested experience is building.", 0.6, 0.9, 0.6, true) end
+        local left = BonusLeft()
+        if left then
+            Row("Bonus XP", left >= 3600 and string.format("%.1f hours left", left / 3600) or string.format("%d min left", math.ceil(left / 60)), 0.35, 1, 0.45)
+        end
+    end
+    GameTooltip:Show()
+end
+
+--------------------------------------------------------------------------------
 -- experience bar
 --------------------------------------------------------------------------------
 local bar
@@ -41,12 +131,20 @@ function B.SetXP(on)
     if B.XPRefresh then B.XPRefresh() end
 end
 
-function B.XPRefresh()
-    if not bar then return end
-    local on = B.XPOn()
+-- the player frame can show experience as a ring round the portrait: then this bar steps aside, unless it is ticked to stay
+function B.XPRingOn()
+    local d = _G.PillboxUFDB
+    if type(d) ~= "table" or d.playerXPRing ~= true or d.player == false or d.playerXP == false or d.keepXPBar then return false end
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+    return (B.embedded and B.embedded.pillbox) or (loaded and loaded("PillboxUF")) and true or false
+end
+
+function B.XPRefresh()    if not bar then return end
+    local on = B.XPOn() and not B.XPRingOn()
     local xp, top = Plain(UnitXP, "player"), Plain(UnitXPMax, "player")
     local cap = Plain(GetMaxPlayerLevel)
     local level = Plain(UnitLevel, "player")
+    if B.SetBarsLow then B.SetBarsLow(B.XPRingOn() or (cap and level and level >= cap)) end
     if not (on and xp and top and top > 0) or (cap and level and level >= cap) then bar:Hide(); return end
     bar:Show()
     local w = (bar:GetWidth() or 0) - 2
@@ -99,16 +197,17 @@ local function BuildXP()
     bar.fill:SetParent(inner); bar.fill:SetPoint("TOPLEFT"); bar.fill:SetPoint("BOTTOMLEFT")
     bar.fill:SetColorTexture(0.31, 0.82, 0.77, 0.95)
     bar:SetScript("OnSizeChanged", function() B.XPRefresh() end)
-    bar:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Experience", 1, 1, 1)
-        if self.xp and self.top then
-            GameTooltip:AddLine(string.format("%d / %d  (%d%%)", self.xp, self.top, math.floor(self.xp / self.top * 100)), 0.8, 0.85, 0.9)
-            if (self.restXP or 0) > 0 then GameTooltip:AddLine(string.format("Rested: %d", self.restXP), 0.4, 0.7, 1) end
-        end
-        GameTooltip:Show()
-    end)
+    bar:SetScript("OnEnter", function(self) B.XPTip(self) end)
     bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- the ring is ticked and unticked in another window: look once a second (a hidden bar cannot look for itself)
+    local watch, acc, was = CreateFrame("Frame"), 0, nil
+    watch:SetScript("OnUpdate", function(_, e)
+        acc = acc + e
+        if acc < 1 then return end
+        acc = 0
+        local now = B.XPRingOn()
+        if now ~= was then was = now; B.XPRefresh() end
+    end)
     bar:RegisterEvent("PLAYER_XP_UPDATE"); bar:RegisterEvent("PLAYER_LEVEL_UP")
     bar:RegisterEvent("UPDATE_EXHAUSTION"); bar:RegisterEvent("PLAYER_ENTERING_WORLD")
     bar:SetScript("OnEvent", function() B.XPRefresh() end)

@@ -384,6 +384,9 @@ local function Build()
     Row("Show it", "player", "Pillbox's own frame for you.")
     Row("Experience and rested strip", "playerXP", "A thin strip under the bars: experience, with rested experience behind it.")
     Row("Experience as a ring round the portrait", "playerXPRing", "Shows the experience (purple) and the rested part (blue) as a ring round your portrait instead of the strip, so the bars have the room.")
+    if _G.BoxerUIOwns then
+        Row("Keep BoxerUI's bottom experience bar as well", "keepXPBar", "With the ring on, BoxerUI puts away its experience bar along the bottom. Tick this to have both.")
+    end
     Row("Mana tick spark (MP5)", "playerTick", "For mana users: a spark on the mana bar that times your mana ticks, and the pause after casting.")
     Row("Energy tick spark", "energyTick", "For rogues, and druids in cat form: a spark on the energy bar that times your energy ticks.")
     Row("Crests on elite, rare and boss targets", "eliteLook", "A gold crest and rim for elites, silver for rares, and a red iron crest with a skull for bosses, on the frame of whatever you target.")

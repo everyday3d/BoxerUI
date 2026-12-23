@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.20", title = "Sit. Lower.", lines = {
+          "Turn on the experience ring and the bottom bar steps aside, and your action bars drop down.",
+          "The bottom bar's tooltip says everything the ring does.",
+      } },
     { version = "0.0.19", title = "Snack time", lines = {
           "Mages: Feed the party fills your trades with water or food, 1 to 6 stacks. Restart the game after updating.",
           "No more doubled hearthstone, form or aura beside your bars.",

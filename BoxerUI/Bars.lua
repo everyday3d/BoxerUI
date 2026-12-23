@@ -192,7 +192,7 @@ local function Place(bar, spec)
     bar:ClearAllPoints()
     if d.pos then bar:SetPoint(d.pos[1], UIParent, d.pos[4] or d.pos[1], d.pos[2], d.pos[3])
     elseif spec.column then bar:SetPoint(spec.at[1], UIParent, spec.at[1], spec.at[2], spec.at[3])
-    else bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 14 + 44 * B.BarsUnder(spec.id)) end
+    else bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, (B.BarsDB().low and 2 or 14) + 44 * B.BarsUnder(spec.id)) end
     bar:SetShown(d.show and true or false)
 end
 local function Build(spec)
@@ -365,6 +365,18 @@ end
 
 local function Rows() return B.BarsUnder(0) end      -- there is no bar 0, so every bottom bar is counted
 
+-- with no experience bar along the bottom, the bars (and the frames above them) drop into its room, and come back up with it
+function B.SetBarsLow(low)
+    low = low and true or false
+    if not B.BarsOn() or (B.BarsDB().low or false) == low then return end
+    B.Safe(function()
+        if (B.BarsDB().low or false) == low then return end
+        B.BarsDB().low = low
+        if Rows() > 0 then MoveFrames(low and -12 or 12) end      -- only frames that sit on bars left at the bottom
+        B.UpdateBars()
+        if B.BuildStance then pcall(B.BuildStance) end
+    end)
+end
 -- one setting of one bar, from the window: "show", "count" or "perRow"
 function B.SetBar(id, key, value)
     if InCombatLockdown and InCombatLockdown() then B.Print("the bars can be changed after the fight"); return false end
