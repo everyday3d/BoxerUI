@@ -334,9 +334,25 @@ SLASH_FOREVERLAZYCOMPASS2 = "/flc"
 SLASH_FOREVERLAZYCOMPASS3 = "/truenorth"
 if SlashCmdList then SlashCmdList["FOREVERLAZYCOMPASS"] = Command end
 
+-- /way 45 60 [name], as people know it from TomTom. Left alone when TomTom is there, or BoxerUI, which has its own
+local function Way(msg)
+    msg = (msg or ""):match("^%s*(.-)%s*$")
+    if msg:lower() == "clear" then addon.Pins.Clear(); return addon.Print("all pins removed.") end
+    local a, b = msg:match("^([%d%.]+)[%s,]+([%d%.]+)")
+    if not (tonumber(a) and tonumber(b)) then return addon.Print("/way 45 60 [name] puts a pin on the compass. /way clear removes them all.") end
+    addon.Pins.Command(msg)
+end
+function addon.StartWay()
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    local tomtom = loaded and loaded("TomTom")
+    if tomtom or (loaded and false) or not SlashCmdList then return false end
+    SLASH_TRUENORTHWAY1 = "/way"
+    SlashCmdList["TRUENORTHWAY"] = Way
+    return true
+end
+
 --------------------------------------------------------------------------------
--- Starting and keeping up
---------------------------------------------------------------------------------
+-- Starting and keeping up--------------------------------------------------------------------------------
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_DEAD", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED",
                      "QUEST_TURNED_IN", "UNIT_QUEST_LOG_CHANGED" }) do
@@ -354,6 +370,7 @@ events:SetScript("OnEvent", function(_, event, arg)
         addon.ApplyLayout()
         addon.Pins.HookMap()
         addon.Pins.Draw()
+        addon.StartWay()
         -- after every addon has had its turn: a real TomTom is there by now if I have it
         if C_Timer and C_Timer.After then C_Timer.After(1, addon.Questie.Start) else addon.Questie.Start() end
     elseif event == "PLAYER_DEAD" then

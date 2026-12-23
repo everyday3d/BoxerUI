@@ -471,6 +471,7 @@ local function Build(tree)    local f = CreateFrame("Frame", "BoxerUITalents", U
     title:SetPoint("TOPLEFT", 40, -12); title:SetText("Talent planner"); title:SetTextColor(0.31, 0.82, 0.77)
     local x = Button(f, "x", 22, function() f:Hide() end)
     x:SetPoint("TOPRIGHT", -8, -8)
+    f.close = x
     f.panels, f.buttons = {}, {}
     for i = 1, 3 do
         local p = CreateFrame("Frame", nil, f, "BackdropTemplate")
@@ -574,6 +575,7 @@ local function Covering() return cover ~= nil and cover:IsShown() end
 local function Uncover()
     if not Covering() then return end
     cover:Hide()
+    if frame.close then frame.close:Show() end
     if frame.SetScale then frame:SetScale(1) end
     if frame.list then frame.list:Hide() end
     frame:ClearAllPoints(); frame:SetPoint("CENTER")
@@ -601,17 +603,23 @@ function B.TalentCover(f)
     local wide, tall, room, high = own + listed, Get(frame, "GetHeight"), Get(f, "GetWidth"), Get(f, "GetHeight")
     local scale = 1
     if wide > 0 and tall > 0 and room > 0 and high > 0 then
-        scale = math.min((room - 24) / wide, (high - 24) / tall)
+        scale = math.min((room - 24) / wide, (high - 72) / tall)
         local ours, theirs, now = Get(frame, "GetEffectiveScale"), Get(f, "GetEffectiveScale"), Get(frame, "GetScale")
         if ours > 0 and theirs > 0 and now > 0 then scale = scale * theirs * now / ours end
     end
     if frame.SetScale then frame:SetScale(math.max(0.6, math.min(1.6, scale))) end
-    frame:ClearAllPoints(); frame:SetPoint("CENTER", f, "CENTER", -listed / 2, 0)
+    frame:ClearAllPoints(); frame:SetPoint("CENTER", f, "CENTER", -listed / 2, -16)
     frame:SetFrameLevel(math.max(frame:GetFrameLevel() or 1, (f:GetFrameLevel() or 1) + 100))
     cover:ClearAllPoints()
     cover:SetPoint("TOPLEFT", f, "TOPLEFT", -2, 2); cover:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 2, -2)
     cover:SetFrameLevel(math.max(0, frame:GetFrameLevel() - 1))
     cover:Show()
+    -- the page hides the window's own close button, so it has one in the same corner: back to the talents
+    if not cover.close then
+        cover.close = Button(cover, "x", 24, function() frame:Hide() end)
+        cover.close:SetPoint("TOPRIGHT", -8, -8)
+    end
+    if frame.close then frame.close:Hide() end
 end
 
 -- a button on the game's talent window, so nobody has to remember a command

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.16
+
+### New
+- `/way 45 60` puts a pin on the compass, and your typed pins show as a teal flag.
+- The zone name and clock above the minimap are on a glass plate.
+
+### Fixed
+- The talent planner page has a close button in its top right corner.
+
 ## 0.0.15
 
 ### Fixed

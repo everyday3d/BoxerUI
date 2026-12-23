@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.16", title = "Planted a flag", lines = {
+          "Type /way 45 60 and I plant a teal flag on your compass.",
+          "Glass zone name above the map, and a close button on the talent planner. Restart the game after updating.",
+      } },
     { version = "0.0.15", title = "Room to stretch", lines = {
           "The talent planner now fills your talent window, ready-made builds and all.",
       } },

@@ -772,13 +772,50 @@ G.Skin("minimap", function()
             end
         end
     end
+    -- the zone name and clock above the map: the game's gold-edged box goes, a glass one takes its place
+    local plate
+    local function Header()
+        local cluster = _G.MinimapCluster
+        local top = cluster and cluster.BorderTop
+        local zone = (cluster and cluster.ZoneTextButton) or _G.MinimapZoneTextButton
+        if not (top or zone) then return end
+        if not plate then
+            local holder = top or zone
+            plate = CreateFrame("Frame", nil, holder, "BackdropTemplate")
+            local white = "Interface\\Buttons\\WHITE8X8"
+            plate:SetBackdrop({ bgFile = white, edgeFile = white, edgeSize = 1 })
+            plate:SetBackdropColor(0.04, 0.05, 0.09, 0.9)
+            -- under the words, which sit on frames of their own
+            plate:SetFrameLevel(math.max(0, (holder:GetFrameLevel() or 1) - 1))
+            local function Edge()
+                local r, g, b = G.Accent()
+                plate:SetBackdropBorderColor(r, g, b, 0.6)
+            end
+            Edge()
+            G.Paint(Edge)
+            if top then
+                plate:SetAllPoints(top)
+            else
+                plate:SetPoint("TOPLEFT", zone, "TOPLEFT", -6, 3)
+                plate:SetPoint("BOTTOMRIGHT", _G.TimeManagerClockButton or zone, "BOTTOMRIGHT", 6, -3)
+            end
+        end
+        plate:Show()
+        if top then
+            for _, r in ipairs(top.GetRegions and { top:GetRegions() } or {}) do
+                if r.GetObjectType and r:GetObjectType() == "Texture" and not r.glassOwn then G.Quiet(r) end
+            end
+            if top.NineSlice then top.NineSlice:SetAlpha(0) end
+        end
+    end
     local acc = 1
     local watch = CreateFrame("Frame")
     watch:SetScript("OnUpdate", function(_, dt)
         acc = acc + dt
         if acc < 1 then return end
         acc = 0
-        if not G.On("minimap") then ring:Hide(); shadow:Hide(); return end
+        if not G.On("minimap") then ring:Hide(); shadow:Hide(); if plate then plate:Hide() end return end
+        pcall(Header)
         ring:Show(); shadow:Show()
         Size()
         pcall(Strip)
