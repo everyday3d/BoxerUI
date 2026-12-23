@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.9", title = "Nap time", lines = {
+        "Go away and a boxer curls up asleep on your screen, watching the clock and counting your whispers. Move or click to wake up. /boxer afk for a peek.",
+        "Good boy says yes for you: auto-accept group invites from friends, guildmates, or both. Off until you tick it. Restart the game after updating.",
+    } },
     { version = "0.0.8", title = "Quiet, good dog", lines = {
         "Some text is hidden from addons by the game. The glass skin, Skillbench and the tooltips now leave it alone instead of tripping over it.",
     } },

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.9
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- AFK screen: when you go away, the screen dims and a boxer curls up asleep with your name, how long you have been gone and how many whispers came in. Move or click to wake up. On to start with; /boxer afk shows it, /boxer afk off turns it off.
+- Auto-accept group invites from friends (Battle.net too), from guildmates, or both. Each has its own tick and both are off to start with.
+
 ## 0.0.8
 
 ### Fixed
