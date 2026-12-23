@@ -284,6 +284,7 @@ local function Command(msg)
         elseif sub == "plates" then local d = B.CombatTextDB(); B.CombatTextSet("nameplates", not d.nameplates); B.Print("nameplate hits " .. (d.nameplates and "on" or "off"))
         else B.SetCombatText(not B.CombatTextOn()) end
     elseif cmd == "afk" then B.AfkCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
+    elseif cmd == "tags" then B.TagCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
     elseif cmd == "boats" then B.SetTransport(not B.TransportOn())
     elseif cmd == "cooldowns" or cmd == "cd" then B.SetCooldowns(not B.CooldownsOn())
     elseif cmd == "keys" or cmd == "keybind" then B.SetKeyBind(not B.KeyBindOn())
@@ -513,6 +514,7 @@ boot:SetScript("OnEvent", function(self)
     if B.TransportStart then B.TransportStart() end
     if B.CombatTextStart then B.CombatTextStart() end
     if B.AfkStart then B.AfkStart() end
+    if B.TagsStart then B.TagsStart() end
     SLASH_BOXERUI1 = "/boxer"
     SLASH_BOXERUI2 = "/bx"
     SlashCmdList = SlashCmdList or {}

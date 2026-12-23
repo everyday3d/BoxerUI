@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.10
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- Dog tags: 22 silly badges for things like falling to your death, jumping far too much, fishing, dancing and going home. One pops up with a woof when you earn it, the newest shows on your level-up card, and /boxer tags lists them all. Counted per character from now; levels and gold count what you already have.
+- The welcome tour now covers the AFK screen, auto-accept invites and dog tags (/boxer welcome).
+
+### Changed
+- With OneForAll installed, BoxerUI's info bar takes the top of the screen: while ours is on, theirs is hidden. Its settings are not touched, and it comes back when ours is off.
+
 ## 0.0.9
 
 Fully restart the game after updating (this version adds new files).

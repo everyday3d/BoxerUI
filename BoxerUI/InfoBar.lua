@@ -389,6 +389,58 @@ function B.StartInfoBar()
     B.InfoDirty(true)
 end
 
+--------------------------------------------------------------------------------
+-- OneForAll has a band in the same spot. While ours is on, ours wins: theirs (and the little tab it folds into) is put out
+-- of sight, its settings untouched; with ours off it comes back.
+--------------------------------------------------------------------------------
+local hidden, theirs, theirTab
+local function TheirTab()
+    if not EnumerateFrames then return nil end
+    local f = EnumerateFrames()
+    while f do
+        -- their tab has no name: a 128 x 10 button of the screen's own
+        if not (f.IsForbidden and f:IsForbidden()) and f.GetObjectType and f:GetObjectType() == "Button" and not f:GetName()
+           and f:GetParent() == UIParent and math.floor((f:GetWidth() or 0) + 0.5) == 128 and math.floor((f:GetHeight() or 0) + 0.5) == 10 then
+            return f
+        end
+        f = EnumerateFrames(f)
+    end
+end
+
+function B.InfoStandIn()
+    local band = _G.OneForAllInfoBar
+    if not band then return end
+    if band ~= theirs then
+        theirs = band
+        -- it must read as not shown, or the clickable buttons it lays over itself would stay behind, unseen
+        if hooksecurefunc then
+            hooksecurefunc(band, "Show", function(self) if B.InfoOn() then self:Hide() end end)
+        end
+    end
+    theirTab = theirTab or TheirTab()
+    hidden = hidden or CreateFrame("Frame")
+    hidden:Hide()
+    local want = B.InfoOn() and hidden or UIParent
+    for _, f in ipairs({ band, theirTab }) do
+        if f:GetParent() ~= want and not (InCombatLockdown and InCombatLockdown()) then
+            f:SetParent(want)
+            if want == hidden and f == band then f:Hide() elseif want == UIParent then f:Show() end
+        end
+    end
+end
+
+local function WatchTheirs()
+    local acc = 1
+    local watch = CreateFrame("Frame")
+    watch:SetScript("OnUpdate", function(_, dt)
+        acc = acc + (dt or 0)
+        if acc < 1 then return end
+        acc = 0
+        B.InfoStandIn()
+    end)
+end
+
 function B.InfoStartIfOn()
     if B.InfoOn() then B.StartInfoBar() end
+    WatchTheirs()
 end

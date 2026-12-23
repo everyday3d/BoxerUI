@@ -4,6 +4,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.10", title = "Good tags", lines = {
+        "Dog tags! Silly badges for the things that happen to you: falling, jumping, fishing, dancing. Type /boxer tags to see them all.",
+        "Using OneForAll too? While BoxerUI's info bar is on, it has the top of the screen to itself.",
+        "The welcome tour (/boxer welcome) knows the new tricks. Restart the game after updating.",
+    } },
     { version = "0.0.9", title = "Nap time", lines = {
         "Go away and a boxer curls up asleep on your screen, watching the clock and counting your whispers. Move or click to wake up. /boxer afk for a peek.",
         "Good boy says yes for you: auto-accept group invites from friends, guildmates, or both. Off until you tick it. Restart the game after updating.",

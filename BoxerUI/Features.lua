@@ -129,6 +129,10 @@ function B.BuildFeatures(page, Tip)
     Single("AFK screen (/boxer afk for a look)", B.AfkOn, function(v) B.SetAfk(v) end, "When you go away, the screen dims and a boxer curls up asleep with your name, how long you've been gone and how many whispers came in. Move or click to wake up.")
     Single("Auto-accept group invites from friends", B.InviteFriendsOn, function(v) B.SetInviteFriends(v) end, "Says yes for you when someone on your friends list, in-game or Battle.net, invites you to a group.")
     Single("Auto-accept group invites from guildmates", B.InviteGuildOn, function(v) B.SetInviteGuild(v) end, "Says yes for you when someone in your guild invites you to a group.")
+    local tags = Single("Dog tag popups (/boxer tags for the list)", B.TagPopupOn, function(v) B.SetTagPopup(v) end, "Silly badges for things like falling to your death or fishing. A tag pops up with a woof when you earn it, and the newest shows on your level-up card.")
+    local see = CreateFrame("Button", nil, tags, "UIPanelButtonTemplate")
+    see:SetSize(130, 22); see:SetPoint("LEFT", 330, 0); see:SetText("Show my tags")
+    see:SetScript("OnClick", function() B.ShowTags() end)
     Single("Dock timer", B.TransportOn, function(v) B.SetTransport(v) end, "A pop-up near a boat or zeppelin dock that says when the next one arrives.")
 end
 

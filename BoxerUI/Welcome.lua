@@ -45,9 +45,27 @@ local STEPS = {
       woof = "My toy box. You can move things. I won't chew them.",
       text = "Open it with the gear icon, or /boxer. The Home page lists every part and whether it is running. There is a tab for each part, with all of its options on it and what it does written at the top. Hover over any tick box and it tells you what it does.\n\nLayout mode lets you drag frames wherever you want. The Characters tab lets one character have its own settings.",
       button = { "Open the BoxerUI window", function() if B.Toggle then B.Toggle() end end } },
+    { title = "Nap time",
+      woof = "You wander off, I curl up. Somebody has to keep your spot warm.",
+      text = "When the game marks you away, the screen dims and I go to sleep on it, with your name, how long you have been gone and how many whispers came in.\n\nMove or click and I wake up. /boxer afk shows it any time, and /boxer afk off turns it off.",
+      button = { "Show me the nap", function() if B.AfkCommand then B.AfkCommand("") end end } },
+    { title = "Saying yes for you",
+      woof = "Friends? I LOVE friends. I would say yes before they finished asking.",
+      text = "I can accept group invites for you: from friends (your list or Battle.net), from guildmates, or both. Each has its own tick box, and both are off until you tick them.\n\nInvites from anyone else are left for you to answer. The ticks are in the BoxerUI window, with the other features.",
+      button = { "Open the BoxerUI window", function() if B.Toggle then B.Toggle() end end } },
+    { title = "Dog tags",
+      woof = "I have a tag. It has my name on it. Yours say sillier things.",
+      text = "Silly badges for the things that happen to you: falling to your death, jumping far too much, fishing, dancing, going home.\n\nOne pops up with a woof when you earn it, and your newest shows on your level-up card. /boxer tags lists them all with how close you are.",
+      button = { "Show my tags", function()
+          if not B.ShowTags then return end
+          B.ShowTags()
+          -- in front of the tour card, which sits over the middle of the screen
+          local f = _G.BoxerUITags
+          if f then f:SetFrameStrata("FULLSCREEN_DIALOG"); f:SetFrameLevel(200) end
+      end } },
     { title = "Good to know",
       woof = "Good human. You did the whole walk. Biscuit?",
-      text = "/boxer             open the BoxerUI window\n/boxer new         what changed in this version\n/boxer welcome     this tour again\n/boxer fade off    stop the panels fading when quiet\n/boxer why         shows which parts are running and why\n\nYour old settings were copied the first time BoxerUI ran. /boxer restore puts them back.\n\nThat is the tour. Enjoy." },
+      text = "/boxer             open the BoxerUI window\n/boxer new         what changed in this version\n/boxer welcome     this tour again\n/boxer tags        your dog tags\n/boxer afk         a look at the nap screen\n/boxer fade off    stop the panels fading when quiet\n/boxer why         shows which parts are running and why\n\nYour old settings were copied the first time BoxerUI ran. /boxer restore puts them back.\n\nThat is the tour. Enjoy." },
 }
 
 local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\"

@@ -486,6 +486,12 @@ function addon.DressLevelCard(f, card, rows)
             paw:SetSize(16, 16); paw:SetPoint("BOTTOMLEFT", x, 42)
         end
     end
+    -- the dog tags get a line of their own, if there is one left
+    if B.TagRow and #rows < #f.rows then
+        local tag, line = B.TagRow(), f.rows[#rows + 1]
+        rows[#rows + 1] = tag
+        line[1]:SetText(tag[1]); line[2]:SetText(tag[2]); line[3]:SetTexture(tag[3]); line[3]:Show()
+    end
     f:SetHeight(300 + math.max(0, #rows - 5) * 18)
     local heading = addon.LevelCardHeading(card)
     if heading then
