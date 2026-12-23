@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.15
+
+### Fixed
+- The talent planner, opened from your talent window, now fills that window with the ready-made builds beside it, instead of sitting in one corner of a black panel.
+
 ## 0.0.14
 
 ### New

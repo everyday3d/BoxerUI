@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.15", title = "Room to stretch", lines = {
+          "The talent planner now fills your talent window, ready-made builds and all.",
+      } },
     { version = "0.0.14", title = "New tricks", lines = {
           "Talent planner! Tab on your talent window: raid or solo builds, export, import, and it fills your free points for you to Apply.",
           "Craft button in the Skill-Up Planner that stops at your target, and it says what you're missing.",

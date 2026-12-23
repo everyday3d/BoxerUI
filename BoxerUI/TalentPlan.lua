@@ -455,6 +455,7 @@ local function Templates()
     frame.list = list
     list:Show()
 end
+B.TalentTemplates = Templates
 
 local function Build(tree)    local f = CreateFrame("Frame", "BoxerUITalents", UIParent, "BackdropTemplate")
     local rows = 1
@@ -573,6 +574,8 @@ local function Covering() return cover ~= nil and cover:IsShown() end
 local function Uncover()
     if not Covering() then return end
     cover:Hide()
+    if frame.SetScale then frame:SetScale(1) end
+    if frame.list then frame.list:Hide() end
     frame:ClearAllPoints(); frame:SetPoint("CENTER")
 end
 function B.TalentCover(f)
@@ -581,12 +584,29 @@ function B.TalentCover(f)
         cover = CreateFrame("Frame", nil, frame)
         cover:EnableMouse(true)          -- clicks must not reach the window underneath
         local back = cover:CreateTexture(nil, "BACKGROUND")
-        back:SetAllPoints(); back:SetColorTexture(0.03, 0.04, 0.08, 1)
+        back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 1)
+        -- one thin teal edge round the whole page
+        for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+            local line = cover:CreateTexture(nil, "BORDER")
+            line:SetColorTexture(0.31, 0.82, 0.77, 0.6)
+            line:SetPoint(side[1]); line:SetPoint(side[2]); line:SetSize(1, 1)
+        end
         frame:HookScript("OnHide", Uncover)
         f:HookScript("OnHide", function() if Covering() then frame:Hide() end end)
     end
-    -- to the left, leaving room for the list of ready-made builds beside it
-    frame:ClearAllPoints(); frame:SetPoint("LEFT", f, "LEFT", 8, 0)
+    -- as big as the window allows, with the ready-made builds open beside it, and the pair in the middle
+    if not (frame.list and frame.list:IsShown()) and B.TalentTemplates then B.TalentTemplates() end
+    local function Get(o, method) return o and o[method] and o[method](o) or 0 end
+    local own, listed = Get(frame, "GetWidth"), frame.list and (Get(frame.list, "GetWidth") + 8) or 0
+    local wide, tall, room, high = own + listed, Get(frame, "GetHeight"), Get(f, "GetWidth"), Get(f, "GetHeight")
+    local scale = 1
+    if wide > 0 and tall > 0 and room > 0 and high > 0 then
+        scale = math.min((room - 24) / wide, (high - 24) / tall)
+        local ours, theirs, now = Get(frame, "GetEffectiveScale"), Get(f, "GetEffectiveScale"), Get(frame, "GetScale")
+        if ours > 0 and theirs > 0 and now > 0 then scale = scale * theirs * now / ours end
+    end
+    if frame.SetScale then frame:SetScale(math.max(0.6, math.min(1.6, scale))) end
+    frame:ClearAllPoints(); frame:SetPoint("CENTER", f, "CENTER", -listed / 2, 0)
     frame:SetFrameLevel(math.max(frame:GetFrameLevel() or 1, (f:GetFrameLevel() or 1) + 100))
     cover:ClearAllPoints()
     cover:SetPoint("TOPLEFT", f, "TOPLEFT", -2, 2); cover:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 2, -2)
