@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.8
+
+### Fixed
+- The glass skin no longer trips over text the game hides from addons while lightening the words in your windows.
+- Skillbench and the tooltips skip hidden names too.
+
 ## 0.0.7
 
 Fully restart the game after updating (this version adds a new file).

@@ -822,6 +822,8 @@ do
     end
     local function Codes(r)
         local text = r:GetText()
+        -- words the game hides from addons: leave them be
+        if issecretvalue and issecretvalue(text) then return end
         if type(text) ~= "string" then return end
         local new = text:gsub("|c[fF][fF](%x%x)(%x%x)(%x%x)", function(a, b, c)
             if Dark(tonumber(a, 16) / 255, tonumber(b, 16) / 255, tonumber(c, 16) / 255) then return "|cffedf2ff" end

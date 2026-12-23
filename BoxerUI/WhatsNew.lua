@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.8", title = "Quiet, good dog", lines = {
+        "Some text is hidden from addons by the game. The glass skin, Skillbench and the tooltips now leave it alone instead of tripping over it.",
+    } },
     { version = "0.0.7", title = "Fetch!", lines = {
         "Used our separate addons before? BoxerUI asks whether to fetch your old settings or use its own. /boxer import asks again.",
         "Turning BoxerUI off (the button, or /boxer off) lets you pick which of your addons come back.",

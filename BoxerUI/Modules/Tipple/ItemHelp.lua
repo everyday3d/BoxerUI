@@ -117,7 +117,9 @@ local function ObjectTitle(tt)
     if (tt.GetItem and tt:GetItem()) or (tt.GetUnit and tt:GetUnit()) then return nil end
     if tt.GetOwner and tt:GetOwner() ~= UIParent then return nil end
     local fs = _G.GameTooltipTextLeft1
-    return fs and fs:GetText()
+    local text = fs and fs:GetText()
+    if issecretvalue and issecretvalue(text) then return nil end
+    return text
 end
 
 local function ObjectTip(tt)
