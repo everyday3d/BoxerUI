@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.18", title = "Fetch me a portal", lines = {
+          "Mages: hover the button beside your bars for your hearthstone, teleports and portals.",
+          "Your 'Use defaults' answer is remembered.",
+      } },
     { version = "0.0.17", title = "Mail's here!", lines = {
           "Green envelope with your letter count, and a durability icon that goes from green to red as your gear wears.",
           "The friends tooltip now names who's really on. Restart the game after updating.",

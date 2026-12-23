@@ -144,7 +144,8 @@ end
 local function Ask(which, text, yes, no, onYes, onNo)
     if not (StaticPopupDialogs and StaticPopup_Show) then B.Print(text); return end
     StaticPopupDialogs[which] = { text = text, button1 = yes, button2 = no, OnAccept = onYes,
-        OnCancel = function(_, _, reason) if onNo and (reason == nil or reason == "clicked") then onNo() end end,
+        -- the second button is an answer however the game words the reason; only the pop-up being replaced by itself is not
+        OnCancel = function(_, _, reason) if onNo and reason ~= "override" then onNo() end end,
         timeout = 0, whileDead = true, hideOnEscape = false, preferredIndex = 3 }
     StaticPopup_Show(which)
 end

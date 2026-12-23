@@ -440,6 +440,40 @@ end
 -- cannot be moved. So it is made invisible (and click-proof) and these buttons, made once out of a fight, stand in for it.
 --------------------------------------------------------------------------------
 local stanceBtns = {}
+-- the ways to travel, after the forms in the same fold-out: the the hearthstone, travel items in the bags, mage teleports and portals (mages only)
+local HEARTH = 6948
+local TRAVEL_ITEMS = { HEARTH, 18984, 18986 }          -- hearthstone, the engineers' transporters
+local TRAVEL_SPELLS = {
+    3561, 3562, 3565, 3563, 3567, 3566,                -- mage teleports
+    10059, 11416, 11419, 11418, 11417, 11420,          -- mage portals
+}
+local function SpellName(id)
+    if C_Spell and C_Spell.GetSpellName then return (C_Spell.GetSpellName(id)) end
+    return GetSpellInfo and (GetSpellInfo(id))
+end
+local function Teleports()
+    local out = {}
+    local _, class = UnitClass("player")
+    if class ~= "MAGE" then return out end             -- travel buttons are a mage thing: everyone else keeps just their forms
+    for _, id in ipairs(TRAVEL_ITEMS) do
+        local count = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id)) or (_G.GetItemCount and GetItemCount(id)) or 0
+        if count > 0 then
+            local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (_G.GetItemIcon and GetItemIcon(id)) or 134414
+            out[#out + 1] = { item = id, icon = icon, macro = "/use item:" .. id }
+        end
+    end
+    local knows = _G.IsPlayerSpell or _G.IsSpellKnown
+    for _, id in ipairs(TRAVEL_SPELLS) do
+        local name = knows and knows(id) and SpellName(id)
+        if name then
+            local icon = (C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id)) or (_G.GetSpellTexture and GetSpellTexture(id))
+            out[#out + 1] = { spell = id, icon = icon, macro = "/cast " .. name }
+        end
+    end
+    return out
+end
+B.Teleports = Teleports
+local ROWS = 7          -- the fold-out starts a new column after this many
 local function StanceInfo(i)
     local icon, active, castable, spellID
     if _G.GetShapeshiftFormInfo then icon, active, castable, spellID = GetShapeshiftFormInfo(i) end
@@ -452,7 +486,7 @@ function B.StanceUpdate()
     local now = (_G.GetShapeshiftForm and GetShapeshiftForm()) or 0
     local main = B.stanceMain
     if main then
-        main.icon:SetTexture((StanceInfo(now > 0 and now or 1)))
+        if n == 0 then main.icon:SetTexture(134414) else main.icon:SetTexture((StanceInfo(now > 0 and now or 1))) end
         if now > 0 then main.edge:SetColorTexture(1, 0.82, 0.3, 1) else main.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9) end
     end
     for i, b in ipairs(stanceBtns) do
@@ -475,14 +509,20 @@ local function FormButton(name, parent, template)
 end
 local function FormTip(self, index)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if index and index > 0 and GameTooltip.SetShapeshift then GameTooltip:SetShapeshift(index) end
+    local port = self.port
+    if port then
+        if port.item and GameTooltip.SetItemByID then GameTooltip:SetItemByID(port.item)
+        elseif port.spell and GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(port.spell) end
+    elseif index and index > 0 and GameTooltip.SetShapeshift then GameTooltip:SetShapeshift(index) end
     GameTooltip:Show()
 end
 function B.BuildStance()
     if InCombatLockdown and InCombatLockdown() then B.stanceBuildLater = true; return end
     local n = (_G.GetNumShapeshiftForms and GetNumShapeshiftForms()) or 0
     local bar1 = _G.BoxerUIBar1
-    if n == 0 or not (bar1 and bar1.IsShown and bar1:IsShown()) then return end
+    local ports = Teleports()
+    if (n == 0 and #ports == 0) or not (bar1 and bar1.IsShown and bar1:IsShown()) then return end
+    local total = n + #ports
     if not B.stanceHolder then
         B.stanceHolder = CreateFrame("Frame", "BoxerUIStanceBar", UIParent)
         B.stanceHolder:SetSize(40, 40)
@@ -494,7 +534,7 @@ function B.BuildStance()
         local main = FormButton("BoxerUIStanceMain", h, "SecureActionButtonTemplate, SecureHandlerEnterLeaveTemplate")
         local fly = CreateFrame("Frame", "BoxerUIStanceFly", main, "SecureHandlerStateTemplate")
         fly:SetFrameStrata("DIALOG")
-        fly:SetPoint("BOTTOM", main, "TOP", 0, 0)
+        fly:SetPoint("BOTTOMLEFT", main, "TOPLEFT", -4, 0)
         fly:Hide()
         main:SetAttribute("macrotext", "/cancelform")
         if SecureHandlerSetFrameRef then SecureHandlerSetFrameRef(main, "fly", fly) end
@@ -508,6 +548,7 @@ function B.BuildStance()
         main:HookScript("OnEnter", function(self)
             local now = (_G.GetShapeshiftForm and GetShapeshiftForm()) or 0
             if now == 0 and self:GetAttribute("solo") then now = 1 end
+            if now == 0 and ((_G.GetNumShapeshiftForms and GetNumShapeshiftForms()) or 0) == 0 then self.port = { item = HEARTH } else self.port = nil end
             FormTip(self, now)
         end)
         main:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -539,8 +580,8 @@ function B.BuildStance()
     else h:SetPoint("BOTTOMRIGHT", bar1, "BOTTOMLEFT", -6, 0) end
     main:ClearAllPoints()
     main:SetPoint(overChat and "LEFT" or "RIGHT", h, overChat and "LEFT" or "RIGHT", 0, 0)
-    fly:SetSize(44, n * 40 + 4)
-    for i = 1, math.max(n, #stanceBtns) do
+    fly:SetSize(math.max(1, math.ceil(total / ROWS)) * 40 + 4, math.min(total, ROWS) * 40 + 4)
+    for i = 1, math.max(total, #stanceBtns) do
         local b = stanceBtns[i]
         if not b then
             b = FormButton("BoxerUIStance" .. i, fly, "SecureActionButtonTemplate")
@@ -552,20 +593,28 @@ function B.BuildStance()
             end
             stanceBtns[i] = b
         end
-        local _, _, _, spellID = StanceInfo(i)
-        -- cast the form, or leave it when it is the one you are in (the game only updates the form after the cast line, so the
-        -- second line never undoes a form just taken)
-        local name = spellID and ((C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)) or (GetSpellInfo and (GetSpellInfo(spellID))))
-        if name then b:SetAttribute("macrotext", "/cast [noform:" .. i .. "] " .. name .. "\n/cancelform [form:" .. i .. "]") end
+        b.port = i > n and ports[i - n] or nil
+        if b.port then
+            b:SetAttribute("macrotext", b.port.macro)
+            b.icon:SetTexture(b.port.icon)
+            b.edge:SetColorTexture(0.55, 0.45, 1, 0.9)          -- (violet edge: travel, not a form)
+        elseif i <= n then
+            local _, _, _, spellID = StanceInfo(i)
+            -- cast the form, or leave it when it is the one you are in (the game only updates the form after the cast line, so
+            -- the second line never undoes a form just taken)
+            local name = spellID and SpellName(spellID)
+            if name then b:SetAttribute("macrotext", "/cast [noform:" .. i .. "] " .. name .. "\n/cancelform [form:" .. i .. "]") end
+        end
         b:ClearAllPoints()
-        b:SetPoint("BOTTOM", fly, "BOTTOM", 0, 4 + (i - 1) * 40)
-        b:SetShown(i <= n)
+        local at = i - 1
+        b:SetPoint("BOTTOMLEFT", fly, "BOTTOMLEFT", 4 + math.floor(at / ROWS) * 40, 4 + (at % ROWS) * 40)
+        b:SetShown(i <= total)
     end
-    -- only one form or aura: nothing to pick from, so the button itself takes it and drops it, and nothing folds out
+    -- only one thing to pick: the button itself does it, and nothing folds out
     local first = stanceBtns[1] and stanceBtns[1]:GetAttribute("macrotext")
-    local solo = n == 1 and first ~= nil
+    local solo = total == 1 and first ~= nil
     main:SetAttribute("solo", solo or nil)
-    main:SetAttribute("macrotext", solo and first or "/cancelform")
+    main:SetAttribute("macrotext", solo and first or (n > 0 and "/cancelform" or ("/use item:" .. HEARTH)))
     if solo then fly:Hide() end
     -- the game's bar: still there for the game, but nobody sees it or can click it
     local bar = _G.StanceBar or _G.StanceBarFrame
@@ -585,9 +634,9 @@ function B.BuildStance()
 end
 do
     local f = CreateFrame("Frame")
-    for _, e in ipairs({ "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS", "UPDATE_SHAPESHIFT_USABLE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do pcall(f.RegisterEvent, f, e) end
+    for _, e in ipairs({ "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS", "UPDATE_SHAPESHIFT_USABLE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED" }) do pcall(f.RegisterEvent, f, e) end
     f:SetScript("OnEvent", function(_, event)
-        if event == "UPDATE_SHAPESHIFT_FORMS" or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" then
+        if event == "UPDATE_SHAPESHIFT_FORMS" or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
             if not (InCombatLockdown and InCombatLockdown()) then pcall(B.BuildStance) end
         end
         pcall(B.StanceUpdate)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.18
+
+### New
+- Mages get teleport buttons: hover the button beside the action bars for the hearthstone, travel items in your bags, and your teleports and portals.
+
+### Fixed
+- The "Use defaults" answer on the settings pop-up is recorded however the game reports the click.
+
 ## 0.0.17
 
 ### New
