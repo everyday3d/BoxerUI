@@ -474,7 +474,27 @@ local function Teleports()
 end
 B.Teleports = Teleports
 local ROWS = 7          -- the fold-out starts a new column after this many
-local function StanceInfo(i)
+-- The button shows one form or aura, so the fold-out leaves that one out. The game's own secure code does the swapping, which
+-- keeps it right when the form changes in a fight. (Not in a form: the button shows, and takes, the first one.)
+local SWAP = [[
+    local n, total, rows = self:GetAttribute("forms") or 0, self:GetAttribute("total") or 0, self:GetAttribute("rows")
+    if n == 0 then return end
+    local shown = tonumber(newstate) or 0
+    if shown < 1 or shown > n then shown = 1 end
+    local at = 0
+    for i = 1, total do
+        local b = self:GetFrameRef("b" .. i)
+        if i == shown then
+            b:Hide()
+            self:GetParent():SetAttribute("macrotext", b:GetAttribute("macrotext"))
+        else
+            b:ClearAllPoints()
+            b:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 4 + math.floor(at / rows) * 40, 4 + (at % rows) * 40)
+            b:Show()
+            at = at + 1
+        end
+    end
+]]local function StanceInfo(i)
     local icon, active, castable, spellID
     if _G.GetShapeshiftFormInfo then icon, active, castable, spellID = GetShapeshiftFormInfo(i) end
     return icon, active, castable, spellID
@@ -521,7 +541,10 @@ function B.BuildStance()
     local n = (_G.GetNumShapeshiftForms and GetNumShapeshiftForms()) or 0
     local bar1 = _G.BoxerUIBar1
     local ports = Teleports()
-    if (n == 0 and #ports == 0) or not (bar1 and bar1.IsShown and bar1:IsShown()) then return end
+    -- with no forms the button itself is the hearthstone, so it is not listed a second time in the fold-out
+    local onMain = n == 0 and ports[1] ~= nil and ports[1].item == HEARTH
+    if onMain then table.remove(ports, 1) end
+    if (n == 0 and #ports == 0 and not onMain) or not (bar1 and bar1.IsShown and bar1:IsShown()) then return end
     local total = n + #ports
     if not B.stanceHolder then
         B.stanceHolder = CreateFrame("Frame", "BoxerUIStanceBar", UIParent)
@@ -547,8 +570,8 @@ function B.BuildStance()
         ]])
         main:HookScript("OnEnter", function(self)
             local now = (_G.GetShapeshiftForm and GetShapeshiftForm()) or 0
-            if now == 0 and self:GetAttribute("solo") then now = 1 end
-            if now == 0 and ((_G.GetNumShapeshiftForms and GetNumShapeshiftForms()) or 0) == 0 then self.port = { item = HEARTH } else self.port = nil end
+            if now == 0 then now = 1 end
+            if ((_G.GetNumShapeshiftForms and GetNumShapeshiftForms()) or 0) == 0 then self.port, now = { item = HEARTH }, 0 else self.port = nil end
             FormTip(self, now)
         end)
         main:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -580,7 +603,8 @@ function B.BuildStance()
     else h:SetPoint("BOTTOMRIGHT", bar1, "BOTTOMLEFT", -6, 0) end
     main:ClearAllPoints()
     main:SetPoint(overChat and "LEFT" or "RIGHT", h, overChat and "LEFT" or "RIGHT", 0, 0)
-    fly:SetSize(math.max(1, math.ceil(total / ROWS)) * 40 + 4, math.min(total, ROWS) * 40 + 4)
+    local listed = n > 0 and total - 1 or total
+    fly:SetSize(math.max(1, math.ceil(listed / ROWS)) * 40 + 4, math.max(1, math.min(listed, ROWS)) * 40 + 4)
     for i = 1, math.max(total, #stanceBtns) do
         local b = stanceBtns[i]
         if not b then
@@ -612,10 +636,21 @@ function B.BuildStance()
     end
     -- only one thing to pick: the button itself does it, and nothing folds out
     local first = stanceBtns[1] and stanceBtns[1]:GetAttribute("macrotext")
-    local solo = total == 1 and first ~= nil
+    local solo = listed == 0 and (onMain or first ~= nil)          -- nothing left to fold out
     main:SetAttribute("solo", solo or nil)
-    main:SetAttribute("macrotext", solo and first or (n > 0 and "/cancelform" or ("/use item:" .. HEARTH)))
+    main:SetAttribute("macrotext", (solo and not onMain and first) or (n > 0 and "/cancelform" or ("/use item:" .. HEARTH)))
     if solo then fly:Hide() end
+    fly:SetAttribute("forms", n); fly:SetAttribute("total", total); fly:SetAttribute("rows", ROWS)
+    if SecureHandlerSetFrameRef then
+        for i = 1, total do SecureHandlerSetFrameRef(fly, "b" .. i, stanceBtns[i]) end
+        fly:SetAttribute("_onstate-form", SWAP)
+        if RegisterStateDriver and n > 0 then
+            local when = {}
+            for i = 1, n do when[i] = "[form:" .. i .. "] " .. i end
+            RegisterStateDriver(fly, "form", table.concat(when, "; ") .. "; 0")
+        end
+        fly:SetAttribute("state-form", tostring((_G.GetShapeshiftForm and GetShapeshiftForm()) or 0))
+    end
     -- the game's bar: still there for the game, but nobody sees it or can click it
     local bar = _G.StanceBar or _G.StanceBarFrame
     if bar then
@@ -949,6 +984,7 @@ local STRIP = {
     { key = "friends", frame = function() return _G.BoxerUIFriendsButton end },
     { key = "durability", frame = function() return _G.BoxerUIDurabilityButton end },
     { key = "hearth", frame = function() return _G.BoxerUIHearthButton end },
+    { key = "feed", frame = function() return _G.BoxerUIFeedButton end },
     { key = "bags", frame = function() return _G.BoxerUIBagButton end },
     { key = "menu", frame = function() return _G.BoxerUIMenuButton end },
 }

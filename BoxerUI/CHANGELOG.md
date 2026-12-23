@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.19
+
+### New
+- Mages get a "Feed the party" button on the icon strip. Trading a group member fills in conjured water (mana users) or food (warriors and rogues), 1 to 6 stacks, and you press Trade. Right click or scroll on the button to change the number or turn it off.
+
+### Fixed
+- The fold-out beside the bars no longer repeats what the button already shows: the hearthstone, or your current form or aura. Clicking the button now takes the form it shows.
+
 ## 0.0.18
 
 ### New

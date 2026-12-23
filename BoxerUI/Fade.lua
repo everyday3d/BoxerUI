@@ -24,7 +24,7 @@ local function Parts(key)
     local list = {}
     if key == "right" then
         for _, n in ipairs({ "BoxerUIHearthButton", "BoxerUIBagButton", "BoxerUIMenuButton", "BoxerUI_Button",
-            "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton" }) do list[#list + 1] = _G[n] end
+            "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton", "BoxerUIFeedButton" }) do list[#list + 1] = _G[n] end
         list[#list + 1] = B.meterWindow
     elseif key == "tracker" then
         list[#list + 1] = _G.Questie_BaseFrame

@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.19", title = "Snack time", lines = {
+          "Mages: Feed the party fills your trades with water or food, 1 to 6 stacks. Restart the game after updating.",
+          "No more doubled hearthstone, form or aura beside your bars.",
+      } },
     { version = "0.0.18", title = "Fetch me a portal", lines = {
           "Mages: hover the button beside your bars for your hearthstone, teleports and portals.",
           "Your 'Use defaults' answer is remembered.",
