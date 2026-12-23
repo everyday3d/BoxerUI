@@ -129,9 +129,29 @@ Reg({ key = "quests", label = "Quests in the log", events = { "QUEST_LOG_UPDATE"
     return string.format("Quests %s%d|r/%d", colour, used, 25)
 end })
 
-Reg({ key = "mail", label = "New mail", events = { "UPDATE_PENDING_MAIL", "MAIL_CLOSED", "PLAYER_ENTERING_WORLD" }, text = function()
-    if Plain(HasNewMail) then return "|cff66d9ffMail!|r" end
-    return "|cff9d9d9dNo mail|r"
+-- how many letters. The game only counts them at a mailbox, so what was left in it is remembered for each character; away
+-- from one it names the senders of new mail, three at most
+local function MailCount()
+    local db = B.DB()
+    db.mailLeft = db.mailLeft or {}
+    local me = Plain(UnitName, "player") or "?"
+    if MailFrame and MailFrame.IsShown and MailFrame:IsShown() then
+        local n = Plain(GetInboxNumItems)
+        if n then db.mailLeft[me] = n end
+        return n or 0, false
+    end
+    local a, b, c = Safe(GetLatestThreeSenders)
+    local new = (c and 3) or (b and 2) or (a and 1) or 0
+    local left = db.mailLeft[me] or 0
+    local has = Plain(HasNewMail)
+    return math.max(left, new, has and 1 or 0), new == 3 and left <= 3
+end
+B.MailCount = MailCount
+
+Reg({ key = "mail", label = "New mail", events = { "UPDATE_PENDING_MAIL", "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED", "PLAYER_ENTERING_WORLD" }, text = function()
+    local n, more = MailCount()
+    if n <= 0 then return "|cff9d9d9dNo mail|r" end
+    return string.format("|TInterface\\AddOns\\BoxerUI\\media\\mail:16:16|t |cff55ff77(%d%s)|r", n, more and "+" or "")
 end })
 
 Reg({ key = "friends", label = "Friends online", events = { "FRIENDLIST_UPDATE", "PLAYER_ENTERING_WORLD" }, text = function()

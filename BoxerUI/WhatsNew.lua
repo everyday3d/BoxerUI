@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.17", title = "Mail's here!", lines = {
+          "Green envelope with your letter count, and a durability icon that goes from green to red as your gear wears.",
+          "The friends tooltip now names who's really on. Restart the game after updating.",
+      } },
     { version = "0.0.16", title = "Planted a flag", lines = {
           "Type /way 45 60 and I plant a teal flag on your compass.",
           "Glass zone name above the map, and a close button on the talent planner. Restart the game after updating.",

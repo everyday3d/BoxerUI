@@ -701,7 +701,7 @@ function B.BuildHearthButton()
 end
 -- strip extras: BoxerUI settings (Tucker), a durability warning and friends online
 do
-    local WARN = 50      -- the durability icon shows when the most worn piece is under this percent
+    local WARN = 50      -- under this percent the durability icon's tip says to repair
 
     local function Hidden(v) return issecretvalue ~= nil and issecretvalue(v) and true or false end
 
@@ -732,6 +732,29 @@ do
     end
 
     -- the most worn piece, in percent (nil when nothing you wear can wear out)
+    -- the colour of wear, step by step: { percent, red, green, blue }, blended in between
+    local WEAR = {
+        { 100, 0.25, 1.00, 0.45 },          -- green
+        {  85, 0.55, 1.00, 0.30 },          -- lime
+        {  70, 0.85, 1.00, 0.20 },          -- yellow green
+        {  55, 1.00, 0.92, 0.15 },          -- yellow
+        {  40, 1.00, 0.70, 0.10 },          -- amber
+        {  25, 1.00, 0.45, 0.08 },          -- orange
+        {  12, 1.00, 0.18, 0.12 },          -- red
+        {   0, 0.75, 0.00, 0.30 },          -- crimson
+    }
+    local function WearColour(pct)
+        pct = math.max(0, math.min(100, pct))
+        for i = 2, #WEAR do
+            local hi, lo = WEAR[i - 1], WEAR[i]
+            if pct >= lo[1] then
+                local k = (pct - lo[1]) / (hi[1] - lo[1])
+                return lo[2] + (hi[2] - lo[2]) * k, lo[3] + (hi[3] - lo[3]) * k, lo[4] + (hi[4] - lo[4]) * k
+            end
+        end
+        return WEAR[#WEAR][2], WEAR[#WEAR][3], WEAR[#WEAR][4]
+    end
+
     local function Lowest()
         local lowest
         for slot = 1, 18 do
@@ -763,9 +786,13 @@ do
             online = (ok and type(online) == "number" and not Hidden(online)) and online or 0
             n = n + online
             local get = _G.C_BattleNet and C_BattleNet.GetFriendAccountInfo
-            for i = 1, get and online or 0 do
-                local okI, info = pcall(get, i)          -- the ones online come first in the list
-                local name = okI and type(info) == "table" and info.accountName
+            -- favourites come first in the game's list, online or not: every friend is asked
+            local okT, total = pcall(BNGetNumFriends)
+            total = (okT and type(total) == "number" and not Hidden(total)) and total or 0
+            for i = 1, get and total or 0 do
+                local okI, info = pcall(get, i)
+                local game = okI and type(info) == "table" and info.gameAccountInfo
+                local name = type(game) == "table" and game.isOnline == true and info.accountName
                 if type(name) == "string" and not Hidden(name) then names[#names + 1] = name end
             end
         end
@@ -784,19 +811,23 @@ do
                 GameTooltip:AddLine("Click while holding an item to keep it stocked.", 0.8, 0.85, 0.9, true)
             end)
 
-        local d = Icon("BoxerUIDurabilityButton", "Interface\\Icons\\Trade_BlackSmithing", "Gear needs repair",
+        local d = Icon("BoxerUIDurabilityButton", "Interface\\Icons\\Trade_BlackSmithing", "Gear durability",
             function() if _G.ToggleCharacter then pcall(ToggleCharacter, "PaperDollFrame") end end,
             function()
                 local low = Lowest()
                 if low then GameTooltip:AddLine(string.format("Your most worn piece is at %d%%.", low), 1, 0.82, 0.3, true) end
+                if low and low < WARN then GameTooltip:AddLine("Time to repair.", 1, 0.4, 0.3, true) end
             end)
         local function Wear()
             local low = Lowest()
-            d:SetShown(low ~= nil and low < WARN)
+            d:SetShown(low ~= nil)
             if low then
-                local red = low < 25
-                d.note:SetText(low .. "%")
-                d.edge:SetColorTexture(1, red and 0.25 or 0.75, red and 0.2 or 0.2, 1)
+                local r, g, b = WearColour(low)
+                d.note:SetText(low < 100 and (low .. "%") or "")
+                d.icon:SetDesaturated(true)          -- (greyed first, so each colour shows as itself)
+                d.icon:SetVertexColor(r, g, b)
+                d.edge:SetColorTexture(r, g, b, 1)
+                d.back:SetColorTexture(r * 0.35, g * 0.28, b * 0.3, 1)
             end
         end
 

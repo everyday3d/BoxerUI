@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.17
+
+### New
+- The durability icon is always on the icon strip and shifts from green through yellow and orange to crimson as your gear wears.
+- The info bar shows a green envelope with how many letters you have. The game only counts them at a mailbox, so away from one the number is what you left there or the new senders.
+
+### Fixed
+- The friends tooltip on the icon strip named your favourites instead of who is online.
+
 ## 0.0.16
 
 ### New
