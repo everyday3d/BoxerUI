@@ -285,6 +285,8 @@ local function Command(msg)
         else B.SetCombatText(not B.CombatTextOn()) end
     elseif cmd == "restock" then B.RestockCommand(msg)
     elseif cmd == "ranks" then B.RankCheck(true)
+    elseif cmd == "talents" then
+        B.OpenTalents()
     elseif cmd == "runs" or cmd == "prep" or cmd == "keys" then
         local w = _G.BoxerUIWindow
         if not (w and w:IsShown()) then B.Toggle() end
@@ -523,6 +525,8 @@ boot:SetScript("OnEvent", function(self)
     if B.AfkStart then B.AfkStart() end
     if B.UpdateStart then B.UpdateStart() end
     if B.ChoresStart then B.ChoresStart() end
+    if B.MoveStart then B.MoveStart() end
+    if B.TalentStart then B.TalentStart() end
     if B.RanksStart then B.RanksStart() end
     if B.BuffsStart then B.BuffsStart() end
     if B.SparkleStart then B.SparkleStart() end

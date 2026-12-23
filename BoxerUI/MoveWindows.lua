@@ -1,0 +1,146 @@
+-- Move the game's own windows: drag one by its top edge and it stays where you left it, Ctrl+mouse wheel there to make it
+-- bigger or smaller, right-click there to put it back. We only lay a handle of our own over the title; what we remember
+-- about each window is kept in our tables, never written on the game's frames.
+local ADDON, ns = ...
+local B = ns.B
+
+local WINDOWS = {
+    "CharacterFrame", "SpellBookFrame", "PlayerSpellsFrame", "PlayerTalentFrame", "TalentFrame", "LegacySystemFrame",
+    "FriendsFrame", "SocialUIFrame", "CommunitiesFrame", "GuildFrame", "PVEFrame", "LFGParentFrame",
+    "QuestFrame", "GossipFrame", "QuestLogFrame", "ItemTextFrame",
+    "MerchantFrame", "MailFrame", "OpenMailFrame", "BankFrame", "GuildBankFrame", "TradeFrame",
+    "AuctionFrame", "AuctionHouseFrame", "ClassTrainerFrame", "ProfessionsFrame", "ProfessionsBookFrame",
+    "TradeSkillFrame", "CraftFrame", "TaxiFrame", "FlightMapFrame", "InspectFrame", "DressUpFrame",
+    "MacroFrame", "AddonList", "HelpFrame", "SettingsPanel",
+}
+B.MovableWindows = WINDOWS
+
+local hooked = {}      -- name -> { f, handle, busy, moved }
+
+-- OneForAll moves windows too: if its tick is on, ours stands back so the two never pull against each other
+local function TheirsOn()
+    local t = _G.OneForAllDB
+    if type(t) ~= "table" then return false end
+    return t.moveWindows == true or (type(t.qol) == "table" and t.qol.moveWindows == true)
+end
+
+function B.MoveOn() return B.DB().moveWindows ~= false end
+
+local function Saved()
+    local db = B.DB()
+    db.windowSpots = db.windowSpots or {}
+    return db.windowSpots
+end
+
+-- the game will not let a protected window be touched in a fight
+local function Locked(f) return InCombatLockdown and InCombatLockdown() and f.IsProtected and f:IsProtected() end
+
+-- put a window where it was left (spots are kept in screen units, so they hold at any size)
+local function Apply(name)
+    local w = hooked[name]
+    local spot = Saved()[name]
+    if not (w and spot and B.MoveOn()) or w.busy or w.dragging or TheirsOn() or Locked(w.f) then return end
+    w.busy = true
+    local f = w.f
+    if spot.scale then f:SetScale(spot.scale) end
+    if spot.x and spot.y then
+        local s = f:GetScale() or 1
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", spot.x / s, spot.y / s)
+    end
+    w.busy = false
+end
+
+local function Keep(name)
+    local f = hooked[name].f
+    local x, y, s = f:GetLeft(), f:GetTop(), f:GetScale() or 1
+    if not (x and y) then return end
+    local spot = Saved()[name] or {}
+    spot.x, spot.y = x * s, y * s
+    Saved()[name] = spot
+end
+
+local function Attach(name)
+    local f = _G[name]
+    if hooked[name] or not (f and f.SetPoint and f.GetObjectType) then return end
+    local h = CreateFrame("Frame", nil, f)
+    h.glassSkip = true
+    -- along the title, clear of the portrait on the left and the close button on the right
+    h:SetPoint("TOPLEFT", f, "TOPLEFT", 64, 0)
+    h:SetPoint("TOPRIGHT", f, "TOPRIGHT", -34, 0)
+    h:SetHeight(22)
+    h:SetFrameLevel((f:GetFrameLevel() or 1) + 8)
+    local w = { f = f, handle = h }
+    hooked[name] = w
+    h:EnableMouse(true)
+    h:RegisterForDrag("LeftButton")
+    h:SetScript("OnDragStart", function()
+        if Locked(f) then return end
+        w.dragging = true
+        f:SetMovable(true)
+        f:StartMoving()
+    end)
+    local function Drop()
+        if not w.dragging then return end
+        w.dragging = false
+        f:StopMovingOrSizing()
+        if f.SetUserPlaced then f:SetUserPlaced(false) end       -- we remember the spot ourselves
+        Keep(name)
+    end
+    h:SetScript("OnDragStop", Drop)
+    h:SetScript("OnHide", Drop)
+    h:EnableMouseWheel(true)
+    h:SetScript("OnMouseWheel", function(_, delta)
+        if not (IsControlKeyDown and IsControlKeyDown()) or Locked(f) then return end
+        Keep(name)                                               -- the top left corner stays put as it grows
+        local spot = Saved()[name]
+        if not spot then return end
+        spot.scale = math.max(0.6, math.min(1.4, math.floor(((f:GetScale() or 1) + delta * 0.05) * 20 + 0.5) / 20))
+        Apply(name)
+    end)
+    h:SetScript("OnMouseUp", function(_, button)
+        if button ~= "RightButton" or not Saved()[name] or Locked(f) then return end
+        Saved()[name] = nil
+        f:SetScale(1)
+        B.Print("That window goes back to its own place the next time you open it.")
+    end)
+    -- the game places its windows again each time they open: ours goes on after
+    if hooksecurefunc then hooksecurefunc(f, "SetPoint", function() Apply(name) end) end
+    if f.HookScript then f:HookScript("OnShow", function() Apply(name) end) end
+    h:SetShown(B.MoveOn() and not TheirsOn())
+    Apply(name)
+end
+
+local function Sweep()
+    if not B.MoveOn() then return end
+    for _, name in ipairs(WINDOWS) do pcall(Attach, name) end
+end
+
+function B.SetMove(on)
+    B.DB().moveWindows = on and true or false
+    for name, w in pairs(hooked) do
+        w.handle:SetShown(on and not TheirsOn())
+        if on then Apply(name) end
+    end
+    Sweep()
+    B.Print("Moving game windows " .. (on and "on" or "off. A /reload puts them all back"))
+end
+
+function B.ResetWindows()
+    local spots = Saved()
+    for name in pairs(spots) do
+        local w = hooked[name]
+        if w and not Locked(w.f) then w.f:SetScale(1) end
+        spots[name] = nil
+    end
+    B.Print("Game windows go back to their own places the next time you open them.")
+end
+
+local ev = CreateFrame("Frame")
+B.moveEvents = ev
+ev:SetScript("OnEvent", Sweep)
+
+function B.MoveStart()
+    pcall(ev.RegisterEvent, ev, "ADDON_LOADED")          -- many windows are only made when first needed
+    Sweep()
+end

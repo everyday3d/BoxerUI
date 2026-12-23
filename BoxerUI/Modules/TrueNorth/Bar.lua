@@ -220,7 +220,7 @@ function addon.CompassMenu()
     }
     items[#items + 1] = Switch("Glow when closing in", "compassGlow")
     if db.autoTurnIn == true and addon.TurnInElsewhere and addon.TurnInElsewhere() then items[#items + 1] = { text = "     (BoxerUI is handing them in)", fn = function() end } end
-    items[#items + 1] = { text = "Skin: " .. addon.CompassSkinName() .. "  (click for the next)", fn = function() addon.CompassNextSkin(); addon.RefreshOptions() end }
+    items[#items + 1] = { text = "Skin: " .. addon.CompassSkinName() .. "  (pick one)", fn = function() addon.CompassSkinPicker() end }
     if #db.pins > 0 then items[#items + 1] = { text = "Remove all my pins (" .. #db.pins .. ")", fn = function() addon.Pins.Clear() end } end
     if addon.ThankSettings and not addon.ThankQuiet() then
         items[#items + 1] = Switch("Thank people who buff me", "autoThank")

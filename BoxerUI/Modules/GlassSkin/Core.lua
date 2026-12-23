@@ -35,6 +35,7 @@ G.WINDOWS = {
     { key = "map", name = "World map frame" },
     { key = "chat", name = "Chat window" },
     { key = "minimap", name = "Minimap: a thin teal ring instead of the bronze one" },
+    { key = "buffs", name = "Buffs and debuffs at the top of the screen" },
     { key = "dominos", name = "Dominos bars and menu" },
     { key = "npc", name = "NPC windows: vendor, trainer, bank, mail, auction, stable" },
     { key = "social", name = "Friends, guild, group finder, trade and inspect" },

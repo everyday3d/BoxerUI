@@ -4,6 +4,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.14", title = "New tricks", lines = {
+          "Talent planner! Tab on your talent window: raid or solo builds, export, import, and it fills your free points for you to Apply.",
+          "Craft button in the Skill-Up Planner that stops at your target, and it says what you're missing.",
+          "Drag the game's windows about, glass buffs, and compass skins from a list. Restart the game after updating.",
+      } },
     { version = "0.0.13", title = "Sorted!", lines = {
         "The quest tracker groups quests by zone, yours on top. Click a zone to fold it. Green ticks mean hand it in, and it counts your quests out of 40.",
         "Bags now draw when you open them in a fight, and the combat text error is gone.",

@@ -211,8 +211,10 @@ function G.Window(f, key, extra)
     windows[#windows + 1] = { f = f, dress = Dress }
     f:HookScript("OnShow", function()
         Dress()
-        if C_Timer and C_Timer.After then C_Timer.After(0.1, Dress) end
+        -- on the next frame for what the game adds as the window opens, and once more for late arrivals
+        if C_Timer and C_Timer.After then C_Timer.After(0, Dress); C_Timer.After(0.1, Dress) end
     end)
+    f.glassDress = Dress
     Dress()
 end
 

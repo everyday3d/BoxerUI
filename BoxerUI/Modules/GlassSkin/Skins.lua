@@ -383,20 +383,29 @@ for key, names in pairs(LATER) do
     G.Skin(key, function()
         local tick = CreateFrame("Frame")
         local acc, done = 0, {}
-        tick:SetScript("OnUpdate", function(_, dt)
-            acc = acc + dt
-            if acc < 0.3 or not G.On(key) then return end
-            acc = 0
+        local function Check()
             for _, name in ipairs(names) do
                 local f = _G[name]
-                -- an old-style window is dressed once it is on screen, so its art is there to take off
-                if f and not done[name] and (not f.IsShown or f:IsShown()) then
+                -- dressed as soon as it exists, so it never opens in its old clothes. An old-style window is the one
+                -- exception: it is dressed once it is on screen, so its art is there to take off
+                local old = key == "crafting" and name ~= "ProfessionsFrame" and name ~= "ProfessionsBookFrame" and f and not G.Modern(f)
+                if f and not done[name] and (not old or not f.IsShown or f:IsShown()) then
                     done[name] = true
                     local ok, err = pcall(Dress, f, key, name)
                     if not ok then G.problems[key] = tostring(err) end
                 end
             end
+        end
+        -- a window the game loads on the spot is dressed before it is shown
+        pcall(tick.RegisterEvent, tick, "ADDON_LOADED")
+        tick:SetScript("OnEvent", function() if G.On(key) then Check() end end)
+        tick:SetScript("OnUpdate", function(_, dt)
+            acc = acc + dt
+            if acc < 0.3 or not G.On(key) then return end
+            acc = 0
+            Check()
         end)
+        if G.On(key) then Check() end
     end)
 end
 
@@ -658,13 +667,11 @@ do
             local done = {}
             local tick = CreateFrame("Frame")
             local acc = 1
-            tick:SetScript("OnUpdate", function(_, dt)
-                acc = acc + dt
-                if acc < 0.2 or not G.On(key) then return end
-                acc = 0
+            local function Check()
                 for _, name in ipairs(names) do
                     local f = _G[name]
-                    if f and not done[name] and (not f.IsShown or f:IsShown()) then
+                    -- dressed as soon as it exists, so it never opens in its old clothes
+                    if f and not done[name] then
                         done[name] = true
                         local popup = name:find("^StaticPopup")
                         if popup or name == "GameMenuFrame" or name == "LootFrame" then f.glassNoTitle = true end
@@ -672,13 +679,27 @@ do
                             -- a popup's warning icon is its own picture: keep it
                             local icon = popup and (f.AlertIcon or _G[name .. "AlertIcon"])
                             G.Window(f, key, Extra(key, name))
+                            -- its buttons are made afresh as it opens: dress them as they are made
+                            if name == "GameMenuFrame" and f.InitButtons and hooksecurefunc then
+                                hooksecurefunc(f, "InitButtons", function(self) pcall(self.glassDress) end)
+                            end
                             if icon and icon.SetAlpha then icon:SetAlpha(1) end
                             if not popup and C_Timer and C_Timer.After then C_Timer.After(1, function() pcall(G.Dump, name, f) end) end
                         end)
                         if not ok then G.problems[key] = tostring(err) end
                     end
                 end
+            end
+            -- a window the game loads on the spot is dressed before it is shown
+            pcall(tick.RegisterEvent, tick, "ADDON_LOADED")
+            tick:SetScript("OnEvent", function() if G.On(key) then Check() end end)
+            tick:SetScript("OnUpdate", function(_, dt)
+                acc = acc + dt
+                if acc < 0.2 or not G.On(key) then return end
+                acc = 0
+                Check()
             end)
+            if G.On(key) then Check() end
         end)
     end
 end
@@ -922,3 +943,51 @@ do
         if log and log:IsShown() then pcall(Walk, log, 0); pcall(OldLines) end
     end)
 end
+
+--------------------------------------------------------------------------------
+-- The buffs and debuffs at the top of the screen: each icon cropped and set in a rounded glass rim. Buffs take the accent
+-- colour; debuffs keep the game's coloured border (it says what kind it is). Only our own textures are added: nothing is
+-- written on the game's buttons.
+--------------------------------------------------------------------------------
+G.Skin("buffs", function()
+    local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\glass\\"
+    local done = {}
+    local function Dress(b, debuff)
+        if not b or done[b] or (b.IsForbidden and b:IsForbidden()) then return end
+        local name = b.GetName and b:GetName()
+        local icon = b.Icon or b.icon or (name and _G[name .. "Icon"])
+        if not (icon and icon.SetTexCoord) then return end
+        done[b] = true
+        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        -- the button is taller than its icon (the time is under it), so the rim hangs from a box around the icon
+        local box = CreateFrame("Frame", nil, b)
+        box:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+        box:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
+        local back = G.Own(box, "BACKGROUND", -8)
+        back:SetColorTexture(0.04, 0.05, 0.09, 0.85); back:SetAllPoints()
+        box:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
+        if not debuff then
+            local rim = CreateFrame("Frame", nil, b)
+            rim:SetAllPoints(box)
+            local edge = G.Slice(rim, MEDIA .. "edge", "OVERLAY", 6, 7)
+            G.Paint(function(r, g, bl) edge:SetColor(r, g, bl, 0.9) end)
+        end
+    end
+    local function Sweep()
+        for _, set in ipairs({ { "BuffFrame", "BuffButton", false }, { "DebuffFrame", "DebuffButton", true } }) do
+            local frame = _G[set[1]]
+            for _, b in ipairs((frame and frame.auraFrames) or {}) do Dress(b, set[3]) end
+            for i = 1, 40 do Dress(_G[set[2] .. i], set[3]) end
+        end
+        for i = 1, 3 do Dress(_G["TempEnchant" .. i], false) end
+    end
+    Sweep()
+    -- the older kind of button is only made when you first get that many
+    local tick, acc = CreateFrame("Frame"), 0
+    tick:SetScript("OnUpdate", function(_, dt)
+        acc = acc + dt
+        if acc < 0.5 then return end
+        acc = 0
+        pcall(Sweep)
+    end)
+end)

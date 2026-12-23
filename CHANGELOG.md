@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.0.14
+
+### New
+- Talent planner: build any tree, export it as a short string, import a friend's. Open it from the tab on your talent window.
+- Ready-made raid/dungeon and solo levelling builds by spec (from talentsforever.com, CC BY 4.0). "Put on my talents" spends your free points; you check them and press Apply.
+- Movable game windows: drag a title bar, Ctrl+mouse wheel to resize, right-click to reset.
+- Skill-Up Planner: a Craft button that stops at the step's skill, a workbench tab on the Professions window, and a line saying what you are missing.
+- Glass buffs and debuffs at the top of the screen.
+
+### Changed
+- Skill-Up steps read "make X until skill N".
+- Compass skins are picked from a list that shows each one.
+
+### Fixed
+- The game menu and other windows open in glass straight away.
+
 ## 0.0.13
 
 ### New
