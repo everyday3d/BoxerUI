@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.11", title = "Found my bones", lines = {
+        "An action bar could log in blank, because it remembered an empty page the mouse wheel had turned it to. Bars now start on their own page, spells and all.",
+    } },
     { version = "0.0.10", title = "Good tags", lines = {
         "Dog tags! Silly badges for the things that happen to you: falling, jumping, fishing, dancing. Type /boxer tags to see them all.",
         "Using OneForAll too? While BoxerUI's info bar is on, it has the top of the screen to itself.",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.11
+
+### Fixed
+- An action bar could log in blank. A bar remembered the page the mouse wheel last turned it to, so it kept coming back to an empty page. Bars now always log in on their own page. Your spells were never lost.
+
 ## 0.0.10
 
 Fully restart the game after updating (this version adds new files).
