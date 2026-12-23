@@ -77,6 +77,8 @@ local function Area(key)
     a:SetScript("OnEnter", function(self) if self.moving and not (InCombatLockdown and InCombatLockdown()) then self:EnableKeyboard(true) end end)
     a:SetScript("OnLeave", function(self) self:EnableKeyboard(false) end)
     a:SetScript("OnKeyDown", function(self, key)
+        -- the game forbids SetPropagateKeyboardInput in a fight
+        if InCombatLockdown and InCombatLockdown() then return end
         local dx, dy = 0, 0
         if key == "LEFT" then dx = -1 elseif key == "RIGHT" then dx = 1 elseif key == "UP" then dy = 1 elseif key == "DOWN" then dy = -1 end
         if dx == 0 and dy == 0 then self:SetPropagateKeyboardInput(true); return end
@@ -85,6 +87,13 @@ local function Area(key)
         local pos = B.CombatTextDB().areas[self.key]
         pos.x, pos.y = pos.x + dx * step, pos.y + dy * step
         self:ClearAllPoints(); self:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)
+    end)
+    -- giving a frame an OnKeyDown script makes it listen to every key: off until the mouse is on it in layout mode
+    a:EnableKeyboard(false)
+    a:RegisterEvent("PLAYER_REGEN_DISABLED")     -- arrives just before the fight's restrictions do
+    a:SetScript("OnEvent", function(self)
+        self:SetPropagateKeyboardInput(true)
+        self:EnableKeyboard(false)
     end)
     local pos = B.CombatTextDB().areas[key]
     a:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)

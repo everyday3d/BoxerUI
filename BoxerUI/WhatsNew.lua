@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.13", title = "Sorted!", lines = {
+        "The quest tracker groups quests by zone, yours on top. Click a zone to fold it. Green ticks mean hand it in, and it counts your quests out of 40.",
+        "Bags now draw when you open them in a fight, and the combat text error is gone.",
+    } },
     { version = "0.0.12", title = "Walkies", lines = {
         "Our own quest tracker! It naps at the right edge and slides out when you hover, with your quest items right in it. Tick it in Extras & timers.",
         "Fresh window with picture tiles, quest prep, keys, run history and search. Click the dog on the icon strip for the menu.",

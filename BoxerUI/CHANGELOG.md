@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.13
+
+### New
+- Quest tracker: quests are grouped by zone, with the zone you are in always on top. Click a zone name to fold it.
+- Quests ready to hand in have a green checkmark.
+- The tracker header shows how many quests you have out of 40.
+
+### Fixed
+- The bag window now draws when you open it during a fight. Before, you could be left with just the game's backpack.
+- An error in combat from the scrolling combat text.
+
 ## 0.0.12
 
 Fully restart the game after updating (this version adds new files).
