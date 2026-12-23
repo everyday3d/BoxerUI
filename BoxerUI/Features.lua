@@ -4,13 +4,51 @@ local ADDON, ns = ...
 local B = ns.B
 
 local updates = {}
+local stripe = false
 
 local function Row(parent, prev, gap)
     local r = CreateFrame("Frame", nil, parent)
     r:SetHeight(26)
     r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -(gap or 2))
     r:SetPoint("RIGHT", parent, "RIGHT", -6, 0)
+    stripe = not stripe
+    if stripe and r.CreateTexture then
+        local shade = r:CreateTexture(nil, "BACKGROUND")
+        shade:SetAllPoints(); shade:SetColorTexture(0.31, 0.82, 0.77, 0.05)
+    end
     return r
+end
+
+-- the game's own pictures beside headings and ticks
+local ICON = {
+    ["Cooldown timeline"] = "INV_Misc_PocketWatch_01",
+    ["Combat text"] = "Ability_Warrior_SavageBlow",
+    ["The rest"] = "INV_Misc_Bag_10",
+    ["Action bars"] = "INV_Misc_Book_09",
+    ["Bottom panels"] = "INV_Misc_Note_01",
+    ["Nameplates (experimental, /reload)"] = "Ability_Hunter_SniperShot",
+    ["Action bars (experimental, /reload)"] = "INV_Misc_Book_09",
+    ["Info bar"] = "INV_Misc_Coin_01",
+    ["AFK screen"] = "Spell_Nature_Sleep",
+    ["Auto-accept group invites from friends"] = "INV_Misc_GroupLooking",
+    ["Auto-accept group invites from guildmates"] = "INV_Shirt_GuildTabard_01",
+    ["Dog tag popups"] = "INV_Jewelry_Talisman_04",
+    ["Dock timer"] = "INV_Misc_PocketWatch_02",
+    ["Herb, ore and quest sparkle"] = "Trade_Herbalism",
+    ["Repair at merchants"] = "Trade_BlackSmithing",
+    ["Restock"] = "INV_Misc_Bag_08",
+    ["Decline duels"] = "Ability_DualWield",
+    ["Old spell rank check"] = "INV_Misc_Book_11",
+    ["Quest tracker"] = "INV_Misc_Note_02",
+    ["Buff reminder"] = "Spell_Holy_WordFortitude",
+}
+local function Picture(row, label, x)
+    if not (ICON[label] and row.CreateTexture) then return nil end
+    local t = row:CreateTexture(nil, "ARTWORK")
+    t:SetSize(18, 18); t:SetPoint("LEFT", x, 0)
+    t:SetTexture("Interface\\Icons\\" .. ICON[label])
+    if t.SetTexCoord then t:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+    return t
 end
 
 -- a tick and its words
@@ -18,9 +56,10 @@ local function Check(row, x, label, get, set, tip, Tip)
     local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
     cb:SetSize(24, 24); cb:SetPoint("LEFT", x, 0)
     local t = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    t:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+    if Picture(row, label, x + 28) then t:SetPoint("LEFT", cb, "RIGHT", 28, 0) else t:SetPoint("LEFT", cb, "RIGHT", 2, 0) end
     t:SetText(label)
     cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
+    if B.Findable and label ~= "On" then B.Findable(label:gsub(" %(side%)$", ""), label:find("^Bar ") and "bars" or "feat") end
     if tip and Tip then Tip(cb, label, tip) end
     updates[#updates + 1] = function() cb:SetChecked(get() and true or false) end
     return cb, t
@@ -47,8 +86,15 @@ end
 
 local function Title(parent, prev, gap, label, note)
     local row = Row(parent, prev, gap)
+    stripe = false
+    if row.CreateTexture then
+        local band = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        band:SetAllPoints(); band:SetColorTexture(0.08, 0.22, 0.25, 0.9)
+        local bar = row:CreateTexture(nil, "ARTWORK")
+        bar:SetPoint("TOPLEFT"); bar:SetPoint("BOTTOMLEFT"); bar:SetWidth(3); bar:SetColorTexture(0.31, 0.82, 0.77, 1)
+    end
     local t = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    t:SetPoint("LEFT", 0, 0)
+    t:SetPoint("LEFT", Picture(row, label, 10) and 34 or 10, 0)
     t:SetText(label)
     t:SetTextColor(0.31, 0.82, 0.77)
     if note then
@@ -126,14 +172,22 @@ function B.BuildFeatures(page, Tip)
     Check(sub, 24, "Keep the game's Cooldown Manager clear of the bars", B.CooldownClearOn, function(v) B.SetCooldownClear(v) end, "The game puts its Cooldown Manager rows where its own bars would be. This lifts them above ours and the player frame.", Tip)
     prev = sub
     Single("Info bar", B.InfoOn, function(v) B.SetInfoBar(v) end, "A thin bar at the top or bottom of the screen. Right-click it to choose what it shows.")
-    Single("AFK screen (/boxer afk for a look)", B.AfkOn, function(v) B.SetAfk(v) end, "When you go away, the screen dims and a boxer curls up asleep with your name, how long you've been gone and how many whispers came in. Move or click to wake up.")
+    Single("AFK screen", B.AfkOn, function(v) B.SetAfk(v) end, "When you go away, the screen dims and a boxer curls up asleep with your name, how long you've been gone and how many whispers came in. Move or click to wake up.")
     Single("Auto-accept group invites from friends", B.InviteFriendsOn, function(v) B.SetInviteFriends(v) end, "Says yes for you when someone on your friends list, in-game or Battle.net, invites you to a group.")
     Single("Auto-accept group invites from guildmates", B.InviteGuildOn, function(v) B.SetInviteGuild(v) end, "Says yes for you when someone in your guild invites you to a group.")
-    local tags = Single("Dog tag popups (/boxer tags for the list)", B.TagPopupOn, function(v) B.SetTagPopup(v) end, "Silly badges for things like falling to your death or fishing. A tag pops up with a woof when you earn it, and the newest shows on your level-up card.")
+    local tags = Single("Dog tag popups", B.TagPopupOn, function(v) B.SetTagPopup(v) end, "Silly badges for things like falling to your death or fishing. A tag pops up with a woof when you earn it, and the newest shows on your level-up card.")
     local see = CreateFrame("Button", nil, tags, "UIPanelButtonTemplate")
     see:SetSize(130, 22); see:SetPoint("LEFT", 330, 0); see:SetText("Show my tags")
     see:SetScript("OnClick", function() B.ShowTags() end)
-    Single("Dock timer", B.TransportOn, function(v) B.SetTransport(v) end, "A pop-up near a boat or zeppelin dock that says when the next one arrives.")
+    local dockRow = Single("Dock timer", B.TransportOn, function(v) B.SetTransport(v) end, "A pop-up near a boat or zeppelin dock that says when the next one arrives.")
+    -- the small and handy ones, two to a row
+    Check(dockRow, 330, "Herb, ore and quest sparkle", B.SparkleOn, function(v) B.SetSparkle(v) end, "Herbs and ore veins glitter as you come near, and quest things on the ground get the game's loot glow. It changes a few game settings while on, and puts them back when off.", Tip)
+    local h1 = Single("Repair at merchants", B.RepairOn, function(v) B.SetRepair(v) end, "Repairs everything with your own gold when a merchant can. Hold Shift as you open them to skip it.")
+    Check(h1, 330, "Restock", B.RestockOn, function(v) B.SetRestock(v) end, "Buys what you have run low on. To add one, pick the item up and click the dog on the strip.", Tip)
+    local h2 = Single("Decline duels", B.DuelsOn, function(v) B.SetNoDuels(v) end, "Says no to every duel for you.")
+    Check(h2, 330, "Old spell rank check", B.RanksOn, function(v) B.SetRanks(v) end, "Tells you when a button holds a lower rank than you know, and offers to swap in the best one.", Tip)
+    Single("Quest tracker", B.TrackerOn, function(v) B.SetTracker(v) end, "Our own tracker in place of Questie's and the game's. Drag its header to move it, click a quest to open it, Shift-click to drop it. With Questie installed it also says who to hand in to.")
+    Single("Buff reminder", B.BuffsOn, function(v) B.SetBuffs(v) end, "An icon when one of your own long buffs is running out or gone. Click to cast it again, right click to drop the reminder.")
 end
 
 -- the action bars have a page of their own: each bar is ticked on by itself, with how many buttons and how many to a row
@@ -151,6 +205,19 @@ function B.BuildBarsPage(page, Tip)
             "Shows " .. spec.name .. ". The game calls it Action Bar " .. id .. ".", Tip)
         Step(row, 160, "Buttons", function() return B.BarDB(id).count or 12 end, function(v) B.SetBar(id, "count", v) end, 1, Tip, "How many buttons " .. spec.name .. " has.")
         Step(row, 380, "Per row", function() return B.BarPerRow(spec) end, function(v) B.SetBar(id, "perRow", v) end, 1, Tip, "How many buttons to a row. 1 makes a column, 12 a single line.")
+        local peek = {}
+        for n = 1, 4 do
+            local t = row.CreateTexture and row:CreateTexture(nil, "ARTWORK")
+            if t then t:SetSize(20, 20); t:SetPoint("LEFT", 578 + (n - 1) * 23, 0); peek[n] = t end
+        end
+        updates[#updates + 1] = function()
+            local at = 0
+            for slot = spec.first, spec.first + 11 do
+                local art = GetActionTexture and GetActionTexture(slot)
+                if art and at < #peek then at = at + 1; peek[at]:SetTexture(art); peek[at]:Show() end
+            end
+            for n = at + 1, #peek do peek[n]:Hide() end
+        end
         prev = row
     end
     local row = Row(page, prev, 10)

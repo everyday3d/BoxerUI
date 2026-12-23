@@ -775,8 +775,14 @@ do
     function B.BuildStripExtras()
         if _G.BoxerUISettingsButton then return end
         Icon("BoxerUISettingsButton", "Interface\\AddOns\\" .. ADDON .. "\\media\\icon", "BoxerUI",
-            function() if B.Toggle then B.Toggle() end end,
-            function() GameTooltip:AddLine("Click for the BoxerUI window.", 0.8, 0.85, 0.9, true) end)
+            function(self, button)
+                if button == "RightButton" or not B.Menu then if B.Toggle then B.Toggle() end
+                else B.Menu(self) end
+            end,
+            function()
+                GameTooltip:AddLine("Click for the menu, right click for the window.", 0.8, 0.85, 0.9, true)
+                GameTooltip:AddLine("Click while holding an item to keep it stocked.", 0.8, 0.85, 0.9, true)
+            end)
 
         local d = Icon("BoxerUIDurabilityButton", "Interface\\Icons\\Trade_BlackSmithing", "Gear needs repair",
             function() if _G.ToggleCharacter then pcall(ToggleCharacter, "PaperDollFrame") end end,

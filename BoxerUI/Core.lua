@@ -283,6 +283,13 @@ local function Command(msg)
         elseif sub == "size" and arg ~= "" then B.CombatTextSet("size", arg)
         elseif sub == "plates" then local d = B.CombatTextDB(); B.CombatTextSet("nameplates", not d.nameplates); B.Print("nameplate hits " .. (d.nameplates and "on" or "off"))
         else B.SetCombatText(not B.CombatTextOn()) end
+    elseif cmd == "restock" then B.RestockCommand(msg)
+    elseif cmd == "ranks" then B.RankCheck(true)
+    elseif cmd == "runs" or cmd == "prep" or cmd == "keys" then
+        local w = _G.BoxerUIWindow
+        if not (w and w:IsShown()) then B.Toggle() end
+        if _G.BoxerUIWindow and _G.BoxerUIWindow.ShowTab then _G.BoxerUIWindow.ShowTab(cmd) end
+    elseif cmd == "find" then B.SearchFor((msg or ""):match("^%s*%S+%s+(.*)$"))
     elseif cmd == "afk" then B.AfkCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
     elseif cmd == "tags" then B.TagCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
     elseif cmd == "boats" then B.SetTransport(not B.TransportOn())
@@ -514,6 +521,14 @@ boot:SetScript("OnEvent", function(self)
     if B.TransportStart then B.TransportStart() end
     if B.CombatTextStart then B.CombatTextStart() end
     if B.AfkStart then B.AfkStart() end
+    if B.UpdateStart then B.UpdateStart() end
+    if B.ChoresStart then B.ChoresStart() end
+    if B.RanksStart then B.RanksStart() end
+    if B.BuffsStart then B.BuffsStart() end
+    if B.SparkleStart then B.SparkleStart() end
+    if B.TrackerStart then B.TrackerStart() end
+    if B.RunsStart then B.RunsStart() end
+    if B.KeysStart then B.KeysStart() end
     if B.TagsStart then B.TagsStart() end
     SLASH_BOXERUI1 = "/boxer"
     SLASH_BOXERUI2 = "/bx"

@@ -7,7 +7,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local HEIGHT, GAP, PAD = 24, 22, 14
+local HEIGHT, GAP, PAD = 26, 22, 16
+local SLIDE = 0.25       -- seconds to slide up or down
+local TUCK = 40           -- seconds left alone before even a pinned bar folds up to its handle
 
 function B.InfoDB()
     local db = B.DB()
@@ -172,26 +174,73 @@ function B.InfoToggleItem(key)
     return true
 end
 
+-- the shape: it hangs from the screen edge like a floppy ear, each side one soft S-curve, with a thin teal line. A cap for the left side, mirrored for the right, and a strip between them; all of it
+-- scales with the height. CAPX is where the frame's own edge falls inside the cap (the middle of the curve).
+local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\"
+local CAPX = 0.42
+local function Shape(f, h, suffix)
+    local function Tex(file)
+        local t = f:CreateTexture(nil, "BACKGROUND")
+        t:SetTexture(MEDIA .. file .. suffix, nil, nil, "TRILINEAR")
+        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+        return t
+    end
+    local l, r, m = Tex("infobar_cap"), Tex("infobar_cap"), Tex("infobar_mid")
+    l:SetSize(h, h); r:SetSize(h, h)
+    f.shape = { l, r, m, h }
+end
+-- at the top of the screen as drawn, at the bottom upside down
+local function Orient(f, down)
+    local l, r, m, h = f.shape[1], f.shape[2], f.shape[3], f.shape[4]
+    local v, t0, t1 = down and "BOTTOM" or "TOP", down and 1 or 0, down and 0 or 1
+    local inner = h * (1 - CAPX)
+    l:ClearAllPoints(); l:SetPoint(v .. "LEFT", f, v .. "LEFT", -h * CAPX, 0); l:SetTexCoord(0, 1, t0, t1)
+    r:ClearAllPoints(); r:SetPoint(v .. "RIGHT", f, v .. "RIGHT", h * CAPX, 0); r:SetTexCoord(1, 0, t0, t1)
+    m:ClearAllPoints(); m:SetPoint("TOPLEFT", f, "TOPLEFT", inner, 0); m:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -inner, 0)
+    m:SetTexCoord(0, 1, t0, t1)
+end
+
+local out = 0            -- 0 slid away past the screen edge, 1 all the way out
+local function Hang()
+    local d, off = B.InfoDB(), (1 - out) * (HEIGHT + 2)
+    band:ClearAllPoints()
+    if d.bottom then band:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, -off)
+    else band:SetPoint("TOP", UIParent, "TOP", 0, off) end
+end
+function B.InfoSlide() return out end
+
 local function Anchor()
     local d = B.InfoDB()
-    band:ClearAllPoints(); handle:ClearAllPoints()
+    handle:ClearAllPoints()
+    Hang()
     if d.bottom then
-        band:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 0)
         handle:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 0)
     else
-        band:SetPoint("TOP", UIParent, "TOP", 0, 0)
         handle:SetPoint("TOP", UIParent, "TOP", 0, 0)
     end
+    Orient(band, d.bottom); Orient(handle, d.bottom)
 end
 
 -- show the band or fold it to the handle
 local function SetOpen(on)
     open = on and true or false
     if not band then return end
-    if not B.InfoOn() then band:Hide(); handle:Hide(); return end
-    band:SetShown(open)
-    handle:SetShown(not open)
-    if open then B.InfoDirty(true) end
+    if not B.InfoOn() then out = 0; band:Hide(); handle:Hide(); return end
+    if open then
+        band:Show(); handle:Hide()
+        B.InfoDirty(true)
+    elseif out <= 0 then
+        band:Hide(); handle:Show()
+    end                      -- else it slides away first (Step)
+end
+
+local function Step(dt)
+    local want = open and 1 or 0
+    if out == want then return end
+    if want > out then out = math.min(1, out + dt / SLIDE) else out = math.max(0, out - dt / SLIDE) end
+    if out < 0.001 then out = 0 end
+    Hang()
+    if out == 0 and not open then band:Hide(); handle:Show() end
 end
 
 function B.InfoDraw()
@@ -205,7 +254,7 @@ function B.InfoDraw()
         if not b then
             b = CreateFrame("Button", nil, band)
             b:SetHeight(HEIGHT)
-            b:RegisterForClicks("RightButtonUp")
+            b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             b.text:SetPoint("CENTER")
             b:SetScript("OnEnter", function(self)
@@ -216,7 +265,10 @@ function B.InfoDraw()
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-            b:SetScript("OnClick", function() B.InfoMenu() end)
+            b:SetScript("OnClick", function(self, button)
+                local act = self.element and self.element.click
+                if button == "LeftButton" and act then act(button, self) else B.InfoMenu() end
+            end)
             buttons[i] = b
         end
         b.element = el
@@ -263,10 +315,10 @@ end
 -- the menu: tick what goes on the bar, and how it behaves
 local function BuildMenu()
     menu = CreateFrame("Frame", "BoxerUIInfoMenu", UIParent, "BackdropTemplate")
-    menu:SetFrameStrata("DIALOG")
+    menu:SetFrameStrata("FULLSCREEN_DIALOG"); menu:SetToplevel(true)
     menu:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
                        insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    menu:SetBackdropColor(0.04, 0.04, 0.06, 0.97)
+    menu:SetBackdropColor(0.04, 0.04, 0.06, 1)
     menu:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
     menu:EnableMouse(true)
     menu.rows = {}
@@ -278,6 +330,7 @@ function B.InfoMenu()
     if not band then return end
     menu = menu or BuildMenu()
     if menu:IsShown() then menu:Hide(); return end
+    if B.InfoGather then B.InfoGather() end
     local d = B.InfoDB()
     local rows = {}
     local function Row(text, checked, click, head)
@@ -285,12 +338,17 @@ function B.InfoMenu()
     end
     Row("Info bar", nil, nil, true)
     Row("Pinned (stays open)", d.pinned, function() d.pinned = not d.pinned; if d.pinned then SetOpen(true) end end)
+    Row("Tuck away when left alone", d.tuck ~= false, function() d.tuck = d.tuck == false; SetOpen(true) end)
     Row("At the bottom of the screen", d.bottom, function() d.bottom = not d.bottom; Anchor() end)
     Row("Put on the bar", nil, nil, true)
+    local addons = {}
     for _, key in ipairs(B.INFO_ORDER) do
         local el = B.INFO[key]
-        Row(el.label or key, Chosen(key), function() B.InfoToggleItem(key) end)
+        if el.addon then addons[#addons + 1] = key
+        else Row(el.label or key, Chosen(key), function() B.InfoToggleItem(key) end) end
     end
+    if #addons > 0 then Row("Addons", nil, nil, true) end
+    for _, key in ipairs(addons) do Row(B.INFO[key].label or key, Chosen(key), function() B.InfoToggleItem(key) end) end
     for i, r in ipairs(rows) do
         local line = menu.rows[i]
         if not line then
@@ -332,7 +390,7 @@ function B.SetInfoBar(on)
     if band then
         Anchor()
         SetOpen(B.InfoDB().pinned)
-        if not B.InfoDB().pinned then open = false; band:Hide(); handle:Show() end
+        if not B.InfoDB().pinned then open, out = false, 0; band:Hide(); handle:Show() end
         B.InfoDirty(true)
     end
     B.Print(on and "info bar on: right-click it to add things" or "info bar off")
@@ -344,9 +402,7 @@ function B.StartInfoBar()
     band = CreateFrame("Frame", "BoxerUIInfoBar", UIParent, "BackdropTemplate")
     band:SetHeight(HEIGHT)
     band:SetFrameStrata("MEDIUM")
-    band:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    band:SetBackdropColor(0.04, 0.04, 0.06, 0.88)
-    band:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.55)
+    Shape(band, HEIGHT, "")
     band:EnableMouse(true)
     band.empty = band:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     band.empty:SetPoint("CENTER")
@@ -354,10 +410,9 @@ function B.StartInfoBar()
     band:RegisterForDrag()
     band:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then B.InfoMenu() end end)
     handle = CreateFrame("Frame", "BoxerUIInfoHandle", UIParent, "BackdropTemplate")
-    handle:SetHeight(7)
+    handle:SetHeight(10)
     handle:SetFrameStrata("MEDIUM")
-    handle:SetBackdrop({ bgFile = WHITE })
-    handle:SetBackdropColor(0.31, 0.82, 0.77, 0.7)
+    Shape(handle, 10, "_s")
     handle:EnableMouse(true)
     handle:SetScript("OnEnter", function() SetOpen(true) end)
     band:Hide(); handle:Hide()
@@ -365,28 +420,90 @@ function B.StartInfoBar()
     ev:SetScript("OnEvent", function() B.InfoDirty() end)
     -- one small clock: redraws what changed (every 0.2 s at most), ticks the elements that need it each second while open,
     -- and folds an unpinned band a moment after the mouse leaves it
-    local since, tick, away = 0, 0, 0
+    local since, tick, away, gone, idle = 0, 0, 0, 0, 0
     ticker = CreateFrame("Frame")
     ticker:SetScript("OnUpdate", function(_, dt)
         if not B.InfoOn() then return end
         dt = dt or 0
         since, tick = since + dt, tick + dt
+        -- the menu shuts once the mouse has left both it and the bar (a moment's grace for the gap between them)
+        if menu and menu:IsShown() then
+            if menu:IsMouseOver() or band:IsMouseOver() then gone = 0 else gone = gone + dt end
+            if gone >= 0.5 then gone = 0; menu:Hide() end
+        else gone = 0 end
         if open then
             for _, key in ipairs(Items()) do if B.INFO[key].tick and tick >= 1 then dirty = true end end
             if tick >= 1 then tick = 0 end
             if dirty and since >= 0.2 then since = 0; B.InfoDraw() end
+            if B.InfoDB().pinned and B.InfoDB().tuck ~= false then
+                if band:IsMouseOver() or (menu and menu:IsShown()) then idle = 0 else idle = idle + dt end
+                if idle >= TUCK then idle = 0; SetOpen(false) end
+            end
             if not B.InfoDB().pinned then
                 local over = band:IsMouseOver() or (menu and menu:IsShown())
                 if over then away = 0 else away = away + dt end
                 if away >= 0.6 then away = 0; SetOpen(false) end
             end
         end
+        if not open then idle = 0 end        -- each time it comes down it gets the full wait
+        Step(dt or 0)
     end)
     Anchor()
+    if B.InfoGather then B.InfoGather() end
     Listen()
     SetOpen(B.InfoDB().pinned)
-    if not B.InfoDB().pinned then open = false; band:Hide(); handle:Show() end
+    if not B.InfoDB().pinned then open, out = false, 0; band:Hide(); handle:Show() end
     B.InfoDirty(true)
+end
+
+--------------------------------------------------------------------------------
+-- Addons on the bar. Ours that have a window get a button that opens it, and any addon with a LibDataBroker feed (the
+-- same feeds Titan Panel shows) is offered with whatever it says. Nothing is put on the bar until it is ticked.
+--------------------------------------------------------------------------------
+local OPENS = { bagtastic = "bags", bragbook = "brag", heyo = "whisper", deepster = "meter", skillbench = "trades" }
+local heard = false
+
+local function Icon(path) return path and ("|T" .. path .. ":14:14|t ") or "" end
+
+local function Feed(name, o)
+    if type(name) ~= "string" or type(o) ~= "table" then return end
+    local label = type(o.label) == "string" and o.label ~= "" and o.label or name
+    B.RegisterInfoElement({
+        key = "ldb:" .. name, label = label, addon = true,
+        text = function()
+            local art = (type(o.icon) == "string" or type(o.icon) == "number") and o.icon or nil
+            local words = o.type == "data source" and o.text or nil
+            if words ~= nil and Hidden(words) then words = nil end
+            if type(words) ~= "string" or words == "" then words = label end
+            return Icon(art) .. words
+        end,
+        click = o.OnClick and function(button, self) pcall(o.OnClick, self, button) end or nil,
+        tip = o.OnTooltipShow,
+    })
+end
+
+function B.InfoGather()
+    for _, m in ipairs(B.MODULES or {}) do
+        local art = OPENS[m.key]
+        if art and not B.INFO["addon:" .. m.key] and B.Loaded(m) then
+            local icon = Icon("Interface\\AddOns\\BoxerUI\\media\\tile_" .. art)
+            B.RegisterInfoElement({ key = "addon:" .. m.key, label = m.name, addon = true,
+                text = function() return icon .. m.name end, click = function() B.Open(m) end })
+        end
+    end
+    local LDB = LibStub and LibStub("LibDataBroker-1.1", true)
+    if not LDB then return end
+    local names = {}
+    for name, o in LDB:DataObjectIterator() do names[#names + 1] = { name, o } end
+    table.sort(names, function(a, b) return a[1] < b[1] end)
+    for _, e in ipairs(names) do if not B.INFO["ldb:" .. e[1]] then Feed(e[1], e[2]) end end
+    if heard or not LDB.RegisterCallback then return end
+    heard = true
+    local listener = {}
+    LDB.RegisterCallback(listener, "LibDataBroker_DataObjectCreated", function(_, name, o) Feed(name, o) end)
+    LDB.RegisterCallback(listener, "LibDataBroker_AttributeChanged", function(_, name)
+        if Chosen("ldb:" .. tostring(name)) then B.InfoDirty() end
+    end)
 end
 
 --------------------------------------------------------------------------------

@@ -33,6 +33,24 @@ local function Text(parent, font, y, r, g, b)
     return t
 end
 
+-- is the character going anywhere: walking, running, falling or jumping
+local function Moving()
+    local speed = GetUnitSpeed and GetUnitSpeed("player")
+    if issecretvalue and issecretvalue(speed) then speed = nil end
+    local air = IsFalling and IsFalling()
+    if issecretvalue and issecretvalue(air) then air = nil end
+    return (speed or 0) > 0 or air == true
+end
+
+-- the character did something: take the screen down, and do not bring it back for this same spell of being away
+local function Wake()
+    if not (screen and screen:IsShown()) then return end
+    if Away() then dismissed = true end
+    B.AfkHide()
+end
+
+local wasMoving
+
 local function Build()
     screen = CreateFrame("Frame", "BoxerUIAfk", UIParent)
     screen:SetAllPoints(UIParent)
@@ -60,6 +78,10 @@ local function Build()
     screen:SetScript("OnMouseDown", function() dismissed = true; B.AfkHide() end)
     local acc, clock = 1, 0
     screen:SetScript("OnUpdate", function(_, dt)
+        -- not every kind of moving is announced, so look as well; only a change counts (a flight path was already under way)
+        local moving = Moving()
+        if moving and not wasMoving then Wake(); return end
+        wasMoving = moving
         clock, acc = clock + dt, acc + dt
         -- slow breathing
         local breath = math.sin(clock * 1.6)
@@ -93,6 +115,7 @@ function B.AfkShow()
     screen.name:SetText(name ~= "" and (name .. " is away") or "Away")
     screen.time:SetText("Gone 0s")
     Note()
+    wasMoving = Moving()
     screen:Show()
 end
 
@@ -126,15 +149,19 @@ ev:SetScript("OnEvent", function(_, event, unit)
         elseif B.AfkOn() and not dismissed and not (screen and screen:IsShown()) then
             B.AfkShow()
         end
+    elseif event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STARTED_TURNING" then
+        Wake()
     else
-        -- moving, a fight, a loading screen: wake up
+        -- a fight or a loading screen
         B.AfkHide()
     end
 end)
 
 function B.AfkStart()
-    for _, e in ipairs({ "PLAYER_FLAGS_CHANGED", "PLAYER_STARTED_MOVING", "PLAYER_REGEN_DISABLED", "PLAYER_LEAVING_WORLD",
+    for _, e in ipairs({ "PLAYER_FLAGS_CHANGED", "PLAYER_STARTED_MOVING", "PLAYER_STARTED_TURNING", "PLAYER_REGEN_DISABLED", "PLAYER_LEAVING_WORLD",
                          "CHAT_MSG_WHISPER", "CHAT_MSG_BN_WHISPER" }) do
         pcall(ev.RegisterEvent, ev, e)
     end
+    -- a jump on the spot
+    if hooksecurefunc and JumpOrAscendStart then hooksecurefunc("JumpOrAscendStart", Wake) end
 end

@@ -4,6 +4,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.12", title = "Walkies", lines = {
+        "Our own quest tracker! It naps at the right edge and slides out when you hover, with your quest items right in it. Tick it in Extras & timers.",
+        "Fresh window with picture tiles, quest prep, keys, run history and search. Click the dog on the icon strip for the menu.",
+        "The info bar got a new shape, takes your addons, and tucks itself away. Right-click a bar spell to cast it on yourself.",
+        "Small chores done for you: repair, restock, decline duels and more. Restart the game after updating.",
+    } },
     { version = "0.0.11", title = "Found my bones", lines = {
         "An action bar could log in blank, because it remembered an empty page the mouse wheel had turned it to. Bars now start on their own page, spells and all.",
     } },
@@ -70,17 +76,20 @@ local teal = { 0.31, 0.82, 0.77 }
 local card, index = nil, 1
 
 local function Render()
-    local n = NOTES[index]
+    local coming = card and card.coming     -- a newer release than this one, as another player's copy told it
+    local n = coming or NOTES[index]
     if not (card and n) then return end
     card.head:SetText("What's new in BoxerUI")
-    card.sub:SetText(string.format("%d change%s in this release", #n.lines, #n.lines == 1 and "" or "s"))
+    card.sub:SetText(coming and ("Not installed yet. Told by " .. coming.from .. "'s copy")
+        or string.format("%d change%s in this release", #n.lines, #n.lines == 1 and "" or "s"))
     card.version:SetText("v" .. n.version)
-    card.latest:SetShown(index == 1)
+    card.latest:SetShown(coming ~= nil or index == 1)
+    card.latest.text:SetText(coming and "Coming" or "Latest")
     local text = {}
     for _, line in ipairs(n.lines) do text[#text + 1] = "-  " .. line end
     card.body:SetText(table.concat(text, "\n\n"))
-    card.older:SetEnabled(index < #NOTES)
-    card.newer:SetEnabled(index > 1)
+    card.older:SetEnabled(coming ~= nil or index < #NOTES)
+    card.newer:SetEnabled(not coming and index > 1)
     card.scroll:SetVerticalScroll(0)
     card.body:GetParent():SetHeight(math.max(card.body:GetStringHeight() + 20, 10))
 end
@@ -106,7 +115,7 @@ function B.WhatsNew(which)
         card = CreateFrame("Frame", "BoxerUIWhatsNew", UIParent, "BackdropTemplate")
         card:SetSize(640, 440)
         card:SetPoint("CENTER", 0, 40)
-        card:SetFrameStrata("DIALOG")
+        card:SetFrameStrata("FULLSCREEN_DIALOG"); card:SetToplevel(true)
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
         card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
         card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
@@ -159,7 +168,9 @@ function B.WhatsNew(which)
 
         card.older = Button(card, "< Older", 110)
         card.older:SetPoint("BOTTOMLEFT", 20, 18)
-        card.older:SetScript("OnClick", function() if index < #NOTES then index = index + 1; Render() end end)
+        card.older:SetScript("OnClick", function()
+            if card.coming then card.coming = nil; index = 1; Render() elseif index < #NOTES then index = index + 1; Render() end
+        end)
         card.newer = Button(card, "Newer >", 110)
         card.newer:SetPoint("LEFT", card.older, "RIGHT", 8, 0)
         card.newer:SetScript("OnClick", function() if index > 1 then index = index - 1; Render() end end)
@@ -167,6 +178,7 @@ function B.WhatsNew(which)
         card.done:SetPoint("BOTTOMRIGHT", -20, 18)
         card.done:SetScript("OnClick", function() card:Hide() end)
     end
+    card.coming = type(which) == "table" and which or nil
     index = tonumber(which) or 1
     Render()
     card:Show()

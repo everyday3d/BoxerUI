@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.0.12
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- Quest tracker: BoxerUI's own, in place of Questie's and the game's. It waits tucked into the right edge and slides out when you hover it. Scroll the list, drag the header up or down, right-click the header to keep it out. Items your quests want used sit under the header: left or right click. With Questie installed it also says who to hand in to. Off until you tick it in Extras & timers.
+- Quest prep: every dungeon's quests, what you have done, what you carry and what is still to pick up, with a level filter.
+- Keys & attunements, Run history and a Search box for settings, bags, recipes, quests and items.
+- Handy extras: repair and restock at merchants, decline duels, old spell rank check, buff reminder, and a sparkle on herbs, ore and quest things on the ground (the sparkle is on to start with).
+- Info bar: add your addons to it (Bagtastic, Brag Book, Heyo, Deepster, Skillbench, and anything with a data broker feed).
+- Click the dog on the icon strip for a menu, no slash commands needed.
+- Right-click a spell on BoxerUI's bars to cast it on yourself.
+- The window shows the version you run and tells you when a newer one has been seen.
+
+### Changed
+- A new window: picture tiles, a Back button, and cards with the game's own art on the pages.
+- Every popup has the boxer glass look and opens in front of the other windows.
+- The info bar has its own curved shape, slides away after 40 seconds without the mouse, and its menu closes by itself.
+
+### Fixed
+- Guild map: your own dot no longer shows on your minimap, and positions update every 4 seconds instead of 15.
+- Moving your character now wakes the AFK screen.
 ## 0.0.11
 
 ### Fixed

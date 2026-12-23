@@ -2,9 +2,8 @@
 local ADDON, ns = ...
 local B = ns.B
 local win, rows = nil, {}
-local ROW, W = 34, 880
-local SIDE = 190           -- the list of sections down the left
-local HEAD = 80          -- the strip at the top of a module's page: its name and what it does
+local W = 760
+local HEAD = 64          -- the strip at the top of a page: its name and what it does
 
 -- what each part does, shown at the top of its page
 local ABOUT = {
@@ -25,17 +24,14 @@ local ABOUT = {
 }
 local function About(m) return ABOUT[m.key] or m.info end
 
--- sections are named for what they do, not for the addon they come from, and grouped down the left
+-- pages are named for what they do, not for the addon they come from
 local NICE = {
-    pillbox = { "Unit frames", "Screen" }, bagtastic = { "Bags", "Items & crafting" }, gabby = { "Chat", "Chat & people" },
-    tipple = { "Tooltips", "Items & crafting" }, cubbyhole = { "Minimap buttons", "Map & world" }, deepster = { "Damage meter", "Combat" },
-    truenorth = { "Compass & quests", "Map & world" }, skillbench = { "Tradeskills", "Items & crafting" },
-    bragbook = { "Bragging numbers", "More" }, pallyative = { "Paladin blessings", "Combat" }, heyo = { "Whispers", "Chat & people" },
-    lazyshaman = { "Shaman totems", "Combat" }, lazyrider = { "Riding set", "Map & world" }, extras = { "Extras", "More" },
-    glass = { "Window look", "Look & layout" }, questie = { "Quest tracker", "Map & world" },
+    pillbox = "Unit frames", bagtastic = "Bags", gabby = "Chat", tipple = "Tooltips", cubbyhole = "Minimap buttons",
+    deepster = "Damage meter", truenorth = "Compass & quests", skillbench = "Tradeskills", bragbook = "Bragging numbers",
+    pallyative = "Paladin blessings", heyo = "Whispers", lazyshaman = "Shaman totems", lazyrider = "Riding set",
+    extras = "Extras", glass = "Window look", questie = "Quest tracker",
 }
-local GROUP_ORDER = { "Start", "Look & layout", "Screen", "Chat & people", "Items & crafting", "Combat", "Map & world", "More" }
-local function Label(m) return NICE[m.key] and NICE[m.key][1] or m.name end
+local function Label(m) return NICE[m.key] or m.name end
 B.ModuleLabel = Label
 
 -- explanations for ticks whose label alone is short
@@ -96,24 +92,38 @@ local function Tip(f, title, text)
 end
 B.Tip = Tip
 
+-- the picture on each tile (media\tile_*.tga, drawn by tools\make_boxer_tiles.ps1)
+local ICON = {
+    pillbox = "units", gabby = "chat", heyo = "whisper", bagtastic = "bags", tipple = "tooltips", skillbench = "trades",
+    deepster = "meter", pallyative = "paladin", lazyshaman = "totem", cubbyhole = "minimap", truenorth = "compass",
+    lazyrider = "riding", bragbook = "brag", extras = "extras", glass = "look", bars = "bars", feat = "features",
+    chars = "chars", parts = "parts",
+}
+local function Picture(name) return "Interface\\AddOns\\BoxerUI\\media\\tile_" .. name end
+
+-- how far down a page's contents reach, so it can scroll that far
+local function Reach(frame, depth, seen)
+    local low
+    local function Take(o)
+        if type(o) ~= "table" or seen[o] then return end
+        seen[o] = true
+        if o.IsShown and o:IsShown() == false then return end
+        local b = o.GetBottom and o:GetBottom()
+        if type(b) == "number" and (not low or b < low) then low = b end
+        if depth < 3 and not o.boxerClip and o.GetChildren then
+            local deeper = Reach(o, depth + 1, seen)
+            if deeper and (not low or deeper < low) then low = deeper end
+        end
+    end
+    if frame.GetChildren then for _, c in ipairs({ frame:GetChildren() }) do Take(c) end end
+    if frame.GetRegions then for _, r in ipairs({ frame:GetRegions() }) do Take(r) end end
+    return low
+end
+
 local function Build()
     local w = CreateFrame("Frame", "BoxerUIWindow", UIParent, "BackdropTemplate")
-    local home = CreateFrame("Frame", nil, w)
-    -- the home page sits to the right of the list of sections (a place of its own, or nothing hung from it would be drawn)
-    home:SetPoint("TOPLEFT", w, "TOPLEFT", SIDE - 10, 0)
-    home:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", 0, 0)
-    -- how many rows the tabs take: Home, every module with an options page, Characters
-    local labels = { "Home" }
-    for _, mm in ipairs(B.MODULES) do if mm.options and _G[mm.options] and B.Loaded(mm) then labels[#labels + 1] = mm.name end end
-    labels[#labels + 1] = "Characters"
-    local tabRows, used = 1, 0
-    for _, l in ipairs(labels) do
-        local tw = #l * 7 + 22 + 4
-        if used + tw > W - 36 then tabRows = tabRows + 1; used = 0 end
-        used = used + tw
-    end
-    local TOP = -82
-    w:SetSize(W, 358 + #B.MODULES * ROW + (-TOP - 86))
+    local H, TOP = 580, -72
+    w:SetSize(W, H)
     w:SetPoint("CENTER")
     w:SetFrameStrata("DIALOG")
     w:SetMovable(true); w:EnableMouse(true); w:RegisterForDrag("LeftButton"); w:SetClampedToScreen(true)
@@ -126,7 +136,10 @@ local function Build()
     if UISpecialFrames then table.insert(UISpecialFrames, "BoxerUIWindow") end
     local close = CreateFrame("Button", nil, w, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
-    -- our own artwork: a banner across the top (the round icon, speed lines, paw prints, two gloves meeting), and a faint glove
+    -- a skin can take the button's own picture away: our own cross is always there
+    local cross = close:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    cross:SetPoint("CENTER", 0, 0); cross:SetText("X")
+    -- our own artwork: a banner across the top (the round icon, speed lines, paw prints, the dog), and a faint boxer face
     -- in the corner. Drawn by tools\make_boxer_banner.ps1.
     local banner = w:CreateTexture(nil, "BACKGROUND", nil, 1)
     banner:SetTexture("Interface\\AddOns\\BoxerUI\\media\\banner")
@@ -136,226 +149,193 @@ local function Build()
     mark:SetSize(230, 230); mark:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -16, 16)
     mark:SetVertexColor(0.31, 0.82, 0.77, 0.07)
     local title = w:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    title:SetPoint("TOPLEFT", 78, -14)
+    title:SetPoint("TOPLEFT", 68, -12)
     title:SetText("BoxerUI")
     local sub = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    sub:SetPoint("TOPLEFT", 78, -42)
-    sub:SetText("Everything in one place, grouped by what it does. Pick a section on the left.")
-    for i, m in ipairs(B.MODULES) do
-        local y = TOP - (i - 1) * ROW
-        local name = home:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        name:SetPoint("TOPLEFT", 18, y - 6)
-        name:SetText(Label(m))
-        local info = home:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        info:SetPoint("TOPLEFT", 150, y - 8)
-        info:SetText(m.info)
-        local open = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-        open:SetSize(90, 22)
-        open:SetPoint("TOPRIGHT", -18, y - 2)
-        open:RegisterForClicks("AnyUp")
-        open:SetScript("OnClick", function()
-            -- the options are on a tab inside this window; only a module with no options page of its own opens its own window
-            if not (w.GoTab and w.GoTab(m)) then B.Open(m) end
-        end)
-        Tip(open, m.name .. " options", "Shows " .. m.name .. "'s options here, in this window. Greyed out while it is not installed or switched on.")
-        -- built-in modules: a tick to carry it inside BoxerUI (takes a /reload), and a word on who is in charge
-        local tick, state
-        if m.built then
-            tick = CreateFrame("CheckButton", nil, home, "UICheckButtonTemplate")
-            tick:SetSize(22, 22)
-            tick:SetPoint("TOPRIGHT", -118, y - 2)
-            tick:SetScript("OnClick", function(self) B.SetEmbedded(m.key, self:GetChecked() and true or false) end)
-            Tip(tick, "Built in: " .. m.name, "Ticked: " .. m.name .. " runs inside BoxerUI, with the settings you already have. Unticked: it stays out of the way (this takes a /reload). If the separate addon is installed and enabled, that one is in charge and this does nothing.")
-            state = home:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            state:SetPoint("RIGHT", tick, "LEFT", -2, 0)
-        end
-        rows[i] = { m = m, open = open, name = name, tick = tick, state = state }
-    end
-    local by = TOP - #B.MODULES * ROW - 14
-    local layout = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    layout:SetSize(190, 24); layout:SetPoint("TOPLEFT", 18, by)
-    layout:SetScript("OnClick", function() B.SetLayout(not B.DB().layout) end)
-    local setup = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    setup:SetSize(190, 24); setup:SetPoint("LEFT", layout, "RIGHT", 10, 0)
-    setup:SetText("Give them one look")
-    setup:SetScript("OnClick", function() B.Setup() end)
-    local panels = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    panels:SetSize(190, 24); panels:SetPoint("TOPLEFT", layout, "BOTTOMLEFT", 0, -8)
-    panels:SetScript("OnClick", function() B.SetPanels(not B.PanelsOn()) end)
-    local dock = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    dock:SetSize(190, 24); dock:SetPoint("LEFT", panels, "RIGHT", 10, 0)
-    dock:SetText("Fit modules in the panels")
-    dock:SetScript("OnClick", function() B.Print("docked: " .. table.concat(B.DockAll(), ", ")) end)
-    local bars = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    bars:SetSize(190, 24); bars:SetPoint("TOPLEFT", panels, "BOTTOMLEFT", 0, -8)
-    bars:SetScript("OnClick", function() B.SetBars(not B.BarsOn()) end)
-    local plates = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    plates:SetSize(190, 24); plates:SetPoint("LEFT", bars, "RIGHT", 10, 0)
-    plates:SetScript("OnClick", function() B.SetPlates(not B.PlatesOn()) end)
-    local info = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    info:SetSize(190, 24); info:SetPoint("TOPLEFT", bars, "BOTTOMLEFT", 0, -8)
-    info:SetScript("OnClick", function() B.SetInfoBar(not B.InfoOn()) end)
-    local restore = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    restore:SetSize(190, 24); restore:SetPoint("LEFT", info, "RIGHT", 10, 0)
-    restore:SetText("Put my old settings back")
-    local armed = false
-    restore:SetScript("OnClick", function(self)
-        if not B.HasBackup("original") then B.Print("there is no copy to put back"); return end
-        if not armed then armed = true; self:SetText("Click again to restore"); return end
-        armed = false; self:SetText("Put my old settings back"); B.RestoreBackup("original")
+    sub:SetPoint("TOPLEFT", 68, -38)
+    sub:SetText("Everything in one place. Pick a tile.")
+    -- which version this is, and the newer one if another player has it: what is in it, before updating
+    local version = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    version:SetPoint("TOPRIGHT", -180, -12)       -- left of the dog in the banner
+    local news = CreateFrame("Button", nil, w, "UIPanelButtonTemplate")
+    news:SetSize(200, 22); news:SetPoint("TOPRIGHT", -180, -32)
+    -- a green arrow that pulses while there is one
+    local arrow = CreateFrame("Frame", nil, w)
+    arrow:SetSize(22, 22); arrow:SetPoint("RIGHT", news, "LEFT", -6, 0)
+    local tip = arrow:CreateTexture(nil, "OVERLAY")
+    tip:SetTexture("Interface\\AddOns\\BoxerUI\\media\\uparrow"); tip:SetPoint("CENTER"); tip:SetSize(22, 22)
+    local clock = 0
+    arrow:SetScript("OnUpdate", function(_, dt)
+        clock = clock + dt
+        local beat = (math.sin(clock * 5) + 1) / 2
+        tip:SetAlpha(0.45 + 0.55 * beat)
+        tip:SetSize(20 + 6 * beat, 20 + 6 * beat)
     end)
-    restore:SetScript("OnHide", function(self) armed = false; self:SetText("Put my old settings back") end)
-    local offBtn = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    offBtn:SetSize(170, 24); offBtn:SetPoint("LEFT", restore, "RIGHT", 10, 0)
-    offBtn:SetText("Turn BoxerUI off")
-    offBtn:SetScript("OnClick", function() if B.OffWindow then B.OffWindow() end end)
-    local cds = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    cds:SetSize(190, 24); cds:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -8)
-    cds:SetScript("OnClick", function() B.SetCooldowns(not B.CooldownsOn()) end)
-    local boats = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    boats:SetSize(190, 24); boats:SetPoint("LEFT", cds, "RIGHT", 10, 0)
-    boats:SetScript("OnClick", function() B.SetTransport(not B.TransportOn()) end)
-    local sct = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    sct:SetSize(190, 24); sct:SetPoint("TOPLEFT", cds, "BOTTOMLEFT", 0, -8)
-    sct:SetScript("OnClick", function() B.SetCombatText(not B.CombatTextOn()) end)
-    local keys = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    keys:SetSize(190, 24); keys:SetPoint("LEFT", sct, "RIGHT", 10, 0)
-    keys:SetScript("OnClick", function() B.SetKeyBind(not B.KeyBindOn()) end)
-    Tip(layout, "Layout mode", "Unlocks every frame that can be moved so you can drag them where you want. Press it again to lock them.")
-    Tip(setup, "One look", "Gives the modules that have a look of their own the same glass look. Safe to press again.")
-    Tip(panels, "Bottom panels", "Shows or hides the two glass panels along the bottom of the screen, where chat and the damage meter sit.")
-    Tip(dock, "Fit modules in the panels", "Moves each module that can be docked (chat, quest tracker, ...) into its panel.")
-    Tip(bars, "Action bars", "Our own action bars. They use the spells on your bars and your key bindings. On or off takes a /reload.")
-    Tip(plates, "Nameplates", "Slim glass nameplates for enemies, with threat colours and cast bars. On or off takes a /reload.")
-    Tip(info, "Info bar", "A thin bar at the top or bottom of the screen. Right-click it to choose what it shows (clock, gold, bags, ...).")
-    Tip(restore, "Put my old settings back", "Puts back the settings your addons had before BoxerUI first ran. Click twice to confirm, then /reload.")
-    Tip(offBtn, "Turn BoxerUI off", "Switches BoxerUI off and gives back your separate add-ons. You tick the ones you want. /boxer off does the same.")
-    Tip(cds, "Cooldown timeline", "A strip where your spell cooldowns slide towards Ready. Shift-drag to move it.")
-    Tip(boats, "Dock timer", "A pop-up near a boat or zeppelin dock that says when the next one arrives.")
-    Tip(sct, "Combat text", "Damage and healing numbers in two small glass scroll areas. Experimental.")
-    Tip(keys, "Quick keybind", "Point at an action button and press a key to put it there. Esc over a button clears its keys. Esc elsewhere finishes.")
-    -- the writing in the chat window: smaller / larger
-    local csLabel = home:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    csLabel:SetPoint("TOPLEFT", sct, "BOTTOMLEFT", 0, -14)
-    local function CsText() csLabel:SetText("Chat text size: " .. B.ChatTextSize()) end
-    local csDown = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    csDown:SetSize(26, 22); csDown:SetPoint("LEFT", csLabel, "RIGHT", 12, 0); csDown:SetText("-")
-    csDown:SetScript("OnClick", function() B.ChatTextSize(B.ChatTextSize() - 1); CsText() end)
-    local csUp = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    csUp:SetSize(26, 22); csUp:SetPoint("LEFT", csDown, "RIGHT", 4, 0); csUp:SetText("+")
-    csUp:SetScript("OnClick", function() B.ChatTextSize(B.ChatTextSize() + 1); CsText() end)
-    local newBtn = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    newBtn:SetSize(130, 24); newBtn:SetPoint("LEFT", csUp, "RIGHT", 24, 0); newBtn:SetText("What's new")
-    newBtn:SetScript("OnClick", function() if B.WhatsNew then B.WhatsNew(1) end end)
-    local tourBtn = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
-    tourBtn:SetSize(110, 24); tourBtn:SetPoint("LEFT", newBtn, "RIGHT", 8, 0); tourBtn:SetText("Tour")
-    tourBtn:SetScript("OnClick", function() if B.Welcome then B.Welcome() end end)
-    Tip(tourBtn, "Tour", "A short walk round BoxerUI: each part is pointed out on your screen.")
-    Tip(newBtn, "What's new", "What changed in this version of BoxerUI.")
-    CsText()
-    Tip(csDown, "Smaller chat text", "Makes the writing in the chat window smaller.")
-    Tip(csUp, "Larger chat text", "Makes the writing in the chat window larger. It stays inside its panel.")
-    home:HookScript("OnShow", CsText)
-    -- tabs: the home page, and one for every built-in module that has an options panel of its own
+    local function VersionText()
+        local u = B.UpdateInfo and B.UpdateInfo()
+        version:SetText("Version " .. (B.Version and B.Version() or "?") .. (u and "" or "  (no newer one seen)"))
+        news:SetShown(u ~= nil)
+        arrow:SetShown(u ~= nil)
+        if u then news:SetText(u.version .. " is out: see what's new") end
+    end
+    news:SetScript("OnClick", function() local u = B.UpdateInfo(); if u and B.WhatsNew then B.WhatsNew(u) end end)
+    Tip(news, "A newer BoxerUI", "What is in it, as told by a guild or group member who has it. Get it on CurseForge, then restart the game.")
+    B.UpdateOnChange = VersionText
+    w:HookScript("OnShow", VersionText)
+    VersionText()
+
+    local home = CreateFrame("Frame", nil, w)
+    home:SetPoint("TOPLEFT", w, "TOPLEFT", 14, TOP)
+    home:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -14, 12)
     local page = CreateFrame("Frame", nil, w)
-    page:SetPoint("TOPLEFT", SIDE + 4, TOP); page:SetPoint("BOTTOMRIGHT", -12, 12)
-    -- the strip at the top of a module's page: its name, and what it does
+    page:SetPoint("TOPLEFT", w, "TOPLEFT", 14, TOP); page:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -14, 12)
+    page:Hide()
+    -- the strip at the top of a page: the way home, its picture, its name and what it does
     local head = CreateFrame("Frame", nil, page)
     head:SetPoint("TOPLEFT", 0, 0); head:SetPoint("TOPRIGHT", 0, 0); head:SetHeight(HEAD - 8)
+    head.icon = head:CreateTexture(nil, "ARTWORK")
+    head.icon:SetSize(46, 46); head.icon:SetPoint("TOPLEFT", 70, -2)
     head.name = head:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    head.name:SetPoint("TOPLEFT", 6, -2)
+    head.name:SetPoint("TOPLEFT", 124, -4)
     head.name:SetTextColor(0.31, 0.82, 0.77)
-    head.about = head:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    head.about = head:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     head.about:SetPoint("TOPLEFT", head.name, "BOTTOMLEFT", 0, -4)
     head.about:SetPoint("RIGHT", head, "RIGHT", -6, 0)
     head.about:SetJustifyH("LEFT"); head.about:SetJustifyV("TOP"); head.about:SetSpacing(2)
     head.line = head:CreateTexture(nil, "ARTWORK")
     head.line:SetColorTexture(0.31, 0.82, 0.77, 0.5); head.line:SetHeight(1)
     head.line:SetPoint("BOTTOMLEFT", 0, 0); head.line:SetPoint("BOTTOMRIGHT", 0, 0)
-    head:Hide()
+    local scroll = CreateFrame("ScrollFrame", "BoxerUIPageScroll", page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, -HEAD); scroll:SetPoint("BOTTOMRIGHT", -26, 0)
+    local body = CreateFrame("Frame", nil, scroll)
+    local VIEW = H + TOP - 12 - HEAD
+    body:SetSize(W - 54, VIEW)
+    scroll:SetScrollChild(body)
+    -- the bar down the side only when there is something further down
+    local function Bar(needed)
+        local bar = scroll.ScrollBar or _G.BoxerUIPageScrollScrollBar
+        if type(bar) == "table" and bar.SetShown then bar:SetShown(needed) end
+    end
+
     local tabs, active = {}, nil
-    local chars = CreateFrame("Frame", nil, page)
-    chars:SetAllPoints(page)
-    chars:Hide()
-    -- BoxerUI's own features: a tick each, with their options under them
-    local feat = CreateFrame("Frame", nil, page)
-    feat:SetAllPoints(page)
-    feat:Hide()
-    if B.BuildFeatures then B.BuildFeatures(feat, Tip) end
-    local barsPage = CreateFrame("Frame", nil, page)
-    barsPage:SetAllPoints(page)
-    barsPage:Hide()
-    if B.BuildBarsPage then B.BuildBarsPage(barsPage, Tip) end
+    local pages, order = {}, {}       -- key -> page, and the tiles in order
+    local function Fit(frame, key)
+        if not (C_Timer and C_Timer.After) then return end
+        C_Timer.After(0.05, function()
+            if active ~= key then return end
+            local top, low = body:GetTop(), Reach(frame, 0, {})
+            local h = VIEW
+            if type(top) == "number" and type(low) == "number" then h = math.max(VIEW, top - low + 12) end
+            body:SetHeight(h)
+            Bar(h > VIEW + 1)
+            if frame ~= body then frame:SetHeight(h) end
+        end)
+    end
     local ShowTab
-    ShowTab = function(key)
+    local trail = {}                -- the pages come from, for Back
+    ShowTab = function(key, going)
+        if not key then trail = {}
+        elseif not going and key ~= active then trail[#trail + 1] = active or false end
         active = key
-        local isModule = false
-        for _, t in ipairs(tabs) do if t.m.key == key then isModule = true end end
-        if not isModule then head:Hide() end
-        home:SetShown(key == nil)
-        chars:SetShown(key == "chars")
-        feat:SetShown(key == "feat")
-        barsPage:SetShown(key == "bars")
-        if (key == "feat" or key == "bars") and B.FeaturesRefresh then B.FeaturesRefresh() end
+        local p = key and pages[key]
+        home:SetShown(p == nil)
+        page:SetShown(p ~= nil)
+        for k, other in pairs(pages) do if other.frame then other.frame:SetShown(k == key) end end
         for _, t in ipairs(tabs) do
             local panel = _G[t.m.options]
-            if panel then
-                if t.m.key == key then
-                    head.name:SetText(Label(t.m)); head.about:SetText(About(t.m)); head:Show()
-                    panel:SetParent(page); panel:ClearAllPoints()
-                    panel:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -HEAD); panel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT")
-                    panel:Show()
-                    Annotate(panel, t.m)
-                    if C_Timer and C_Timer.After then C_Timer.After(0.3, function() if active == t.m.key then Annotate(panel, t.m) end end) end
-                else panel:Hide() end
-            end
-            t.btn:SetEnabled(t.m.key ~= key)
+            if panel and t.m.key ~= key then panel:Hide() end
         end
-        w.homeTab:SetEnabled(key ~= nil)
-        if w.charsTab then w.charsTab:SetEnabled(key ~= "chars") end
-        if w.featTab then w.featTab:SetEnabled(key ~= "feat") end
-        if w.barsTab then w.barsTab:SetEnabled(key ~= "bars") end
-        if key == "chars" then B.Refresh() end
-    end
-    local order = {}
-    local function AddTab(label, m, group)
-        local b = CreateFrame("Button", nil, w, "UIPanelButtonTemplate")
-        b:SetSize(SIDE - 24, 22)
-        b.boxerW = SIDE - 24
-        b.group = group or (m and m.key and NICE[m.key] and NICE[m.key][2]) or "More"
-        order[#order + 1] = b
-        b:SetText(label)
-        b:SetScript("OnClick", function() ShowTab(m and m.key or nil) end)
-        Tip(b, label, (m and m.key == "feat") and "BoxerUI's own features, each a tick with its options: cooldown timeline, combat text, nameplates, bars and more." or (m and m.key == "chars") and "Settings that belong to this character alone." or (m and "The options of " .. label .. ".") or "Back to the list of modules.")
-        return b
+        if not p then return end
+        head.name:SetText(p.label); head.about:SetText(p.about or ""); head.icon:SetTexture(Picture(p.icon))
+        if scroll.SetVerticalScroll then scroll:SetVerticalScroll(0) end
+        body:SetHeight(VIEW)
+        Bar(false)
+        if p.m then
+            local panel = _G[p.m.options]
+            panel:SetParent(body); panel:ClearAllPoints()
+            panel:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0); panel:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0)
+            panel:SetHeight(VIEW)
+            panel:Show()
+            Annotate(panel, p.m)
+            if w.Skin then w.Skin(panel) end
+            if C_Timer and C_Timer.After then C_Timer.After(0.3, function() if active == key then Annotate(panel, p.m); Fit(panel, key); if w.Skin then w.Skin(panel) end end end) end
+        else
+            if (key == "feat" or key == "bars") and B.FeaturesRefresh then B.FeaturesRefresh() end
+            if p.refresh then p.refresh() end
+            if key == "chars" or key == "parts" then B.Refresh() end
+            Fit(p.frame, key)
+        end
+        if p.frame and w.Skin then w.Skin(p.frame) end
     end
     function w.GoTab(m)
-        for _, t in ipairs(tabs) do if t.m.key == m.key then ShowTab(m.key); return true end end
+        if pages[m.key] then ShowTab(m.key); return true end
         return false
     end
-    w.homeTab = AddTab("Home", nil, "Start")
-    w.homeTab:SetEnabled(false)
-    for _, m in ipairs(B.MODULES) do
-        if m.options and _G[m.options] and B.Loaded(m) then tabs[#tabs + 1] = { m = m, btn = AddTab(Label(m), m) } end
+    w.homeTab = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    w.homeTab:SetSize(60, 22); w.homeTab:SetPoint("TOPLEFT", 0, -28); w.homeTab:SetText("Home")
+    w.homeTab:SetScript("OnClick", function() ShowTab(nil) end)
+    Tip(w.homeTab, "Home", "Back to the tiles.")
+    w.backTab = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    w.backTab:SetSize(60, 22); w.backTab:SetPoint("TOPLEFT", 0, -3); w.backTab:SetText("Back")
+    w.backTab:SetScript("OnClick", function()
+        local last = table.remove(trail)
+        ShowTab(last or nil, true)
+    end)
+    Tip(w.backTab, "Back", "Back to the page you were on before.")
+
+    local function AddPage(p)
+        pages[p.key] = p
+        order[#order + 1] = p
+        return p
     end
-    w.barsTab = AddTab("Action bars", { key = "bars" }, "Screen")
-    w.featTab = AddTab("Combat text, bars & timers", { key = "feat" }, "Combat")
-    -- the Characters tab: which settings belong to this character alone
-    w.charsTab = AddTab("Per character", { key = "chars" }, "More")
-    do
-        local head = chars:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        head:SetPoint("TOPLEFT", 6, -6)
-        head:SetText("Settings for this character")
+    local function Own(key, label, about, fill)
+        local f = CreateFrame("Frame", nil, body)
+        f:SetPoint("TOPLEFT", body, "TOPLEFT", 0, 0); f:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0); f:SetHeight(VIEW)
+        f:Hide()
+        if fill then fill(f) end
+        return AddPage({ key = key, label = label, about = about, frame = f, icon = ICON[key] })
+    end
+    for _, m in ipairs(B.MODULES) do
+        if m.options and _G[m.options] and B.Loaded(m) then
+            tabs[#tabs + 1] = { m = m }
+            AddPage({ key = m.key, label = Label(m), about = About(m), m = m, icon = ICON[m.key] or "parts" })
+        end
+    end
+    Own("bars", "Action bars", "Our own action bars: tick the ones you want, and how many buttons each has.", function(f) if B.BuildBarsPage then B.BuildBarsPage(f, Tip) end end)
+    Own("feat", "Extras & timers", "BoxerUI's own features: cooldown timeline, combat text, nameplates, chores, sparkle and more.", function(f) if B.BuildFeatures then B.BuildFeatures(f, Tip) end end)
+    -- the pages other files bring: quest prep, keys, run history, search
+    for _, extra in ipairs(B.pages or {}) do
+        local f = Own(extra.key, extra.label, extra.about, function(f) extra.build(f, Tip) end)
+        f.icon, f.refresh = extra.icon, extra.refresh
+    end
+
+    -- which settings belong to this character alone
+    Own("chars", "Per character", "Settings that belong to this character alone.", function(chars)
         local note = chars:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        note:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -4)
-        note:SetWidth(520); note:SetJustifyH("LEFT")
+        note:SetPoint("TOPLEFT", 6, -4)
+        note:SetWidth(640); note:SetJustifyH("LEFT")
         note:SetText("Ticked: this character keeps its own settings for it (the first time, a copy of what you have now). Unticked: it shares the account's settings. Takes a /reload.")
         w.perChar = {}
+        -- your class, from the game's own class pictures
+        local _, class
+        if UnitClass then _, class = UnitClass("player") end
+        local at = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+        if at then
+            local face = chars:CreateTexture(nil, "OVERLAY")
+            face:SetSize(30, 30); face:SetPoint("TOPRIGHT", -6, 0)
+            face:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles"); face:SetTexCoord(unpack(at))
+        end
+        if B.Card then
+            local card = B.Card(chars, 672, #B.SCOPES * 26 + 16)
+            card:SetPoint("TOPLEFT", 0, -34)
+            if card.SetFrameLevel and chars.GetFrameLevel then card:SetFrameLevel(math.max(0, (tonumber(chars:GetFrameLevel()) or 1))) end
+        end
         for i, scope in ipairs(B.SCOPES) do
             local cb = CreateFrame("CheckButton", nil, chars, "UICheckButtonTemplate")
             cb:SetSize(24, 24)
-            cb:SetPoint("TOPLEFT", 6, -64 - (i - 1) * 26)
-            local label = chars:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            cb:SetPoint("TOPLEFT", 14, -42 - (i - 1) * 26)
+            if cb.SetFrameLevel and chars.GetFrameLevel then cb:SetFrameLevel((tonumber(chars:GetFrameLevel()) or 1) + 3) end
+            local label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             label:SetPoint("LEFT", cb, "RIGHT", 4, 0)
             label:SetText(scope.name)
             cb:SetScript("OnClick", function(self) B.SetPerChar(scope.key, self:GetChecked() and true or false) end)
@@ -363,7 +343,7 @@ local function Build()
             w.perChar[scope.key] = cb
         end
         local copy = CreateFrame("Button", nil, chars, "UIPanelButtonTemplate")
-        copy:SetSize(230, 24); copy:SetPoint("TOPLEFT", 6, -64 - #B.SCOPES * 26 - 14)
+        copy:SetSize(230, 24); copy:SetPoint("TOPLEFT", 0, -34 - #B.SCOPES * 26 - 28)
         copy:SetText("Copy from another character...")
         copy:SetScript("OnClick", function(self)
             local list = B.CopySources()
@@ -378,47 +358,110 @@ local function Build()
         end)
         Tip(copy, "Copy from another character", "Pick a character that has its own settings and give this one a copy, for the groups ticked above.")
         w.copyChar = copy
-    end
-    -- the sections down the left, under a small heading for each group
-    do
-        local y = -82
-        for _, g in ipairs(GROUP_ORDER) do
-            local first = true
-            for _, b in ipairs(order) do
-                if b.group == g then
-                    if first and g ~= "Start" then
-                        y = y - 8
-                        local h = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-                        h:SetPoint("TOPLEFT", w, "TOPLEFT", 18, y)
-                        h:SetText(g:upper())
-                        h:SetTextColor(0.31, 0.82, 0.77)
-                        y = y - 14
-                    end
-                    first = false
-                    b:ClearAllPoints(); b:SetPoint("TOPLEFT", w, "TOPLEFT", 14, y)
-                    local fs = b:GetFontString()
-                    if fs then fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", 10, 0); fs:SetJustifyH("LEFT") end
-                    y = y - 24
-                end
+    end)
+
+    -- every part of the set: carried inside BoxerUI or not
+    Own("parts", "Add-ons", "Which of our add-ons BoxerUI carries. A tick takes a /reload.", function(f)
+        for i, m in ipairs(B.MODULES) do
+            local card = B.Card and B.Card(f, 333, 62) or CreateFrame("Frame", nil, f)
+            card:SetPoint("TOPLEFT", ((i - 1) % 2) * 339, -math.floor((i - 1) / 2) * 66)
+            local art = card:CreateTexture(nil, "ARTWORK")
+            art:SetSize(40, 40); art:SetPoint("LEFT", 9, 0); art:SetTexture(Picture(ICON[m.key] or "parts"))
+            local name = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            name:SetPoint("TOPLEFT", 56, -9)
+            name:SetText(Label(m))
+            local info = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            info:SetPoint("TOPLEFT", 56, -27)
+            info:SetWidth(170); info:SetJustifyH("LEFT"); info:SetJustifyV("TOP"); if info.SetMaxLines then info:SetMaxLines(2) end
+            info:SetText(m.info)
+            local open = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+            open:SetSize(94, 22)
+            open:SetPoint("BOTTOMRIGHT", -8, 7)
+            open:RegisterForClicks("AnyUp")
+            open:SetScript("OnClick", function()
+                -- the options are a page of this window; only a module with no options page of its own opens its own window
+                if not w.GoTab(m) then B.Open(m) end
+            end)
+            Tip(open, m.name .. " options", "Shows " .. m.name .. "'s options. Greyed out while it is not installed or switched on.")
+            local tick, state
+            if m.built then
+                tick = CreateFrame("CheckButton", nil, card, "UICheckButtonTemplate")
+                tick:SetSize(24, 24)
+                tick:SetPoint("TOPRIGHT", -8, -5)
+                tick:SetScript("OnClick", function(self) B.SetEmbedded(m.key, self:GetChecked() and true or false) end)
+                Tip(tick, "Built in: " .. m.name, "Ticked: " .. m.name .. " runs inside BoxerUI, with the settings you already have. Unticked: it stays out of the way (this takes a /reload). If the separate addon is installed and enabled, that one is in charge and this does nothing.")
+                state = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+                state:SetPoint("RIGHT", tick, "LEFT", -2, 0)
             end
+            rows[i] = { m = m, open = open, name = name, tick = tick, state = state }
         end
-        w.sideBottom = y
+    end)
+
+    -- the tiles
+    local COLS, CW, CH = 6, (W - 28) / 6, 80
+    for i, p in ipairs(order) do
+        local b = CreateFrame("Button", nil, home)
+        b.tile = true
+        b:SetSize(CW - 6, CH - 4)
+        b:SetPoint("TOPLEFT", ((i - 1) % COLS) * CW + 3, -math.floor((i - 1) / COLS) * CH)
+        local art = b:CreateTexture(nil, "ARTWORK")
+        art:SetSize(48, 48); art:SetPoint("TOP", 0, -4)
+        art:SetTexture(Picture(p.icon))
+        b:SetNormalFontObject("GameFontHighlightSmall")
+        b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        b:SetText(p.label)
+        local fs = b:GetFontString()
+        if fs then fs:ClearAllPoints(); fs:SetPoint("BOTTOM", b, "BOTTOM", 0, 6) end
+        b:SetScript("OnClick", function() ShowTab(p.key) end)
+        Tip(b, p.label, p.about)
     end
-    w.ShowTab, w.tabs, w.keys = ShowTab, tabs, keys
-    -- the glass look of Glass Skin on our own buttons, when it is there
-    local G = _G.GlassSkin
-    if G and G.Button then
-        for _, parent in ipairs({ w, home, chars, feat }) do
-            for _, child in ipairs({ parent:GetChildren() }) do
-                if child.GetObjectType and child:GetObjectType() == "Button" then pcall(G.Button, child) end
-            end
-        end
+
+    -- along the bottom of the tiles: the few things that are done rather than set
+    local function Act(col, row, label, run, tipTitle, tipText)
+        local b = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
+        b:SetSize(236, 24); b:SetPoint("BOTTOMLEFT", 3 + col * 244, 4 + (2 - row) * 28)
+        b:SetText(label)
+        b:SetScript("OnClick", run)
+        Tip(b, tipTitle or label, tipText)
+        return b
     end
-    w.layout, w.panels, w.bars, w.plates, w.info, w.restore, w.cds, w.boats, w.sct = layout, panels, bars, plates, info, restore, cds, boats, sct
+    local layout = Act(0, 0, "Layout mode", function() B.SetLayout(not B.DB().layout) end, "Layout mode", "Unlocks every frame that can be moved so you can drag them where you want. Press it again to lock them.")
+    local keys = Act(1, 0, "Quick keybind", function() B.SetKeyBind(not B.KeyBindOn()) end, "Quick keybind", "Point at an action button and press a key to put it there. Esc over a button clears its keys. Esc elsewhere finishes.")
+    Act(2, 0, "What's new", function() if B.WhatsNew then B.WhatsNew(1) end end, "What's new", "What changed in this version of BoxerUI.")
+    Act(0, 1, "Give them one look", function() B.Setup() end, "One look", "Gives the modules that have a look of their own the same glass look. Safe to press again.")
+    Act(1, 1, "Fit modules in the panels", function() B.Print("docked: " .. table.concat(B.DockAll(), ", ")) end, "Fit modules in the panels", "Moves each module that can be docked (chat, quest tracker, ...) into its panel.")
+    Act(2, 1, "Tour", function() if B.Welcome then B.Welcome() end end, "Tour", "A short walk round BoxerUI: each part is pointed out on your screen.")
+    local armed = false
+    local restore = Act(0, 2, "Put my old settings back", function(self)
+        if not B.HasBackup("original") then B.Print("there is no copy to put back"); return end
+        if not armed then armed = true; self:SetText("Click again to restore"); return end
+        armed = false; self:SetText("Put my old settings back"); B.RestoreBackup("original")
+    end, "Put my old settings back", "Puts back the settings your addons had before BoxerUI first ran. Click twice to confirm, then /reload.")
+    restore:SetScript("OnHide", function(self) armed = false; self:SetText("Put my old settings back") end)
+    Act(1, 2, "Turn BoxerUI off", function() if B.OffWindow then B.OffWindow() end end, "Turn BoxerUI off", "Switches BoxerUI off and gives back your separate add-ons. You tick the ones you want. /boxer off does the same.")
+    -- the writing in the chat window: smaller / larger
+    local csLabel = home:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    csLabel:SetPoint("BOTTOMLEFT", 3 + 2 * 244 + 8, 9)
+    local function CsText() csLabel:SetText("Chat text size: " .. B.ChatTextSize()) end
+    local csDown = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
+    csDown:SetSize(26, 22); csDown:SetPoint("LEFT", csLabel, "RIGHT", 12, 0); csDown:SetText("-")
+    csDown:SetScript("OnClick", function() B.ChatTextSize(B.ChatTextSize() - 1); CsText() end)
+    local csUp = CreateFrame("Button", nil, home, "UIPanelButtonTemplate")
+    csUp:SetSize(26, 22); csUp:SetPoint("LEFT", csDown, "RIGHT", 4, 0); csUp:SetText("+")
+    csUp:SetScript("OnClick", function() B.ChatTextSize(B.ChatTextSize() + 1); CsText() end)
+    CsText()
+    Tip(csDown, "Smaller chat text", "Makes the writing in the chat window smaller.")
+    Tip(csUp, "Larger chat text", "Makes the writing in the chat window larger. It stays inside its panel.")
+    home:HookScript("OnShow", CsText)
+
+    w.ShowTab, w.tabs, w.keys, w.layout, w.pages = ShowTab, tabs, keys, layout, pages
+    -- one glass style for every button and tick, ours and the modules'
+    w.Skin = function(f) if B.Polish then pcall(B.Polish, f) end end
+    w.Skin(home); w.Skin(head)
+    if B.Polish and B.GlassButton then pcall(B.GlassButton, w.homeTab); pcall(B.GlassButton, w.backTab); w.homeTab.boxerSkinned, w.backTab.boxerSkinned = true, true end
     w:Hide()
     return w
 end
-
 function B.Refresh()
     if not win then return end
     for _, r in ipairs(rows) do
@@ -440,16 +483,8 @@ function B.Refresh()
     if B.FeaturesRefresh then B.FeaturesRefresh() end
     win.keys:SetText(B.KeyBindOn() and "Quick keybind: ON (Esc to finish)" or "Quick keybind")
     for key, cb in pairs(win.perChar or {}) do cb:SetChecked(B.IsPerChar(key)) end
-    win.sct:SetText(B.CombatTextOn() and "Combat text: on (experimental)" or "Combat text: off (experimental)")
-    win.boats:SetText(B.TransportOn() and "Dock timer: on" or "Dock timer: off")
-    win.cds:SetText(B.CooldownsOn() and "Cooldown timeline: on" or "Cooldown timeline: off")
-    win.info:SetText(B.InfoOn() and "Info bar: on" or "Info bar: off")
-    win.plates:SetText(B.PlatesOn() and "Nameplates: on (experimental)" or "Nameplates: off (experimental)")
-    win.bars:SetText(B.BarsOn() and "Action bars: on (experimental)" or "Action bars: off (experimental)")
-    win.panels:SetText(B.PanelsOn() and "Bottom panels: on" or "Bottom panels: off")
     win.layout:SetText(B.DB().layout and "Layout mode: ON (lock again)" or "Layout mode: move the frames")
 end
-
 function B.Toggle()
     win = win or Build()
     if win:IsShown() then win:Hide() else win:Show(); B.Refresh() end

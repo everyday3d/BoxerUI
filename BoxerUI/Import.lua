@@ -221,6 +221,7 @@ end
 
 local function TurnOff(picks)
     B.GiveBack(picks)
+    if B.SparkleRestore then B.SparkleRestore() end
     if C_AddOns.DisableAddOn then pcall(C_AddOns.DisableAddOn, ADDON) end
     if C_AddOns.SaveAddOns then pcall(C_AddOns.SaveAddOns) end
     Reload()
@@ -233,7 +234,7 @@ function B.OffWindow()
     end
     local list = B.GiveBackList()
     if off then off:Hide() end
-    off = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    off = CreateFrame("Frame", "BoxerUIOff", UIParent, "BackdropTemplate")
     off:SetSize(400, 150 + #list * 26)
     off:SetPoint("CENTER", 0, 80)
     off:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -277,6 +278,7 @@ out:SetScript("OnEvent", function()
     if not (api and api.GetAddOnEnableState) then return end
     local ok, state = pcall(api.GetAddOnEnableState, UnitName and UnitName("player"), ADDON)
     if not ok or state ~= 0 then return end
+    if B.SparkleRestore then B.SparkleRestore() end
     local picks = {}
     for _, src in ipairs(B.GiveBackList()) do
         if B.ModuleStandalone(src.addon) then return end
