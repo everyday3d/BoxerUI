@@ -4,6 +4,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.1.0", title = "New friends!", lines = {
+          "I play nice with Polestar: matching glass, its quest marks on your bags, and its guide window can lead instead of my tracker.",
+          "Leatrix Plus windows got a glass coat.",
+          "Game windows no longer sit on your buffs.",
+      } },
     { version = "1.0.1", title = "Speak up!", lines = {
           "The planner's Craft buttons tell you what happened, in a box of their own.",
       } },

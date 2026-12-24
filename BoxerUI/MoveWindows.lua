@@ -51,6 +51,38 @@ local function Apply(name)
     w.busy = false
 end
 
+-- A window nobody has dragged (here or in OneForAll) that opens over your health bar and buffs is lifted clear of them,
+-- its bottom tabs included. One you have placed yourself stays exactly where you put it.
+local TABS, BUFFS = 32, 32
+local function Placed(name)
+    if Saved()[name] then return true end
+    local t = _G.OneForAllDB
+    if type(t) ~= "table" then return false end
+    local pos = t.windowPos or (type(t.qol) == "table" and t.qol.windowPos)
+    return type(pos) == "table" and pos[name] ~= nil
+end
+local function Lift(name)
+    local w = hooked[name]
+    local me = _G.PillboxUF_playerFrame
+    if not (w and me and B.MoveOn()) or w.dragging or Locked(w.f) or Placed(name) then return end
+    local f = w.f
+    if not (f:IsShown() and me:IsShown()) then return end
+    local s, ms = f:GetEffectiveScale(), me:GetEffectiveScale()
+    local left, right, top, bottom = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+    local ml, mr, mt = me:GetLeft(), me:GetRight(), me:GetTop()
+    if not (left and right and top and bottom and ml and mr and mt) then return end
+    if right * s <= ml * ms or left * s >= mr * ms then return end          -- well to one side of it
+    local need = (mt + BUFFS) * ms - (bottom - TABS) * s
+    local room = UIParent:GetTop() * UIParent:GetEffectiveScale() - top * s
+    local up = math.min(need, room)
+    if up < 1 then return end
+    local u = UIParent:GetEffectiveScale()
+    w.busy = true
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top + up / s)
+    w.busy = false
+end
+
 local function Keep(name)
     local f = hooked[name].f
     local x, y, s = f:GetLeft(), f:GetTop(), f:GetScale() or 1
@@ -106,7 +138,15 @@ local function Attach(name)
     end)
     -- the game places its windows again each time they open: ours goes on after
     if hooksecurefunc then hooksecurefunc(f, "SetPoint", function() Apply(name) end) end
-    if f.HookScript then f:HookScript("OnShow", function() Apply(name) end) end
+    if f.HookScript then
+        f:HookScript("OnShow", function()
+            Apply(name)
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0, function() Lift(name) end)
+                C_Timer.After(0.2, function() Lift(name) end)
+            end
+        end)
+    end
     h:SetShown(B.MoveOn() and not TheirsOn())
     Apply(name)
 end

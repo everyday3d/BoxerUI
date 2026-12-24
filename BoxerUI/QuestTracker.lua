@@ -20,7 +20,10 @@ local LIMIT = 40                             -- quests the log holds
         db.tracker.hidden = db.tracker.hidden or {}
         return db.tracker
     end
-    function B.TrackerOn() return DB().on == true end
+    -- Polestar's guide window in place of ours, if the player chose that and Polestar is there
+    function B.PolestarGuideInstead() return DB().polestar == true and _G.Polestar ~= nil end
+    function B.PolestarGuideChosen() return DB().polestar == true end
+    function B.TrackerOn() return DB().on == true and not B.PolestarGuideInstead() end
     
     --------------------------------------------------------------------------------
     -- What is in the log
@@ -648,7 +651,7 @@ local attic
 local was = {}
 function B.TrackerStandIn()
     if InCombatLockdown and InCombatLockdown() then return end
-    local on = B.TrackerOn()
+    local on = B.TrackerOn() or B.PolestarGuideInstead()   -- the game's and Questie's stay aside for either
     for _, name in ipairs({ "Questie_BaseFrame", "WatchFrame", "ObjectiveTrackerFrame", "QuestWatchFrame", "BoxerUITrackerPanel" }) do
         local f = _G[name]
         if f and f.SetParent and f.GetParent then
@@ -679,6 +682,25 @@ function B.SetTracker(on)
     B.TrackerStandIn()
 end
 
+-- while Polestar's window is standing in, ours is not built, so something else has to keep the others aside
+local ticker
+local function KeepAside()
+    if ticker or not (C_Timer and C_Timer.NewTicker) then return end
+    ticker = C_Timer.NewTicker(1, function() if B.PolestarGuideInstead() then B.TrackerStandIn() end end)
+end
+
+function B.SetPolestarGuide(on)
+    DB().polestar = on and true or nil
+    if B.PolestarGuideInstead() then KeepAside() end
+    if Fight() then B.Print("the quest tracker changes when the fight is over"); pending = true; B.TrackerWait(); return end
+    if B.TrackerOn() then
+        B.SetTracker(true)
+    else
+        if frame then SetOpen(false, true) end
+        B.TrackerStandIn()
+    end
+end
+
 local waiter
 function B.TrackerWait()
     if waiter then return end
@@ -692,6 +714,7 @@ function B.TrackerWait()
 end
 
 function B.TrackerStart()
+    if B.PolestarGuideInstead() then KeepAside(); B.TrackerStandIn(); return end
     if not B.TrackerOn() then return end
     if Fight() then pending = true; B.TrackerWait(); return end
     if not frame then Build() end

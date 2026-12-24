@@ -379,11 +379,64 @@ local function Dress(f, key, name)
     if f.rim then f.rim:SetAlpha(0) end
     if C_Timer and C_Timer.After then C_Timer.After(1, function() pcall(G.Dump, name, f) end) end
 end
+-- Leatrix Plus gives its windows made-up names, but puts every one in the game's close-with-Escape list. Each has a dark
+-- sheet (.t) and either the title or the help and back buttons. Only textures are touched.
+local leatrixDone = {}
+local function Leatrix()
+    if not _G.LeaPlusDB then return end
+    for _, name in ipairs(_G.UISpecialFrames or {}) do
+        local f = not leatrixDone[name] and _G[name]
+        if type(f) == "table" and type(f.t) == "table" and f.GetRegions then
+            local title = type(f.mt) == "table" and f.mt.GetText and f.mt:GetText()
+            if title == "Leatrix Plus" or (f.c and f.h and f.b) then
+                leatrixDone[name] = true
+                for _, r in ipairs({ f:GetRegions() }) do
+                    if not r.glassOwn and r.GetObjectType and r:GetObjectType() == "Texture" then G.Quiet(r) end
+                end
+                G.Panel(f, 0, 0, 0, 0)
+                if f.c then G.Close(f.c) end
+            end
+        end
+    end
+end
+
+-- Polestar lets other addons bring a skin, so ours goes in through its own door: nothing of its is poked. It is picked
+-- once; whatever the player chooses afterwards stays.
+local starDone
+local function Star()
+    if starDone then return end
+    local ns_ = _G.Polestar
+    local Theme = ns_ and ns_.Theme
+    if not (Theme and Theme.RegisterScheme and Theme.RegisterSkin) then return end
+    if not (IsLoggedIn and IsLoggedIn()) then return end
+    starDone = true
+    local who = "GlassSkin"
+    local ok, why = Theme.RegisterScheme("boxerglass", { api = 2, name = "Boxer Glass", addon = who, author = "everyday3d",
+        tokens = { bg = "#0a0d17", panel = "#111627", panelAlt = "#1a2136", sidebar = "#0a0d17", footer = "#0a0d17", sky = "#141b2e",
+            text = "#eef2f8", textDim = "#c8d0de", textMuted = "#99a3b5" }, accent = "#4fd1c4" })
+    if ok then
+        local function Edge(frame, base, kit)
+            base(frame)
+            local r, g, b = G.Accent()
+            kit.border(frame, r, g, b, 0.75)
+        end
+        ok, why = Theme.RegisterSkin("boxerglass", { api = 2, name = "Boxer Glass", addon = who, author = "everyday3d",
+            desc = "Dark glass with a teal edge, to match the rest of the screen.", base = "polestar", scheme = "boxerglass",
+            paint = { window = Edge, guide = Edge, toast = Edge, panel = Edge } })
+    end
+    if not ok then G.problems.addons = "Polestar: " .. tostring(why); return end
+    if G.db and not G.db.polestarSkinned and ns_.Set then
+        G.db.polestarSkinned = true
+        ns_.Set("ui.skin", "boxerglass")
+    end
+end
+
 for key, names in pairs(LATER) do
     G.Skin(key, function()
         local tick = CreateFrame("Frame")
         local acc, done = 0, {}
         local function Check()
+            if key == "addons" then pcall(Leatrix); pcall(Star) end
             for _, name in ipairs(names) do
                 local f = _G[name]
                 -- dressed as soon as it exists, so it never opens in its old clothes. An old-style window is the one

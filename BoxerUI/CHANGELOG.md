@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+### New
+- Plays nicely with Polestar: an option to put our quest tracker (and the game's and Questie's) away so Polestar's guide window leads, a matching Boxer Glass skin for Polestar, and its quest item marks on our bags.
+- Leatrix Plus windows are in glass.
+
+### Fixed
+- A game window you have not moved now opens clear of your health bar and buffs.
+- The Restock panel draws over the bonus XP icon.
+
 ## 1.0.1
 
 ### Fixed

@@ -189,6 +189,9 @@ function B.BuildFeatures(page, Tip)
     Single("Button glows", B.GlowsOn, function(v) B.SetGlows(v) end, "Our bars' buttons shine: gold for a proc, teal for your buff running out, orange for an old spell rank, red for a restock item running low.")
     Single("Dungeon window", B.DungeonWindowOn, function(v) B.SetDungeonWindow(v) end, "A small window while you are in a dungeon: time, gold, XP, deaths and each boss's face, ticked as they fall. Drag it where you like.")
     Single("Quest tracker", B.TrackerOn, function(v) B.SetTracker(v) end, "Our own tracker in place of Questie's and the game's. Drag its header to move it, click a quest to open it, Shift-click to drop it. With Questie installed it also says who to hand in to.")
+    if _G.Polestar then
+        Single("Polestar guide in place of our tracker", B.PolestarGuideChosen, function(v) B.SetPolestarGuide(v) end, "Puts our quest tracker away, and the game's and Questie's with it, so Polestar's guide window is the one that leads. Untick to get ours back.")
+    end
     Single("Move game windows", B.MoveOn, function(v) B.SetMove(v) end, "Drag the character, quest, vendor and other game windows by their top edge; they stay there. Ctrl+mouse wheel on the top edge resizes one, right-click there puts it back.")
     Single("Buff reminder", B.BuffsOn, function(v) B.SetBuffs(v) end, "An icon when one of your own long buffs is running out or gone. Click to cast it again, right click to drop the reminder.")
 end

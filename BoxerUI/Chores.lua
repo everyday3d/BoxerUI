@@ -205,7 +205,7 @@ local function Build()
     panel = CreateFrame("Frame", "BoxerUIRestock", MerchantFrame, "BackdropTemplate")
     panel:SetSize(300, 70 + ROWS * 34)
     panel:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 8, 0)
-    panel:SetFrameStrata("HIGH")
+    panel:SetFrameStrata("DIALOG")          -- over the bonus XP icon and friends
     panel:EnableMouse(true)
     Glass(panel)
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
