@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.4.0", title = "Best in show", lines = {
+          "Beat your biggest move in a fight and a NEW RECORD card pops up.",
+          "The biggest single hit line is gone: the game hides hit amounts, so it stayed empty.",
+      } },
     { version = "1.3.0", title = "Who buried the gold", lines = {
           "Hover the money in your bags: every character's gold, and the total.",
           "Your old Bagtastic characters come with you: bags, banks and money.",

@@ -9,7 +9,7 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 B.POPUPS = {
     "BoxerUIReport", "BoxerUI_ExtrasReport", "BoxerUIWhatsNew", "BoxerUIWelcome", "BoxerUIRanks", "BoxerUIOff", "BoxerUITagPop",
     "BoxerUITags", "BoxerUIInfoMenu", "CubbyholeMenu", "ForeverLazy_LevelCard", "ForeverLazy_BankSlots", "ForeverLazyTossFrame",
-    "ForeverBagtasticCatName", "BoxerUIRideSet", "BoxerUI_SkillUp", "PillboxUFOptions",
+    "ForeverBagtasticCatName", "BoxerUIRideSet", "BragBookToast", "BoxerUI_SkillUp", "PillboxUFOptions",
 }
 
 local function Glass(f)

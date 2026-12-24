@@ -30,7 +30,7 @@ addon.PAGES = {
         { "kills", "Killing blows" }, { "critters", "Critters murdered" }, { "deaths", "Deaths" },
         { "life", "Longest life", "time", true }, { "bestDamage", "Most damage in a fight", nil, true },
         { "bestDps", "Best damage per second", nil, true }, { "bestHealing", "Most healing in a fight", nil, true },
-        { "bestHit", "Biggest single hit", nil, true }, { "bestMove", "Biggest move in a fight", nil, true },
+        { "bestMove", "Biggest move in a fight", nil, true },
         { "damage", "Damage done" }, { "healing", "Healing done" }, { "interrupts", "Interrupts" },
     } },
     { "Getting about", {
@@ -66,6 +66,10 @@ function addon.InitDB()
     if db.hitReset ~= 1 then
         for _, c in pairs(db.characters) do c.bestHit, c.bestMove, c.bestMoveName = nil, nil, nil end
         db.hitReset = 1
+    end
+    -- a character still carrying the trial hit counter starts its move record over (the counter goes, so this runs once)
+    for _, c in pairs(db.characters) do
+        if c.hitsHidden or c.hitsRead then c.bestMove, c.bestMoveName, c.hitsHidden, c.hitsRead = nil, nil, nil, nil end
     end
     return mine
 end
@@ -574,7 +578,7 @@ end
 -- the game's own pictures in front of the record messages (my chat only: a sent message cannot carry them)
 local RECORD_ICONS = {
     bestDamage = "Ability_Warrior_SavageBlow", bestDps = "Spell_Nature_Lightning", bestHealing = "Spell_Holy_Heal",
-    bestHit = "Ability_Warrior_DecisiveStrike", bestMove = "Ability_Rogue_Eviscerate",
+    bestMove = "Ability_Rogue_Eviscerate",
 }
 local function Icon(key, texture)
     return "|T" .. (texture or ("Interface\\Icons\\" .. RECORD_ICONS[key])) .. ":16|t "
@@ -585,31 +589,40 @@ local function Record(key, value, words)
     if addon.Best(key, value) and before > 0 then addon.Print(Icon(key) .. "New record! " .. words .. ": " .. addon.Format(value)) end
 end
 
--- The biggest single hit. No combat log here: the game only says what happened to a unit (UNIT_COMBAT), not who did it, so it
--- counts only while I am on my own, on what I have targeted. My pet's hits count with mine. Told once, when the fight ends.
-local fightHit, fightCrit
-
-function addon.Hit(unit, action, flag, amount)
-    if Secret(unit) or unit ~= "target" or Secret(action) or action ~= "WOUND" then return end
-    amount = Plain(amount, "number")
-    if not amount or amount <= (fightHit or 0) then return end
-    if IsInGroup and IsInGroup() then return end
-    if not (UnitAffectingCombat and UnitAffectingCombat("player") and UnitCanAttack and UnitCanAttack("player", "target")) then return end
-    fightHit, fightCrit = amount, not Secret(flag) and flag == "CRITICAL"
-end
-
-local function HitOver()
-    local hit, crit = fightHit, fightCrit
-    fightHit, fightCrit = nil, nil
-    if not hit then return end
-    local before = addon.Get("bestHit") or 0
-    if addon.Best("bestHit", hit) and before > 0 then
-        addon.Print(Icon("bestHit") .. "New record! Biggest single hit: " .. addon.Format(hit) .. (crit and " (a crit)" or ""))
+-- A toast for a new record: a small glass card near the top of the screen that fades by itself. It takes no clicks.
+-- (BoxerUI dresses it like its other pop-ups.)
+local toast
+function addon.Toast(lines)
+    if not (CreateFrame and UIParent) then return end
+    if not toast then
+        toast = CreateFrame("Frame", "BragBookToast", UIParent, "BackdropTemplate")
+        toast:SetSize(340, 76)
+        toast:SetPoint("TOP", UIParent, "TOP", 0, -170)
+        toast:SetFrameStrata("HIGH")
+        toast:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        toast:SetBackdropColor(0.04, 0.05, 0.08, 0.96)
+        toast:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+        toast.title = toast:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        toast.title:SetPoint("TOP", 0, -12)
+        toast.body = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        toast.body:SetPoint("TOP", 0, -36)
+        toast.body:SetJustifyH("CENTER")
+        toast:SetScript("OnUpdate", function(self, dt)
+            self.left = (self.left or 0) - (dt or 0)
+            if self.left <= 0 then self:Hide() elseif self.left < 1 then self:SetAlpha(self.left) end
+        end)
     end
+    toast.title:SetText("NEW RECORD!")
+    toast.body:SetText(table.concat(lines, "\n"))
+    toast:SetHeight(52 + 20 * #lines)
+    toast.left = 6
+    toast:SetAlpha(1)
+    toast:Show()
 end
 
 -- the move that did the most damage in the fight just ended, from the damage meter's own breakdown of my line
-local function TopMove()
+local function TopMove(told)
     local DM = _G.C_DamageMeter
     local types, sessions = Enum and Enum.DamageMeterType, Enum and Enum.DamageMeterSessionType
     if not (DM and DM.GetCombatSessionSourceFromType and types and sessions) then return end
@@ -629,13 +642,18 @@ local function TopMove()
     local before = addon.Get("bestMove") or 0
     if addon.Best("bestMove", best) then
         addon.MoveName(name)
-        if before > 0 then addon.Print(Icon("bestMove", texture) .. "New record! Most damage from one move in a fight: " .. (name and (name .. ", ") or "") .. addon.Format(best)) end
+        if before > 0 then
+            local line = (name and (name .. ", ") or "") .. addon.Format(best)
+            addon.Print(Icon("bestMove", texture) .. "New record! Most damage from one move in a fight: " .. line)
+            told[#told + 1] = Icon("bestMove", texture) .. "Biggest move in a fight: " .. line
+        end
     end
 end
 
 function addon.FightOver()
-    HitOver()
-    TopMove()
+    local told = {}
+    TopMove(told)
+    if told[1] then addon.Toast(told) end
     local damage, dps = MyRow("DamageDone")
     if damage then addon.Add("damage", damage); Record("bestDamage", damage, "most damage in a fight") end
     if dps and damage and damage > 0 then Record("bestDps", math.floor(dps), "best damage per second") end
@@ -674,12 +692,11 @@ end
 local HEARTH = { [8690] = true }
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "PLAYER_DEAD", "PLAYER_REGEN_ENABLED", "PARTY_KILL", "CHAT_MSG_LOOT",
-                     "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "UNIT_COMBAT", "UNIT_SPELLCAST_SUCCEEDED", "LOOT_OPENED" }) do
+                     "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "UNIT_SPELLCAST_SUCCEEDED", "LOOT_OPENED" }) do
     pcall(events.RegisterEvent, events, e)
 end
 events:SetScript("OnEvent", function(_, event, a, b, c, d)
-    if event == "UNIT_COMBAT" then addon.Hit(a, b, c, d)
-    elseif event == "PLAYER_LOGIN" then
+    if event == "PLAYER_LOGIN" then
         addon.InitDB()
         if GetMoney then addon.Money(GetMoney()) end
         if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, function() addon.Tick(1) end) end
@@ -721,6 +738,9 @@ local function Command(msg)
         addon.Reset()
         addon.Print("The book is empty again.")
     elseif cmd == "reset" then addon.Print("This empties the book for this character. Type /brag reset yes to do it.")
+    elseif cmd == "toast" then                                          -- a look at the new-record card
+        local m = Mine()
+        addon.Toast({ "|TInterface\\Icons\\Ability_Rogue_Eviscerate:16|t Biggest move in a fight: " .. (m.bestMoveName and (m.bestMoveName .. ", ") or "") .. addon.Format(m.bestMove or 0) })
     elseif cmd == "bosses" and addon.ListBosses then addon.ListBosses()
     else addon.Print("/brag opens the book. Also: /brag say|party|raid|guild, /brag bosses, /brag reset") end
 end

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+### New
+- A "NEW RECORD!" card pops up when you beat your biggest move in a fight.
+
+### Removed
+- The "Biggest single hit" record is gone: the game hides hit amounts from addons, so it could never fill in.
+
+
 ## 1.3.0
 
 ### New
