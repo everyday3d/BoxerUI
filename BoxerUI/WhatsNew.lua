@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.0.1", title = "Speak up!", lines = {
+          "The planner's Craft buttons tell you what happened, in a box of their own.",
+      } },
     { version = "1.0.0", title = "One point oh. Good boy.", lines = {
           "A focus frame, and action bars you can size to taste.",
           "Craft buttons for parts in the skill planner, and the flight map is properly glass.",
