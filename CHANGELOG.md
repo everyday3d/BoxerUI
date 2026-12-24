@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.23
+
+### Fixed
+- With combat text on, two unseen boxes, one on each side of the screen, no longer block your clicks.
+
 ## 0.0.22
 
 ### Fixed

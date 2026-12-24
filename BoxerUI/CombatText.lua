@@ -100,6 +100,8 @@ local function Area(key)
     local pos = B.CombatTextDB().areas[key]
     a:SetPoint("CENTER", UIParent, "CENTER", pos.x, pos.y)
     a:SetBackdropColor(0, 0, 0, 0); a:SetBackdropBorderColor(0, 0, 0, 0); a.label:Hide()
+    -- a frame with OnEnter and drag scripts catches the mouse, seen or not: only layout mode may have it
+    a:EnableMouse(false)
     areas[key] = a
     return a
 end

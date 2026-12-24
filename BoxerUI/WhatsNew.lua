@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.23", title = "Outta the way.", lines = {
+          "With combat text on, two unseen boxes on the screen no longer block your clicks.",
+      } },
     { version = "0.0.22", title = "Wait, is that for me?", lines = {
           "Feed the party holds back when someone is offering you an item, and takes the snacks back if they add one later.",
       } },
