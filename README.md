@@ -59,6 +59,8 @@ Tilt your head, type /boxer why, and leave a comment with what it says. I'll fet
 
 ![whats-new](art/gallery/5-whats-new.jpg)
 
+![feed-the-party](art/gallery/6-feed-the-party.jpg)
+
 ## Install
 
 Copy the BoxerUI folder into `Interface\AddOns`. If you also have one of the separate addons (Gabby, Deepster and so on), that one stays in charge of itself and BoxerUI's copy steps aside.
