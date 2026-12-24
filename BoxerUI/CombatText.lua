@@ -22,6 +22,8 @@ function B.CombatTextDB()
                          areas = { out = { x = 140, y = 60 }, inc = { x = -140, y = 60 } } }
     local d = db.sct
     if not d.blizz then d.blizz, d.style = true, "blizzard" end      -- once: settings saved before this style existed
+    -- once: area spells hit enemies you have not targeted, so their nameplates count unless you say otherwise
+    if not d.aoe then d.aoe, d.nameplates = true, true end
     d.areas = d.areas or {}
     d.areas.out = d.areas.out or { x = 140, y = 60 }
     d.areas.inc = d.areas.inc or { x = -140, y = 60 }
@@ -274,11 +276,42 @@ function B.CombatTextTest()
     end
 end
 
+-- the game's own numbers would show every hit a second time: they are switched off while ours show the same thing, and put
+-- back as they were when ours (or that part of ours) is off. d.game remembers what each setting was.
+local GAME = {
+    { "floatingCombatTextCombatDamage", function() return true end },
+    { "floatingCombatTextCombatDamage_v2", function() return true end },
+    { "floatingCombatTextCombatHealing", function(d) return d.heals end },
+    { "floatingCombatTextCombatHealing_v2", function(d) return d.heals end },
+    { "enableFloatingCombatText", function(d) return d.incoming end },
+}
+function B.CombatTextGame(forceOff)
+    local get = (C_CVar and C_CVar.GetCVar) or _G.GetCVar
+    local set = (C_CVar and C_CVar.SetCVar) or _G.SetCVar
+    if not (get and set) then return end
+    local d = B.CombatTextDB()
+    d.game = d.game or {}
+    for _, g in ipairs(GAME) do
+        local name, ours = g[1], d.on and not forceOff and g[2](d)
+        local ok, now = pcall(get, name)
+        if ok and now ~= nil then
+            if ours then
+                if d.game[name] == nil then d.game[name] = now end
+                if now ~= "0" then pcall(set, name, "0") end
+            elseif d.game[name] ~= nil then
+                pcall(set, name, d.game[name])
+                d.game[name] = nil
+            end
+        end
+    end
+end
+
 function B.CombatTextSet(key, value)
     local d = B.CombatTextDB()
     if key == "style" and (value == "blizzard" or value == "scroll" or value == "pop" or value == "fountain") then d.style = value
     elseif key == "size" then d.size = math.max(12, math.min(48, tonumber(value) or d.size))
     elseif key == "nameplates" or key == "heals" or key == "incoming" then d[key] = value and true or false end
+    B.CombatTextGame()
 end
 
 function B.StartCombatText()
@@ -298,10 +331,12 @@ end
 function B.SetCombatText(on)
     B.CombatTextDB().on = on and true or false
     if on then B.StartCombatText() end
+    B.CombatTextGame()
     B.Print(on and "combat text on: /boxer ct test shows samples, layout mode lets you move the two areas" or "combat text off")
     if B.Refresh then B.Refresh() end
 end
 
 function B.CombatTextStart()
     if B.CombatTextOn() then B.StartCombatText() end
+    B.CombatTextGame()
 end

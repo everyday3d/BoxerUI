@@ -651,6 +651,7 @@ function B.BuildStance()
         B.stanceHolder:SetFrameStrata("MEDIUM")
     end
     local h = B.stanceHolder
+    if h.dragging then return end
     if not B.stanceMain then
         -- the game's secure code opens and closes the fold-out, so it works in a fight
         local main = FormButton("BoxerUIStanceMain", h, "SecureActionButtonTemplate, SecureHandlerEnterLeaveTemplate")
@@ -672,10 +673,42 @@ function B.BuildStance()
             if now == 0 then now = 1 end
             if ((_G.GetNumShapeshiftForms and GetNumShapeshiftForms()) or 0) == 0 then self.port, now = { item = HEARTH }, 0 else self.port = nil end
             FormTip(self, now)
-        end)
+            GameTooltip:AddLine(B.DB().stanceUnlocked and "Unlocked: drag to move it. Right click to lock it." or "Locked. Right click to unlock and move it.", 1, 0.82, 0.3, true)
+            GameTooltip:AddLine("Shift right click puts it back beside the bars.", 0.8, 0.85, 0.9, true)
+            GameTooltip:Show()        end)
         main:HookScript("OnLeave", function() GameTooltip:Hide() end)
         B.stanceMain, B.stanceFly = main, fly
-    end
+        -- only the left button casts, and on release, so starting a drag never takes a form or the hearthstone
+        main:SetAttribute("type", nil); main:SetAttribute("type1", "macro"); main:SetAttribute("useOnKeyDown", false)
+        main:RegisterForClicks("AnyUp")
+        main:RegisterForDrag("LeftButton")
+        main:SetScript("OnDragStart", function()
+            if not B.DB().stanceUnlocked or (InCombatLockdown and InCombatLockdown()) then return end
+            h.dragging = true
+            GameTooltip:Hide()
+            h:SetMovable(true); h:SetClampedToScreen(true); h:StartMoving()
+        end)
+        main:SetScript("OnDragStop", function()
+            if not h.dragging then return end
+            h.dragging = nil
+            h:StopMovingOrSizing()
+            local point, _, relPoint, x, y = h:GetPoint(1)
+            if point then B.DB().stancePos = { point, relPoint or point, x, y } end
+            if not (InCombatLockdown and InCombatLockdown()) then B.BuildStance() end
+        end)
+        main:HookScript("PostClick", function(_, button)
+            if button ~= "RightButton" then return end
+            local d = B.DB()
+            if IsShiftKeyDown and IsShiftKeyDown() then
+                if InCombatLockdown and InCombatLockdown() then return end
+                d.stancePos, d.stanceUnlocked = nil, nil
+                B.BuildStance()
+                B.Print("the button is back beside the bars")
+            else
+                d.stanceUnlocked = not d.stanceUnlocked or nil
+                B.Print(d.stanceUnlocked and "button unlocked: drag it where you like" or "button locked in place")
+            end
+        end)    end
     local main, fly = B.stanceMain, B.stanceFly
     h:ClearAllPoints()
     -- beside bar 1 if one button fits between it and the chat window, else just above the chat. Measured, not assumed.
@@ -698,9 +731,10 @@ function B.BuildStance()
         end
         overChat = (ok and need) and true or false
     end
-    if overChat then h:SetPoint("BOTTOMLEFT", chat, "TOPLEFT", 4, 34)
-    else h:SetPoint("BOTTOMRIGHT", bar1, "BOTTOMLEFT", -6, 0) end
-    main:ClearAllPoints()
+    local moved = B.DB().stancePos
+    if moved then h:SetPoint(moved[1], UIParent, moved[2], moved[3], moved[4])
+    elseif overChat then h:SetPoint("BOTTOMLEFT", chat, "TOPLEFT", 4, 34)
+    else h:SetPoint("BOTTOMRIGHT", bar1, "BOTTOMLEFT", -6, 0) end    main:ClearAllPoints()
     main:SetPoint(overChat and "LEFT" or "RIGHT", h, overChat and "LEFT" or "RIGHT", 0, 0)
     local listed = n > 0 and total - 1 or total
     fly:SetSize(math.max(1, math.ceil(listed / ROWS)) * 40 + 4, math.max(1, math.min(listed, ROWS)) * 40 + 4)
@@ -739,6 +773,11 @@ function B.BuildStance()
     main:SetAttribute("solo", solo or nil)
     main:SetAttribute("macrotext", (solo and not onMain and first) or (n > 0 and "/cancelform" or ("/use item:" .. HEARTH)))
     if solo then fly:Hide() end
+    local _, y = h:GetCenter()
+    local high = moved and y and UIParent:GetHeight() and y * h:GetEffectiveScale() > UIParent:GetHeight() * UIParent:GetEffectiveScale() / 2
+    fly:ClearAllPoints()
+    if high then fly:SetPoint("TOPLEFT", main, "BOTTOMLEFT", -4, 0) else fly:SetPoint("BOTTOMLEFT", main, "TOPLEFT", -4, 0) end
+    fly:SetClampedToScreen(true)
     fly:SetAttribute("forms", n); fly:SetAttribute("total", total); fly:SetAttribute("rows", ROWS)
     if SecureHandlerSetFrameRef then
         for i = 1, total do SecureHandlerSetFrameRef(fly, "b" .. i, stanceBtns[i]) end

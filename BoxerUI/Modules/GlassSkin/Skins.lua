@@ -712,12 +712,14 @@ G.Skin("minimap", function()
     local mm = _G.Minimap
     if not mm then return end
     local MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
-    local function Disc(parent, level)
+    local function Disc(parent, level, pad)
         local f = CreateFrame("Frame", nil, parent)
         -- behind the map itself: the lowest strata, so nothing of the map is covered
         f:SetFrameStrata("BACKGROUND")
         f:SetFrameLevel(level == 2 and 0 or 1)
-        f:SetPoint("CENTER", mm, "CENTER")
+        -- held by the map's own corners, so it is the map's size on screen whatever scale the map is at
+        f:SetPoint("TOPLEFT", mm, "TOPLEFT", -pad, pad)
+        f:SetPoint("BOTTOMRIGHT", mm, "BOTTOMRIGHT", pad, -pad)
         local t = f:CreateTexture(nil, "BACKGROUND")
         t:SetAllPoints()
         t:SetColorTexture(1, 1, 1, 1)
@@ -726,20 +728,15 @@ G.Skin("minimap", function()
         t:AddMaskTexture(m)
         return f, t
     end
-    local shadow, shadowTex = Disc(UIParent, 2)
+    local shadow, shadowTex = Disc(UIParent, 2, 4.5)
     shadowTex:SetColorTexture(0.03, 0.05, 0.09, 0.85)
-    local ring, ringTex = Disc(UIParent, 1)
+    local ring, ringTex = Disc(UIParent, 1, 2)
     local function Colour()
         local r, g, b = G.Accent()
         ringTex:SetColorTexture(r, g, b, 0.95)
     end
     Colour()
     G.Paint(Colour)
-    local function Size()
-        local d = mm:GetWidth() or 140
-        ring:SetSize(d + 4, d + 4); shadow:SetSize(d + 9, d + 9)
-    end
-    Size()
     -- the bronze pieces: named ones, and any big picture on the backdrop
     local function Strip()
         for _, n in ipairs({ "MinimapBorder", "MinimapBorderTop", "MinimapCompassTexture", "MiniMapTrackingBorder", "MinimapNorthTag" }) do
@@ -817,7 +814,6 @@ G.Skin("minimap", function()
         if not G.On("minimap") then ring:Hide(); shadow:Hide(); if plate then plate:Hide() end return end
         pcall(Header)
         ring:Show(); shadow:Show()
-        Size()
         pcall(Strip)
     end)
 end)

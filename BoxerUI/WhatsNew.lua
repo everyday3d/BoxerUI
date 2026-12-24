@@ -4,6 +4,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.21", title = "Nose to the ground.", lines = {
+          "Drag the fold-out button where you like. Right-click unlocks and locks it, Shift + right-click puts it back.",
+          "No more double combat text, and area spell hits show up too.",
+          "The minimap ring stays a ring.",
+          "We are tracking down the remaining taint errors. If you see one, tell us what it says.",
+      } },
     { version = "0.0.20", title = "Sit. Lower.", lines = {
           "Turn on the experience ring and the bottom bar steps aside, and your action bars drop down.",
           "The bottom bar's tooltip says everything the ring does.",

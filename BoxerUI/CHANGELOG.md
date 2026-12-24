@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.0.21
+
+### New
+- The fold-out button for forms, auras and teleports can be dragged. It starts locked: right-click to unlock or lock it, Shift + right-click to put it back.
+- BoxerUI's combat text now shows area spell hits on enemies you have not targeted.
+
+### Fixed
+- No more double combat text: the game's own numbers are off while BoxerUI's are on.
+- The minimap ring no longer turns into a solid circle.
+- Item tooltips and window skinning no longer try to read text the game keeps hidden.
+
+### Still tracking
+- We are tracking down the remaining taint errors, including one where the game's action buttons refuse to draw a cooldown. If you see one, leave a comment with what it says.
+
 ## 0.0.20
 
 ### New
