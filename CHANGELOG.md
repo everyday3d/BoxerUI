@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.24
+
+### Fixed
+- An action bar you scroll to another page now stays on that page after a reload or login. An empty page is not remembered, so a stray wheel notch cannot leave a bar blank. After updating, scroll each bar to your spells once.
+
 ## 0.0.23
 
 ### Fixed

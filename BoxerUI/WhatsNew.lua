@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.24", title = "Right where I left it.", lines = {
+          "Scroll a bar to your spells and it stays on that page after a reload or login.",
+          "Scroll each bar to your spells once after this update.",
+      } },
     { version = "0.0.23", title = "Outta the way.", lines = {
           "With combat text on, two unseen boxes on the screen no longer block your clicks.",
       } },
