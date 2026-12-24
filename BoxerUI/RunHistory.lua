@@ -53,9 +53,30 @@ local function Inside() local r = Open(); return r and not r.left and r or nil e
 
 function B.RunDeath() local r = Inside(); if r then r.deaths = r.deaths + 1 end end
 
-function B.RunBoss(name, success)
+B.RunCurrent = Inside
+
+function B.RunBoss(name, success, id)
     local r = Inside()
-    if r and success == 1 and name and not Secret(name) then r.bosses[#r.bosses + 1] = name end
+    if not (r and success == 1 and name) or Secret(name) then return end
+    if id and not Secret(id) then r.ids = r.ids or {}; r.ids[id] = true end
+    for _, n in ipairs(r.bosses) do if n == name then return end end    -- the game can say it twice
+    r.bosses[#r.bosses + 1] = name
+end
+
+-- gold and XP made: what went up since the last look, counted only inside. Spending is not taken off.
+local last = {}
+function B.RunCounted()
+    local money, xp, max = GetMoney and GetMoney(), UnitXP and UnitXP("player"), UnitXPMax and UnitXPMax("player")
+    if Secret(money) then money = nil end
+    if Secret(xp) or Secret(max) then xp = nil end
+    local r = Inside()
+    if r and money and last.money and money > last.money then r.gold = (r.gold or 0) + money - last.money end
+    if r and xp and last.xp then
+        local gain = xp - last.xp
+        if max ~= last.max then gain = (last.max - last.xp) + xp end      -- a level went by
+        if gain > 0 then r.xp = (r.xp or 0) + gain end
+    end
+    last.money, last.xp, last.max = money, xp, max
 end
 
 -- only your own loot, green or better
@@ -125,6 +146,9 @@ local function Show()
         c.stats:SetText(string.format("|cff4fd1c4%s|r     |cff%s%d %s|r", Span(took), r.deaths == 0 and "7ce38b" or "d98080", r.deaths, r.deaths == 1 and "death" or "deaths"))
         c.bosses:SetText(#r.bosses > 0 and ("|cff9fb0bdBosses:|r " .. table.concat(r.bosses, ", ")) or "|cff6f7b86No bosses down|r")
         c.loot:SetText(#r.loot > 0 and ("|cff9fb0bdLoot:|r " .. table.concat(r.loot, " ")) or "")
+        if (r.gold or 0) + (r.xp or 0) > 0 and B.ShortMoney then
+            c.stats:SetText(c.stats:GetText() .. "     " .. B.ShortMoney(r.gold or 0) .. "     " .. (r.xp or 0) .. " XP")
+        end
         if r.deaths == 0 then c.stripe:SetColorTexture(0.49, 0.89, 0.55, 0.95) else c.stripe:SetColorTexture(0.31, 0.82, 0.77, 0.95) end
     end
     for i = #list + 1, #ui.cards do ui.cards[i]:Hide() end
@@ -150,13 +174,16 @@ B.pages[#B.pages + 1] = {
 local ev = CreateFrame("Frame")
 ev:SetScript("OnEvent", function(_, event, a, b, c, d, e)
     if event == "PLAYER_DEAD" then B.RunDeath()
-    elseif event == "ENCOUNTER_END" then B.RunBoss(b, e)
+    elseif event == "ENCOUNTER_END" then B.RunBoss(b, e, a)
+    elseif event == "BOSS_KILL" then B.RunBoss(b, 1, a)
     elseif event == "CHAT_MSG_LOOT" then B.RunLoot(a)
-    else B.RunZone() end
+    elseif event == "PLAYER_MONEY" or event == "PLAYER_XP_UPDATE" then B.RunCounted()
+    else B.RunCounted(); B.RunZone() end
+    if B.DungeonWindow then B.DungeonWindow() end
 end)
 
 function B.RunsStart()
-    for _, name in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_DEAD", "ENCOUNTER_END", "CHAT_MSG_LOOT" }) do
+    for _, name in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_DEAD", "ENCOUNTER_END", "CHAT_MSG_LOOT", "BOSS_KILL", "PLAYER_MONEY", "PLAYER_XP_UPDATE" }) do
         pcall(ev.RegisterEvent, ev, name)
     end
 end

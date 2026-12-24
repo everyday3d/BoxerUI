@@ -206,7 +206,8 @@ function B.KeepPage(spec, page)
     end
 end
 
-local function Build(spec)    local lab = LAB()
+local function Build(spec)
+    local lab = LAB()
     local bar = CreateFrame("Frame", "BoxerUIBar" .. spec.id, UIParent, "SecureHandlerStateTemplate, SecureHandlerMouseWheelTemplate")
     bar:SetFrameStrata("LOW")
     bar:SetMovable(true)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.25
+
+### New
+- Restock panel beside vendors: your class reagents come first, - and + set how many to keep, and Buy now buys them. Later visits restock by themselves (hold Shift to skip).
+- Dungeon window: time, gold, XP, deaths and each boss's portrait, ticked as it falls. Gold and XP are kept in Run history.
+- The level-up card shows the money you spent that level next to the money you made.
+
+Fully restart the game after updating.
+
 ## 0.0.24
 
 ### Fixed

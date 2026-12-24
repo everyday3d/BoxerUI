@@ -4,6 +4,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.25", title = "Shopping and dungeons!", lines = {
+          "A restock panel beside vendors: set how many to keep with - and +.",
+          "A dungeon window: time, gold, XP, deaths and boss faces.",
+          "The level-up card shows what you spent. Restart the game after updating.",
+      } },
     { version = "0.0.24", title = "Right where I left it.", lines = {
           "Scroll a bar to your spells and it stays on that page after a reload or login.",
           "Scroll each bar to your spells once after this update.",

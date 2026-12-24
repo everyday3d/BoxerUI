@@ -110,6 +110,177 @@ function B.RestockCommand(msg)
     for item, n in pairs(list) do B.Print("keep " .. n .. " x " .. Name(item)) end
 end
 
+--------------------------------------------------------------------------------
+-- The restock panel beside a vendor: what they sell, with - and + for how many to keep. The reagents my class uses come
+-- first. Setting a number spends nothing: "Buy now" does, and every later visit buys by itself.
+--------------------------------------------------------------------------------
+local ROWS = 8
+local REAGENTS = {
+    MAGE = { 17031, 17032, 17020, 17056 },                          -- runes, arcane powder, light feather
+    PRIEST = { 17028, 17029, 17056 },
+    DRUID = { 17034, 17035, 17036, 17037, 17038, 17021, 17026 },
+    PALADIN = { 17033, 21177 },
+    SHAMAN = { 17030, 17057, 17058 },
+    WARLOCK = { 5565, 16583 },
+    ROGUE = { 5140, 5530, 2928, 8924, 2930, 8923, 5173, 3371, 3372, 8925 },
+}
+
+local function Suggested(id)
+    local _, class = UnitClass("player")
+    for _, want in ipairs(REAGENTS[class] or {}) do if want == id then return true end end
+    if class == "HUNTER" then
+        local get = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+        if get and select(6, get(id)) == 6 then return true end       -- arrows and bullets
+    end
+    return false
+end
+
+local function Look(i)
+    if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
+        local t = C_MerchantFrame.GetItemInfo(i)
+        if t then return t.name, t.texture end
+    elseif GetMerchantItemInfo then
+        local name, texture = GetMerchantItemInfo(i)
+        return name, texture
+    end
+end
+
+-- what this vendor sells for money: class reagents first, then what is already on the list, then the rest
+function B.VendorRows()
+    local list, out = B.RestockList(), {}
+    for i = 1, (GetMerchantNumItems and GetMerchantNumItems() or 0) do
+        local id = GetMerchantItemID(i)
+        local price, per, extended = Offer(i)
+        if id and price and not extended then
+            local name, icon = Look(i)
+            per = math.max(1, per or 1)
+            out[#out + 1] = { id = id, at = i, name = name or Name(id), icon = icon, price = price, per = per,
+                              step = per > 1 and per or 5, suggested = Suggested(id), rank = list[id] and 2 or 3 }
+            if out[#out].suggested then out[#out].rank = 1 end
+        end
+    end
+    table.sort(out, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.at < b.at end)
+    return out
+end
+
+function B.RestockStep(row, dir)
+    local list = B.RestockList()
+    local n = math.max(0, math.min(1000, (list[row.id] or 0) + dir * row.step))
+    list[row.id] = n > 0 and n or nil
+    if n > 0 then B.DB().restock = true end
+    return n
+end
+
+-- what "Buy now" would cost, and whether anything is short
+function B.RestockCost(rows)
+    local list, total, short = B.RestockList(), 0, false
+    for _, r in ipairs(rows) do
+        local need = (list[r.id] or 0) - (C_Item.GetItemCount(r.id) or 0)
+        if need > 0 then total, short = total + math.ceil(need / r.per) * r.price, true end
+    end
+    return total, short
+end
+
+local panel, tab, offset = nil, nil, 0
+local Draw
+
+local function Glass(f, alpha)
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(0.04, 0.05, 0.08, alpha or 0.94)
+    f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7)
+end
+
+local function Small(parent, label, w)
+    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    b:SetSize(w or 20, 20)
+    Glass(b)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.text:SetPoint("CENTER")
+    b.text:SetText(label)
+    return b
+end
+
+local function Build()
+    if panel or not _G.MerchantFrame then return end
+    panel = CreateFrame("Frame", "BoxerUIRestock", MerchantFrame, "BackdropTemplate")
+    panel:SetSize(300, 70 + ROWS * 34)
+    panel:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 8, 0)
+    panel:SetFrameStrata("HIGH")
+    panel:EnableMouse(true)
+    Glass(panel)
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOPLEFT", 10, -10)
+    title:SetText("Restock: how many to keep")
+    local close = Small(panel, "x")
+    close:SetPoint("TOPRIGHT", -6, -6)
+    close:SetScript("OnClick", function() B.DB().restockHidden = true; panel:Hide() end)
+    panel.rows = {}
+    for i = 1, ROWS do
+        local r = CreateFrame("Frame", nil, panel)
+        r:SetSize(284, 32)
+        r:SetPoint("TOPLEFT", 8, -32 - (i - 1) * 34)
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(28, 28); r.icon:SetPoint("LEFT")
+        r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.name:SetPoint("TOPLEFT", 34, -3); r.name:SetWidth(160); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+        r.have = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        r.have:SetPoint("BOTTOMLEFT", 34, 3)
+        r.plus = Small(r, "+"); r.plus:SetPoint("RIGHT")
+        r.count = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.count:SetPoint("RIGHT", r.plus, "LEFT", -4, 0); r.count:SetWidth(42); r.count:SetJustifyH("CENTER")
+        r.minus = Small(r, "-"); r.minus:SetPoint("RIGHT", r.count, "LEFT", -4, 0)
+        r.plus:SetScript("OnClick", function() if r.row then B.RestockStep(r.row, 1); Draw() end end)
+        r.minus:SetScript("OnClick", function() if r.row then B.RestockStep(r.row, -1); Draw() end end)
+        panel.rows[i] = r
+    end
+    panel.buy = Small(panel, "Buy now", 284)
+    panel.buy:SetPoint("BOTTOM", 0, 8)
+    panel.buy:SetScript("OnClick", function() B.Restock() end)
+    panel:EnableMouseWheel(true)
+    panel:SetScript("OnMouseWheel", function(_, delta) offset = offset - delta; Draw() end)
+    tab = Small(MerchantFrame, "Restock", 66)
+    tab:SetPoint("BOTTOMLEFT", MerchantFrame, "TOPLEFT", 60, 2)
+    tab:SetScript("OnClick", function()
+        B.DB().restockHidden = panel:IsShown() and true or false
+        panel:SetShown(not panel:IsShown())
+        Draw()
+    end)
+end
+
+function Draw()
+    if not (panel and panel:IsShown()) then return end
+    local rows, list = B.VendorRows(), B.RestockList()
+    offset = math.max(0, math.min(offset, #rows - ROWS))
+    for i, r in ipairs(panel.rows) do
+        local row = rows[i + offset]
+        r.row = row
+        if row then
+            r.icon:SetTexture(row.icon)
+            r.name:SetText(row.name)
+            if row.suggested then r.name:SetTextColor(0.31, 0.82, 0.77) else r.name:SetTextColor(1, 1, 1) end
+            r.have:SetText("you have " .. (C_Item.GetItemCount(row.id) or 0))
+            r.count:SetText(list[row.id] and tostring(list[row.id]) or "0")
+            r:Show()
+        else r:Hide() end
+    end
+    local cost, short = B.RestockCost(rows)
+    panel.buy.text:SetText(short and ("Buy now  " .. Money(cost)) or "Nothing to buy")
+end
+
+-- as a vendor opens: the panel shows by itself where there is something for me, unless I closed it
+function B.RestockPanel()
+    Build()
+    if not panel then return end
+    offset = 0
+    local rows = B.VendorRows()
+    local mine = false
+    for _, r in ipairs(rows) do if r.rank < 3 then mine = true end end
+    panel:SetShown(mine and not B.DB().restockHidden)
+    tab:SetShown(#rows > 0)
+    Draw()
+end
+function B.RestockRefresh() Draw() end
+
 function B.DeclineDuel(name)
     if not (B.DuelsOn() and CancelDuel) then return end
     CancelDuel()
@@ -121,11 +292,14 @@ end
 local ev = CreateFrame("Frame")
 B.choreEvents = ev
 ev:SetScript("OnEvent", function(_, event, arg)
-    if event == "MERCHANT_SHOW" then B.Repair(); B.Restock()
+    if event == "MERCHANT_SHOW" then B.Repair(); B.Restock(); pcall(B.RestockPanel)
+    elseif event == "MERCHANT_UPDATE" or event == "BAG_UPDATE_DELAYED" then pcall(B.RestockRefresh)
     elseif event == "DUEL_REQUESTED" then B.DeclineDuel(arg) end
 end)
 
 function B.ChoresStart()
     pcall(ev.RegisterEvent, ev, "MERCHANT_SHOW")
+    pcall(ev.RegisterEvent, ev, "MERCHANT_UPDATE")
+    pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
     pcall(ev.RegisterEvent, ev, "DUEL_REQUESTED")
 end
