@@ -119,13 +119,13 @@ local ui
 local function Card(i)
     local c = ui.cards[i]
     if c then return c end
-    c = B.Card(ui.page, 672, 78)
+    c = B.Card(ui.page, 704, 78)
     c.art = c:CreateTexture(nil, "BACKGROUND", nil, 1); c.art:SetPoint("TOPRIGHT", -1, -1); c.art:SetPoint("BOTTOMRIGHT", -1, 1); c.art:SetWidth(300); c.art:SetAlpha(0.35)
     c.name = B.Text(c, "GameFontNormalLarge", 14, 8, 380)
     c.when = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); c.when:SetPoint("TOPRIGHT", -10, -10)
-    c.stats = B.Text(c, "GameFontHighlight", 14, 29, 640)
-    c.bosses = B.Text(c, "GameFontHighlightSmall", 14, 46, 640)
-    c.loot = B.Text(c, "GameFontHighlightSmall", 14, 61, 640)
+    c.stats = B.Text(c, "GameFontHighlight", 14, 29, 672)
+    c.bosses = B.Text(c, "GameFontHighlightSmall", 14, 46, 672)
+    c.loot = B.Text(c, "GameFontHighlightSmall", 14, 61, 672)
     ui.cards[i] = c
     return c
 end
@@ -163,8 +163,8 @@ B.pages[#B.pages + 1] = {
     about = "Your dungeon and raid runs: time, deaths, bosses and loot.",
     build = function(f)
         ui = { page = f, cards = {} }
-        ui.top = B.Card(f, 672, 40); ui.top:SetPoint("TOPLEFT", 0, 0)
-        ui.sum = B.Text(ui.top, "GameFontNormalLarge", 14, 12, 640)
+        ui.top = B.Card(f, 704, 40); ui.top:SetPoint("TOPLEFT", 0, 0)
+        ui.sum = B.Text(ui.top, "GameFontNormalLarge", 14, 12, 672)
         ui.empty = B.Empty(f, 30)
         ui.empty.words:SetText("No runs yet. Walk into a dungeon and I'll keep notes. Woof!")
     end,

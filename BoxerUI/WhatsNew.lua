@@ -4,6 +4,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.26", title = "Count the sheep.", lines = {
+          "Starter macros for every class, and a sheep timer for mages.",
+          "Our buttons glow, and the flight map wears the glass.",
+          "Restart the game after updating.",
+      } },
     { version = "0.0.25", title = "Shopping and dungeons!", lines = {
           "A restock panel beside vendors: set how many to keep with - and +.",
           "A dungeon window: time, gold, XP, deaths and boss faces.",

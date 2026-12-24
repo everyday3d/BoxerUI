@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.0.26
+
+### New
+- Starter macros: a page of macros for your class. Add the ones you want, pick one up and drop it on a bar.
+- Mages get a Mana gem macro (pick the gem; left click uses it, right click conjures it) and Sheep focus (left sheeps your target and focuses it, right resheeps the focus, Shift-click clears it).
+- Sheep timer for mages: a small bar, a warning with a sound ten seconds before it ends, and a party message if it breaks early with the damage type and who had it targeted.
+- The level-up card counts how many sheep broke that level.
+- Button glows on our bars: gold for a proc, teal for your buff running out, orange for an old spell rank, red for a restock item running low.
+- The flight map wears the glass.
+
+### Fixed
+- Run history, Keys & attunes and Search fill the whole page.
+- BoxerUI no longer moves the game's Cooldown Manager. Move it in Edit Mode if it sits on your bars.
+
+Fully restart the game after updating.
+
 ## 0.0.25
 
 ### New

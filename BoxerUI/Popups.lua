@@ -142,7 +142,7 @@ end
 -- the dog and a few words, for a page with nothing on it yet
 function B.Empty(parent, y)
     local f = CreateFrame("Frame", nil, parent)
-    f:SetPoint("TOPLEFT", 0, -(y or 20)); f:SetSize(680, 170)
+    f:SetPoint("TOPLEFT", 0, -(y or 20)); f:SetSize(704, 170)
     local dog = f:CreateTexture(nil, "ARTWORK")
     dog:SetSize(110, 110); dog:SetPoint("TOP", 0, 0); dog:SetTexture(MEDIA .. "tile_home")
     local words = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")

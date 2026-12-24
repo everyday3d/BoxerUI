@@ -486,6 +486,12 @@ function addon.DressLevelCard(f, card, rows)
             paw:SetSize(16, 16); paw:SetPoint("BOTTOMLEFT", x, 42)
         end
     end
+    local sheep = B.SheepRow and B.SheepRow(card)
+    if sheep and #rows < #f.rows then
+        local line = f.rows[#rows + 1]
+        rows[#rows + 1] = sheep
+        line[1]:SetText(sheep[1]); line[2]:SetText(sheep[2]); line[3]:SetTexture(sheep[3]); line[3]:Show()
+    end
     -- the dog tags get a line of their own, if there is one left
     if B.TagRow and #rows < #f.rows then
         local tag, line = B.TagRow(), f.rows[#rows + 1]

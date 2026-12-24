@@ -573,7 +573,7 @@ end)
 
 --------------------------------------------------------------------------------
 -- The rest of the game's windows: at NPCs, with other players, and the menus. Looked for as they are first shown.
--- Left alone on purpose: the flight maps and the tabard designer (their pictures are the window).
+-- Left alone on purpose: the tabard designer (its picture is the window). The flight map has a skin of its own, below.
 --------------------------------------------------------------------------------
 do
     local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\glass\\"
@@ -704,6 +704,45 @@ do
     end
 end
 
+--------------------------------------------------------------------------------
+-- The flight map: only its frame, title bar and close button. The map and its flight points are the window, so nothing inside
+-- is stripped, walked or called: only the named border art is faded and our own glass is laid behind.
+--------------------------------------------------------------------------------
+G.Skin("npc", function()
+    local function Art(o)
+        if not o then return end
+        if o.GetObjectType and o:GetObjectType() == "Texture" then G.Quiet(o); return end
+        for _, r in ipairs(o.GetRegions and { o:GetRegions() } or {}) do
+            if not r.glassOwn and r.GetObjectType and r:GetObjectType() == "Texture" then G.Quiet(r) end
+        end
+    end
+    local function Dress(f)
+        local border = f.BorderFrame
+        for _, owner in ipairs({ f, border }) do
+            Art(owner.NineSlice); Art(owner.TitleBg); Art(owner.TopTileStreaks)
+            if owner.CloseButton then G.Close(owner.CloseButton) end
+        end
+        Art(border)                                            -- a frame of border art and nothing else
+    end
+    local done = {}
+    local function Check()
+        for _, name in ipairs({ "FlightMapFrame", "TaxiFrame" }) do
+            local f = _G[name]
+            if f and not done[name] and f.HookScript then
+                done[name] = true
+                G.Panel(f, 0, 0, 0, 0)
+                G.TitleBar(f, 24)
+                f:HookScript("OnShow", function(self) pcall(Dress, self) end)
+                pcall(Dress, f)
+            end
+        end
+    end
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("ADDON_LOADED")                            -- the flight map is loaded the first time it is opened
+    pcall(ev.RegisterEvent, ev, "TAXIMAP_OPENED")
+    ev:SetScript("OnEvent", function() if G.On("npc") then pcall(Check) end end)
+    Check()
+end)
 --------------------------------------------------------------------------------
 -- The minimap: the game's bronze ring goes, and a thin ring in the accent colour takes its place. The buttons round the rim lose
 -- their bronze borders too. The map itself is the game's own round picture, so the ring is two flat discs laid behind it.

@@ -265,7 +265,6 @@ local function Command(msg)
     elseif cmd == "setup" then B.Setup()
     elseif cmd == "bars" and (rest or ""):match("^%s*import") then B.ImportDominos()
     elseif cmd == "bars" then B.SetBars(not B.BarsOn())
-    elseif cmd == "cmclear" then B.SetCooldownClear(not B.CooldownClearOn())
     elseif cmd == "plates" then B.SetPlates(not B.PlatesOn())
     elseif cmd == "backup" then
         local ok, n = B.TakeBackup("latest")
@@ -532,6 +531,7 @@ boot:SetScript("OnEvent", function(self)
     if B.SparkleStart then B.SparkleStart() end
     if B.TrackerStart then B.TrackerStart() end
     if B.RunsStart then B.RunsStart() end
+    if B.GlowsStart then B.GlowsStart() end
     if B.KeysStart then B.KeysStart() end
     if B.TagsStart then B.TagsStart() end
     SLASH_BOXERUI1 = "/boxer"

@@ -106,11 +106,11 @@ local GROUPS = {
 local function Card(i)
     local c = cards[i]
     if c then return c end
-    c = B.Card(host, 333, 170)
+    c = B.Card(host, 349, 170)
     c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetSize(30, 30); c.icon:SetPoint("TOPLEFT", 10, -6)
-    c.title = B.Text(c, "GameFontNormalLarge", 46, 13, 270)
+    c.title = B.Text(c, "GameFontNormalLarge", 46, 13, 286)
     c.rows = {}
-    for n = 1, MOST do c.rows[n] = B.Text(c, "GameFontHighlightSmall", 12, 24 + n * 16, 312) end
+    for n = 1, MOST do c.rows[n] = B.Text(c, "GameFontHighlightSmall", 12, 24 + n * 16, 328) end
     cards[i] = c
     return c
 end
@@ -138,7 +138,7 @@ local function Show()
             for n = 1, MOST do c.rows[n]:SetText(list[n] or "") end
             local h = 48 + #list * 16
             c:SetHeight(h)
-            c:ClearAllPoints(); c:SetPoint("TOPLEFT", ((used - 1) % 2) * 339, -y); c:Show()
+            c:ClearAllPoints(); c:SetPoint("TOPLEFT", ((used - 1) % 2) * 355, -y); c:Show()
             row = math.max(row, h)
             if used % 2 == 0 then y, row = y + row + 6, 0 end
         end
@@ -162,7 +162,7 @@ B.pages[#B.pages + 1] = {
         box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         for i = 1, MOST do
             local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-            b:SetSize(333, 22); b:SetPoint("TOPLEFT", ((i - 1) % 2) * 339, -34 - math.floor((i - 1) / 2) * 26)
+            b:SetSize(349, 22); b:SetPoint("TOPLEFT", ((i - 1) % 2) * 355, -34 - math.floor((i - 1) / 2) * 26)
             b:SetText(" ")
             b:Hide()
             links[i] = b

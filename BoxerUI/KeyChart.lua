@@ -114,25 +114,25 @@ function B.keyShow()
         if #who > 0 then c.note:SetText("|cff4fd1c4Guild:|r " .. table.concat(who, ", ")) else c.note:SetText(k.where) end
     end
     ui.sum:SetText(have .. " of " .. #B.KEYS .. " collected")
-    ui.fill:SetShown(have > 0); ui.fill:SetWidth(math.max(0.01, 670 * have / #B.KEYS))
+    ui.fill:SetShown(have > 0); ui.fill:SetWidth(math.max(0.01, 702 * have / #B.KEYS))
 end
 
 local function Build(f)
     ui = { cards = {} }
-    local top = B.Card(f, 672, 40)
+    local top = B.Card(f, 704, 40)
     top:SetPoint("TOPLEFT", 0, 0)
     ui.sum = B.Text(top, "GameFontNormalLarge", 14, 9, 400)
     local track = top:CreateTexture(nil, "BORDER")
-    track:SetPoint("BOTTOMLEFT", 1, 1); track:SetSize(670, 6); track:SetColorTexture(0, 0, 0, 0.7)
+    track:SetPoint("BOTTOMLEFT", 1, 1); track:SetSize(702, 6); track:SetColorTexture(0, 0, 0, 0.7)
     ui.fill = top:CreateTexture(nil, "ARTWORK"); ui.fill:SetPoint("BOTTOMLEFT", 1, 1); ui.fill:SetHeight(6); ui.fill:SetColorTexture(0.31, 0.82, 0.77, 1)
     for i in ipairs(B.KEYS) do
-        local c = B.Card(f, 333, 52)
-        c:SetPoint("TOPLEFT", ((i - 1) % 2) * 339, -48 - math.floor((i - 1) / 2) * 56)
+        local c = B.Card(f, 349, 52)
+        c:SetPoint("TOPLEFT", ((i - 1) % 2) * 355, -48 - math.floor((i - 1) / 2) * 56)
         c.art = c:CreateTexture(nil, "BACKGROUND", nil, 1); c.art:SetPoint("TOPLEFT", 1, -1); c.art:SetPoint("BOTTOMRIGHT", -1, 1)
         c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetSize(36, 36); c.icon:SetPoint("LEFT", 12, 0)
         if c.icon.SetTexCoord then c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
-        c.name = B.Text(c, "GameFontNormal", 58, 8, 196)
-        c.note = B.Text(c, "GameFontHighlightSmall", 58, 30, 266)
+        c.name = B.Text(c, "GameFontNormal", 58, 8, 212)
+        c.note = B.Text(c, "GameFontHighlightSmall", 58, 30, 282)
         c.state = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); c.state:SetPoint("TOPRIGHT", -9, -9)
         ui.cards[i] = c
     end
