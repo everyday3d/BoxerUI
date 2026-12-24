@@ -137,9 +137,34 @@ local function Build()
     win:Hide()
 end
 
+local function Short(name) return name:match("^([^,]+)") or name end
+
+-- the name of the dock you stand at: what the dock at the other end of its route calls this one
+local function Here(dock)
+    local at = ns.TRANSPORT_TIMES and ns.TRANSPORT_TIMES.at
+    if not (at and dock[5]) then return end
+    local own = dock[1] .. ":" .. dock[5]
+    local there = at[own]
+    if not (there and there[1]) then return end
+    for key, e in pairs(at) do
+        if key ~= own and e.map == dock[1] and e[1] and e[1][1] == there[1][1] then
+            return Short(key:match("^%d+:(.*)$"))
+        end
+    end
+end
+
+-- "Theramore Isle to Menethil Harbor"
+local function Title(dock)
+    local to = {}
+    for i = 5, #dock do to[#to + 1] = Short(dock[i]) end
+    local from = Here(dock)
+    local where = table.concat(to, " and ")
+    return from and (from .. " to " .. where) or ("To " .. where)
+end
+
 local function Paint(dock)
     win.dock = dock
-    win.title:SetText(dock[5] and "Boat and zeppelin times" or "Times")
+    win.title:SetText(Title(dock))
     local n = 0
     for i = 5, #dock do
         local state, secs, q = B.TransportTime(dock[1], dock[i])
@@ -148,7 +173,7 @@ local function Paint(dock)
             local line = win.lines[n]
             if not line then line = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); line:SetJustifyH("LEFT"); win.lines[n] = line end
             line:ClearAllPoints(); line:SetPoint("TOPLEFT", 10, -10 - 14 * n - 6)
-            local where = dock[i]:match("^([^,]+)") or dock[i]
+            local where = Short(dock[i])
             if state == "dock" then
                 line:SetText(string.format("To %s: |cff8cf299here now|r, leaves in %s (about %ds)", where, Clock(secs), q or 0))
             else

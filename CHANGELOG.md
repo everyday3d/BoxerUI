@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+### Changed
+- The action bars only turn their pages when you hold Shift and use the mouse wheel, so a stray scroll no longer swaps your spells.
+- The boat and zeppelin window is titled with the route, like Menethil Harbor to Theramore Isle.
+
 ## 1.1.2
 
 ### Fixed

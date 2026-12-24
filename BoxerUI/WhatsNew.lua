@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.1.3", title = "Stay!", lines = {
+          "Your action bars stay put: hold Shift and use the mouse wheel to turn a page.",
+          "The boat and zeppelin window now says where you are going, like Menethil Harbor to Theramore Isle.",
+      } },
     { version = "1.1.2", title = "No more barking", lines = {
           "The gear menu opens your windows cleanly now, with a new look and the rest under More...",
           "Fixed a pile of buff errors from the button glows.",
