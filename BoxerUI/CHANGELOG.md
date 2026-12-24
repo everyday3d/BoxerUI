@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+- The Restock panel has its dark background again.
+
 ## 1.1.0
 
 ### New

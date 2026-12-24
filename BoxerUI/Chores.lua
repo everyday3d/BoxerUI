@@ -207,6 +207,7 @@ local function Build()
     panel:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 8, 0)
     panel:SetFrameStrata("DIALOG")          -- over the bonus XP icon and friends
     panel:EnableMouse(true)
+    panel.glassSkip = true                  -- Glass Skin dresses the vendor window: it must not strip ours of its sheet
     Glass(panel)
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 10, -10)

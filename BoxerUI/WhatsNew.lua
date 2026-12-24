@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.1.1", title = "Lights out", lines = {
+          "The Restock panel has its dark background again.",
+      } },
     { version = "1.1.0", title = "New friends!", lines = {
           "I play nice with Polestar: matching glass, its quest marks on your bags, and its guide window can lead instead of my tracker.",
           "Leatrix Plus windows got a glass coat.",
