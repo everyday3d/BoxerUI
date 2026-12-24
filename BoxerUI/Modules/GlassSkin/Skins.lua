@@ -724,6 +724,33 @@ G.Skin("npc", function()
         end
         Art(border)                                            -- a frame of border art and nothing else
     end
+    -- the older flight map has its bar and border as pieces of its own, with no one name to go by: every piece goes but
+    -- the map (InsetBg or TaxiMap, and anything else that fills most of the window) and the lines drawn on the route map
+    local function Old(f)
+        local fw, fh = f:GetWidth() or 0, f:GetHeight() or 0
+        local function Pieces(o)
+            for _, r in ipairs(o.GetRegions and { o:GetRegions() } or {}) do
+                if not r.glassOwn and r ~= f.InsetBg and r ~= _G.TaxiMap and r.GetObjectType and r:GetObjectType() == "Texture" then
+                    local big = (r:GetWidth() or 0) > fw * 0.6 and (r:GetHeight() or 0) > fh * 0.6
+                    if not big or r == f.Bg then G.Quiet(r) end
+                end
+            end
+        end
+        local function Shut(b)
+            local name = b and b.GetObjectType and b:GetObjectType() == "Button" and b.GetName and b:GetName()
+            if name and name:find("Close") then G.Close(b) end
+        end
+        Pieces(f)
+        for _, child in ipairs(f.GetChildren and { f:GetChildren() } or {}) do
+            local kind = child.GetObjectType and child:GetObjectType()
+            if kind == "Button" then Shut(child)
+            elseif child ~= _G.TaxiRouteMap then
+                Pieces(child)
+                for _, b in ipairs(child.GetChildren and { child:GetChildren() } or {}) do Shut(b) end
+            end
+        end
+        Shut(_G.TaxiCloseButton); Shut(_G.TaxiFrameCloseButton)
+    end
     local done = {}
     local function Check()
         for _, name in ipairs({ "FlightMapFrame", "TaxiFrame" }) do
@@ -732,8 +759,9 @@ G.Skin("npc", function()
                 done[name] = true
                 G.Panel(f, 0, 0, 0, 0)
                 G.TitleBar(f, 24)
-                f:HookScript("OnShow", function(self) pcall(Dress, self) end)
-                pcall(Dress, f)
+                local function All(self) pcall(Dress, self); if name == "TaxiFrame" then pcall(Old, self) end end
+                f:HookScript("OnShow", All)
+                All(f)
             end
         end
     end

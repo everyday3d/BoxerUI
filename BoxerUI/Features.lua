@@ -67,20 +67,20 @@ local function Check(row, x, label, get, set, tip, Tip)
 end
 
 -- "Name: value" with a - and a + button
-local function Step(row, x, label, get, set, step, Tip, tip)
+local function Step(row, x, label, get, set, step, Tip, tip, wide, words)
     local t = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     t:SetPoint("LEFT", x, 0)
     local down = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
     down:SetSize(24, 22); down:SetText("-")
     local up = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
     up:SetSize(24, 22); up:SetText("+")
-    local function Show() t:SetText(label .. ": " .. tostring(get())) end
+    local function Show() t:SetText(label .. ": " .. (words and words(get()) or tostring(get()))) end
     down:SetPoint("LEFT", t, "RIGHT", 8, 0)
     up:SetPoint("LEFT", down, "RIGHT", 3, 0)
     down:SetScript("OnClick", function() set(get() - step); Show() end)
     up:SetScript("OnClick", function() set(get() + step); Show() end)
     if Tip and tip then Tip(down, label, tip); Tip(up, label, tip) end
-    t:SetWidth(120); t:SetJustifyH("LEFT")
+    t:SetWidth(wide or 120); t:SetJustifyH("LEFT")
     updates[#updates + 1] = Show
     return up
 end
@@ -193,6 +193,8 @@ function B.BuildFeatures(page, Tip)
     Single("Buff reminder", B.BuffsOn, function(v) B.SetBuffs(v) end, "An icon when one of your own long buffs is running out or gone. Click to cast it again, right click to drop the reminder.")
 end
 
+local function Percent(v) return math.floor(v * 100 + 0.5) .. "%" end
+
 -- the action bars have a page of their own: each bar is ticked on by itself, with how many buttons and how many to a row
 function B.BuildBarsPage(page, Tip)
     local top = CreateFrame("Frame", nil, page)
@@ -206,12 +208,13 @@ function B.BuildBarsPage(page, Tip)
         local row = Row(page, prev, 4)
         Check(row, 0, spec.name .. (spec.column and " (side)" or ""), function() return B.BarDB(id).show end, function(v) B.SetBar(id, "show", v); B.FeaturesRefresh() end,
             "Shows " .. spec.name .. ". The game calls it Action Bar " .. id .. ".", Tip)
-        Step(row, 160, "Buttons", function() return B.BarDB(id).count or 12 end, function(v) B.SetBar(id, "count", v) end, 1, Tip, "How many buttons " .. spec.name .. " has.")
-        Step(row, 380, "Per row", function() return B.BarPerRow(spec) end, function(v) B.SetBar(id, "perRow", v) end, 1, Tip, "How many buttons to a row. 1 makes a column, 12 a single line.")
+        Step(row, 125, "Buttons", function() return B.BarDB(id).count or 12 end, function(v) B.SetBar(id, "count", v) end, 1, Tip, "How many buttons " .. spec.name .. " has.", 80)
+        Step(row, 285, "Per row", function() return B.BarPerRow(spec) end, function(v) B.SetBar(id, "perRow", v) end, 1, Tip, "How many buttons to a row. 1 makes a column, 12 a single line.", 80)
+        Step(row, 445, "Size", function() return B.BarScale(id) end, function(v) B.SetBar(id, "scale", v) end, 0.1, Tip, "How big " .. spec.name .. " is.", 80, Percent)
         local peek = {}
         for n = 1, 4 do
             local t = row.CreateTexture and row:CreateTexture(nil, "ARTWORK")
-            if t then t:SetSize(20, 20); t:SetPoint("LEFT", 578 + (n - 1) * 23, 0); peek[n] = t end
+            if t then t:SetSize(20, 20); t:SetPoint("LEFT", 602 + (n - 1) * 23, 0); peek[n] = t end
         end
         updates[#updates + 1] = function()
             local at = 0
@@ -240,6 +243,10 @@ function B.BuildBarsPage(page, Tip)
         B.UpdateBars()
     end)
     Tip(back, "Put them back", "Every bar goes back to its usual place: the bottom ones stacked, bars 4 and 5 at the right.")
+    Step(row, 430, "All bars", function() return B.BarScale(1) end, function(v)
+        for _, spec in ipairs(B.BARS) do B.SetBar(spec.id, "scale", v) end
+        B.FeaturesRefresh()
+    end, 0.1, Tip, "Sizes every bar together. While moving the bars, the mouse wheel over a bar sizes that one.", 90, Percent)
 end
 
 function B.FeaturesRefresh()

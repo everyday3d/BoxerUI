@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.0.0", title = "One point oh. Good boy.", lines = {
+          "A focus frame, and action bars you can size to taste.",
+          "Craft buttons for parts in the skill planner, and the flight map is properly glass.",
+      } },
     { version = "0.0.26", title = "Count the sheep.", lines = {
           "Starter macros for every class, and a sheep timer for mages.",
           "Our buttons glow, and the flight map wears the glass.",

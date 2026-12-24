@@ -427,6 +427,7 @@ local function Build()
         { "Target's cast bar", "targetCast", "What your target is casting or channelling fills their mana bar, with the spell's name." },
         { "My interrupt on that cast bar", "interrupt", "Tick the target's cast bar too. Your class's interrupt shows beside the bar when the cast can be stopped, with its cooldown on it. For a paladin that is Hammer of Justice, left out on raid bosses." },
         { "Combo points on the target", "combo", "Five pips on the target frame for rogues, and druids in cat form. It also puts the game's own away; after unticking, /reload to get those back." },
+        { "Focus frame", "focus", "A small frame for your focus. Click it to target them. After unticking, /reload to get the game's focus frame back." },
         { "Pet frame, with a hunter pet's mood", "pet", "A small frame for your pet, with a face showing how happy a hunter pet is. After unticking, /reload to get the game's pet frame back." },
     }) do
         local after = row[2] == "swing" and function() if F.Swing then F.Swing.Preview() end end or nil

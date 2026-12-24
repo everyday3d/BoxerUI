@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+### New
+- Focus frame: a small frame for your focus, with its buffs and debuffs, in place of the game's.
+- Action bars can be resized, from 60% to 160%: one bar at a time or all together. While moving the bars, the mouse wheel over a bar sizes it.
+- Skill planner: a part you can make from what is in your bags has its own Craft button.
+
+### Fixed
+- The flight map now really wears the glass: its frame, title bar and close button.
+
 ## 0.0.26
 
 ### New
