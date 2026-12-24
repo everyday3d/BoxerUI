@@ -390,52 +390,126 @@ local function LegacyPoints()
 end
 B.LegacyPoints = LegacyPoints
 
+-- A window opened from addon code is "tainted": the game then refuses to show health and mana numbers in it. So each of
+-- these entries is a secure button that clicks the game's own menu button for us, the same as your finger would.
+local panel, rows = nil, {}
+local OpenMore
+
+local function MicroList()
+    local out, known = {}, {}
+    for _, e in ipairs(ENTRIES) do
+        local btn = _G[e[2]]
+        known[e[2]] = true
+        if btn and btn.Click then out[#out + 1] = { e[1], btn, e[2] } end
+    end
+    -- every other button the game's menu bar has in this version, whatever it is called
+    for _, holder in ipairs({ _G.MicroMenu, _G.MicroMenuContainer, _G.MicroButtonAndBagsBar }) do
+        if holder and holder.GetChildren then
+            pcall(function()
+                for _, c in ipairs({ holder:GetChildren() }) do
+                    local n = c.GetName and c:GetName()
+                    if n and n:find("MicroButton$") and not known[n] and c.Click then
+                        known[n] = true
+                        local label = c.tooltipText or c.tooltip
+                        if type(label) ~= "string" then label = n:gsub("MicroButton$", ""):gsub("(%l)(%u)", "%1 %2") end
+                        out[#out + 1] = { (label:gsub("%s*%b()", "")), c, n }
+                    end
+                end
+            end)
+        end
+    end
+    return out
+end
+
+local function Row(i)
+    if rows[i] then return rows[i] end
+    local b = CreateFrame("Button", "BoxerUIGameMenuEntry" .. i, panel, "SecureActionButtonTemplate")
+    b:SetSize(170, 20)
+    b:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -8 - (i - 1) * 20)
+    b:RegisterForClicks("AnyUp")
+    b:SetAttribute("useOnKeyDown", false)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    b.text:SetPoint("LEFT", 4, 0)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints(); hl:SetColorTexture(0.31, 0.82, 0.77, 0.25)
+    b:HookScript("PostClick", function()
+        if not (InCombatLockdown and InCombatLockdown()) then panel:Hide() end
+    end)
+    rows[i] = b
+    return b
+end
+
+local function Build(gear)
+    panel = CreateFrame("Frame", "BoxerUIGameMenu", UIParent, "BackdropTemplate")
+    panel:SetFrameStrata("FULLSCREEN_DIALOG")
+    panel:SetClampedToScreen(true)
+    panel:EnableMouse(true)
+    panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    panel:SetBackdropColor(0.04, 0.05, 0.08, 0.96)
+    panel:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7)
+    panel:SetPoint("BOTTOMRIGHT", gear, "TOPRIGHT", 0, 6)
+    local more = CreateFrame("Button", nil, panel)
+    more:SetSize(170, 20)
+    more.text = more:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    more.text:SetPoint("LEFT", 4, 0); more.text:SetText("More...")
+    local hl = more:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints(); hl:SetColorTexture(0.31, 0.82, 0.77, 0.25)
+    more:SetScript("OnClick", function()
+        if not (InCombatLockdown and InCombatLockdown()) then panel:Hide() end
+        OpenMore(gear)
+    end)
+    panel.more = more
+    -- it goes when the pointer has been away a moment, and before a fight locks it
+    local away = 0
+    panel:SetScript("OnUpdate", function(self, dt)
+        if self:IsMouseOver() or gear:IsMouseOver() then away = 0 else away = away + dt end
+        if away > 1.5 and not (InCombatLockdown and InCombatLockdown()) then self:Hide() end
+    end)
+    panel:SetScript("OnShow", function() away = 0 end)
+    panel:RegisterEvent("PLAYER_REGEN_DISABLED")
+    panel:SetScript("OnEvent", function(self) self:Hide() end)
+    panel:Hide()
+end
+
 local function Open(self)
+    if InCombatLockdown and InCombatLockdown() then OpenMore(self); return end
+    if not panel then Build(self) end
+    if panel:IsShown() then panel:Hide(); return end
+    local list = MicroList()
+    for i, e in ipairs(list) do
+        local b, label = Row(i), e[1]
+        if e[3] == "TalentMicroButton" then
+            -- unspent points: a different colour and the number
+            local pts = UnspentTalents()
+            if pts > 0 then label = "|cff59ff72Talents (" .. pts .. ")|r" end
+        elseif e[3] == "LegacyMicroButton" then
+            local lp = LegacyPoints()
+            if lp > 0 then label = "|cff59ff72Legacy (" .. lp .. ")|r" end
+        end
+        b.text:SetText(label)
+        b:SetAttribute("type", "click")
+        b:SetAttribute("clickbutton", e[2])
+        b:Show()
+    end
+    for i = #list + 1, #rows do rows[i]:Hide() end
+    panel.more:ClearAllPoints()
+    panel.more:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -12 - #list * 20)
+    panel:SetSize(186, 40 + #list * 20)
+    panel:Show()
+end
+
+function OpenMore(self)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then
         B.Print("the menu needs the game's menu system, which is not here")
         return
     end
     MenuUtil.CreateContextMenu(self, function(_, root)
         root:CreateTitle("Game menu")
-        for _, e in ipairs(ENTRIES) do
-            local btn = _G[e[2]]
-            if btn and btn.Click then
-                local label = e[1]
-                if e[2] == "TalentMicroButton" then
-                    -- unspent points: a different colour and the number
-                    local pts = UnspentTalents()
-                    if pts > 0 then label = "|cff59ff72Talents (" .. pts .. ")|r" end
-                end
-                if e[2] == "LegacyMicroButton" then
-                    local lp = LegacyPoints()
-                    if lp > 0 then label = "|cff59ff72Legacy (" .. lp .. ")|r" end
-                end
-                root:CreateButton(label, function() pcall(btn.Click, btn) end)
-            end
+        if InCombatLockdown and InCombatLockdown() then
+            root:CreateTitle("|cff8a93a5Game windows: use their keys in a fight|r")
         end
         local map = _G.ToggleWorldMap
         if map then root:CreateButton("World map", function() pcall(map) end) end
-
-        -- every other button the game's menu bar has in this version, whatever it is called
-        local known = {}
-        for _, e in ipairs(ENTRIES) do known[e[2]] = true end
-        local extra = {}
-        for _, holder in ipairs({ _G.MicroMenu, _G.MicroMenuContainer, _G.MicroButtonAndBagsBar }) do
-            if holder and holder.GetChildren then
-                pcall(function()
-                    for _, c in ipairs({ holder:GetChildren() }) do
-                        local n = c.GetName and c:GetName()
-                        if n and n:find("MicroButton$") and not known[n] and c.Click and not extra[n] then
-                            known[n] = true
-                            local label = c.tooltipText or c.tooltip or n:gsub("MicroButton$", ""):gsub("(%l)(%u)", "%1 %2")
-                            if type(label) ~= "string" then label = n:gsub("MicroButton$", "") end
-                            extra[n] = true
-                            root:CreateButton((label:gsub("%s*%b()", "")), function() pcall(c.Click, c) end)
-                        end
-                    end
-                end)
-            end
-        end
 
         -- the rest of what the game's main menu holds, and a few things it keeps elsewhere
         root:CreateDivider()

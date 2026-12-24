@@ -29,6 +29,9 @@ local snoozed = {}
 function B.BuffsDue()
     local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
     if not get then return {} end
+    -- asking while buffs are hidden is an error in itself, so ask first whether they are
+    if InCombatLockdown and InCombatLockdown() then return {} end
+    if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return {} end
     local have, list = {}, Mine()
     for i = 1, 40 do
         local a = get("player", i, "HELPFUL")

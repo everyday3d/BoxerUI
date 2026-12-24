@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+### Fixed
+- Opening the character window and others from the gear menu no longer errors on health and mana numbers. The menu has a new look, with the rest under More...
+- The button glows no longer try to read your buffs while the game hides them.
+
 ## 1.1.1
 
 ### Fixed

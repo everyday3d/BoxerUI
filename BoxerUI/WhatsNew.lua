@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.1.2", title = "No more barking", lines = {
+          "The gear menu opens your windows cleanly now, with a new look and the rest under More...",
+          "Fixed a pile of buff errors from the button glows.",
+      } },
     { version = "1.1.1", title = "Lights out", lines = {
           "The Restock panel has its dark background again.",
       } },
