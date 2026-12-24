@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "0.0.22", title = "Wait, is that for me?", lines = {
+          "Feed the party holds back when someone is offering you an item, and takes the snacks back if they add one later.",
+      } },
     { version = "0.0.21", title = "Nose to the ground.", lines = {
           "Drag the fold-out button where you like. Right-click unlocks and locks it, Shift + right-click puts it back.",
           "No more double combat text, and area spell hits show up too.",

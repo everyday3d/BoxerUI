@@ -56,10 +56,30 @@ function B.FeedStacks(list, level, n)
     return out
 end
 
--- put the stacks in the open trade; nothing if it is not a group member, or something is there already
+-- are they offering an item (the seventh slot is the one for enchanting and lock picking)
+local function Offering()
+    if not _G.GetTradeTargetItemLink then return false end
+    for i = 1, 7 do if GetTradeTargetItemLink(i) then return true end end
+    return false
+end
+
+local mine = {}            -- the trade slots this filled
+
+-- they put something in after the food or water went in: take ours back out, into the bags
+function B.FeedTakeBack()
+    if not (next(mine) and Offering()) then return end
+    if CursorHasItem and CursorHasItem() then return end
+    for i in pairs(mine) do
+        if GetTradePlayerItemLink and GetTradePlayerItemLink(i) then ClickTradeButton(i); ClearCursor() end
+    end
+    mine = {}
+    B.Print("they are offering something, so the snacks are back in your bags")
+end
+
+-- put the stacks in the open trade; nothing if it is not a group member, they are offering something, or something of
+-- yours is there already
 function B.FeedTrade()
-    if not (Mage() and On()) then return end
-    local who = "NPC"                                                       -- the game's name for the person traded with
+    if not (Mage() and On()) or Offering() then return end    local who = "NPC"                                                       -- the game's name for the person traded with
     local grouped = (UnitInParty and UnitInParty(who)) or (UnitInRaid and UnitInRaid(who))
     if not grouped then return end
     if (_G.GetTradePlayerItemLink and GetTradePlayerItemLink(1)) or (_G.CursorHasItem and CursorHasItem()) then return end
@@ -72,14 +92,17 @@ function B.FeedTrade()
         return
     end
     local pick = (C_Container and C_Container.PickupContainerItem) or _G.PickupContainerItem
+    mine = {}
     for i, s in ipairs(stacks) do
         pick(s.bag, s.slot)
         ClickTradeButton(i)
+        mine[i] = true
     end
     if #stacks < B.FeedCount() then B.Print("only " .. #stacks .. " stack(s) to give") end
 end
 
-function B.BuildFeedButton()    if _G.BoxerUIFeedButton or not Mage() then return end
+function B.BuildFeedButton()
+    if _G.BoxerUIFeedButton or not Mage() then return end
     local b = CreateFrame("Button", "BoxerUIFeedButton", UIParent)
     b:SetSize(26, 26)
     b:SetFrameStrata("MEDIUM")
@@ -134,9 +157,15 @@ end
 
 local f = CreateFrame("Frame")
 f:RegisterEvent("TRADE_SHOW")
+f:RegisterEvent("TRADE_CLOSED")
+f:RegisterEvent("TRADE_TARGET_ITEM_CHANGED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event)
-    if event == "TRADE_SHOW" then
+    if event == "TRADE_TARGET_ITEM_CHANGED" then
+        pcall(B.FeedTakeBack)
+    elseif event == "TRADE_CLOSED" then
+        mine = {}
+    elseif event == "TRADE_SHOW" then
         -- a moment later, so the game has the trade window and the partner ready
         if C_Timer and C_Timer.After then C_Timer.After(0.3, function() pcall(B.FeedTrade) end) else pcall(B.FeedTrade) end
     else

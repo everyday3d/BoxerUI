@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.22
+
+### Fixed
+- Feed the party holds back when the other person is offering you an item. If they add one after your food or water is in the window, yours goes back to your bags.
+
 ## 0.0.21
 
 ### New
