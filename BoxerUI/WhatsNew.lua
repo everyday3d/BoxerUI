@@ -4,6 +4,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.3.0", title = "Who buried the gold", lines = {
+          "Hover the money in your bags: every character's gold, and the total.",
+          "Your old Bagtastic characters come with you: bags, banks and money.",
+          "New chat brags for your biggest hit and your biggest move in a fight.",
+          "The meter's per-second view counts properly, and vendors no longer hide behind your bags.",
+      } },
     { version = "1.2.0", title = "Share your treats", lines = {
           "Shift-click a stack in the bags: pick how many, and the new stack goes straight into an empty slot.",
           "I leave your split stacks alone until you close the bags.",

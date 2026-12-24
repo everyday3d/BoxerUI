@@ -83,6 +83,50 @@ local function Lift(name)
     w.busy = false
 end
 
+-- BAGSIDE BEGIN
+-- A vendor, mail, trade or auction window the bags open over steps to their left while they are there. Where you put it is
+-- still remembered: nothing is saved here.
+local WITH_BAGS = { MerchantFrame = true, MailFrame = true, TradeFrame = true, AuctionFrame = true, AuctionHouseFrame = true }
+local function Aside(name)
+    local w = hooked[name]
+    local bags = _G.ForeverBagtasticFrame
+    if not (WITH_BAGS[name] and w and bags and B.MoveOn()) or w.dragging or Locked(w.f) then return end
+    local f = w.f
+    if not (f:IsShown() and bags:IsShown()) then return end
+    local s, bs = f:GetEffectiveScale(), bags:GetEffectiveScale()
+    local left, right, top, bottom = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+    local bl, br, bt, bb = bags:GetLeft(), bags:GetRight(), bags:GetTop(), bags:GetBottom()
+    if not (left and right and top and bottom and bl and br and bt and bb) then return end
+    -- the restock list hangs off the vendor's right side: it has to clear the bags too
+    local edge = right * s
+    local list = name == "MerchantFrame" and _G.BoxerUIRestock
+    if list and list:IsShown() and list:GetRight() then edge = math.max(edge, list:GetRight() * list:GetEffectiveScale()) end
+    if edge <= bl * bs or left * s >= br * bs or top * s <= bb * bs or bottom * s >= bt * bs then return end
+    local to = math.max(0, left * s - (edge - bl * bs) - 8)
+    if to >= left * s - 1 then return end
+    w.busy = true
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", to / s, top)
+    w.busy = false
+end
+-- BAGSIDE END
+
+local bagsHooked
+local function AsideAll()
+    for name in pairs(WITH_BAGS) do pcall(Aside, name) end
+end
+-- the bags can open after the window they cover: look again when they do
+local function WatchBags()
+    local bags = _G.ForeverBagtasticFrame
+    if bagsHooked or not (bags and bags.HookScript) then return end
+    bagsHooked = true
+    bags:HookScript("OnShow", function() if C_Timer and C_Timer.After then C_Timer.After(0, AsideAll) end end)
+end
+local function Later(name)
+    if not (WITH_BAGS[name] and C_Timer and C_Timer.After) then return end
+    for _, wait in ipairs({ 0.05, 0.3 }) do C_Timer.After(wait, function() WatchBags(); Aside(name) end) end
+end
+
 local function Keep(name)
     local f = hooked[name].f
     local x, y, s = f:GetLeft(), f:GetTop(), f:GetScale() or 1
@@ -137,7 +181,10 @@ local function Attach(name)
         B.Print("That window goes back to its own place the next time you open it.")
     end)
     -- the game places its windows again each time they open: ours goes on after
-    if hooksecurefunc then hooksecurefunc(f, "SetPoint", function() Apply(name) end) end
+    if hooksecurefunc then hooksecurefunc(f, "SetPoint", function()
+        if hooked[name].busy then return end
+        Apply(name); Later(name)
+    end) end
     if f.HookScript then
         f:HookScript("OnShow", function()
             Apply(name)
@@ -145,6 +192,7 @@ local function Attach(name)
                 C_Timer.After(0, function() Lift(name) end)
                 C_Timer.After(0.2, function() Lift(name) end)
             end
+            Later(name)
         end)
     end
     h:SetShown(B.MoveOn() and not TheirsOn())

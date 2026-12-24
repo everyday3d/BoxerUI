@@ -22,7 +22,7 @@ local TAB_NAMES = { ["Getting about"] = "Travel", Embarrassing = "Shame", ["Dung
 local ICONS = {
     kills = "INV_Sword_04", critters = "Ability_Hunter_BeastCall", deaths = "INV_Misc_Bone_HumanSkull_01",
     life = "INV_Misc_PocketWatch_01", bestDamage = "Ability_Warrior_SavageBlow", bestDps = "Spell_Nature_Lightning",
-    bestHealing = "Spell_Holy_Heal", damage = "Ability_DualWield", healing = "Spell_Holy_FlashHeal", interrupts = "Ability_Kick",
+    bestHealing = "Spell_Holy_Heal", bestHit = "Ability_Warrior_DecisiveStrike", bestMove = "Ability_Rogue_Eviscerate", damage = "Ability_DualWield", healing = "Spell_Holy_FlashHeal", interrupts = "Ability_Kick",
     foot = "INV_Boots_05", ridden = "Ability_Mount_RidingHorse", swum = "Ability_Druid_AquaticForm", flights = "INV_Feather_01",
     airtime = "INV_Feather_02", jumps = "Ability_Rogue_Sprint", hearths = "INV_Misc_Rune_01",
     earned = "INV_Misc_Coin_01", spent = "INV_Misc_Coin_05", richest = "INV_Misc_Coin_02", bestPay = "INV_Misc_Bag_10",
@@ -45,7 +45,7 @@ local ICONS = {
 
 -- Brag Book's own coloured pictures (media\art), one for each number; anything not listed keeps the game's icon
 local ART = {
-    kills = "sword", critters = "paw", deaths = "skull", life = "heart", bestDamage = "sword", bestDps = "bolt", bestHealing = "cross",
+    kills = "sword", critters = "paw", deaths = "skull", life = "heart", bestDamage = "sword", bestDps = "bolt", bestHealing = "cross", bestHit = "sword", bestMove = "bolt",
     damage = "sword", healing = "cross", interrupts = "bolt", foot = "boot", ridden = "horseshoe", swum = "wave", flights = "wing",
     airtime = "wing", jumps = "boot", hearths = "house", earned = "coin", spent = "purse", richest = "coin", bestPay = "coin",
     rares = "gem", epics = "star", quests = "scroll", fish = "wave", levels = "star", played = "clock", perfect = "dice",
@@ -226,6 +226,8 @@ local ABOUT = {
     kills = "Enemies you finished off.", critters = "Harmless little animals you killed.", deaths = "Every time you hit the floor.",
     life = "Your longest stretch without dying.", bestDamage = "Your biggest total for one fight, from the game's damage meter.",
     bestDps = "Your fastest damage in one fight.", bestHealing = "Your biggest healing total for one fight.",
+    bestHit = "Your hardest single hit, your pet's too. Only counted while you are on your own: the game does not say who hit.",
+    bestMove = "The most damage one move has done in one fight, from the game's damage meter.",
     damage = "All the damage you have done, fight by fight.", healing = "All the healing you have done, fight by fight.",
     interrupts = "Enemy casts you stopped.",
     foot = "Distance on your own two feet.", ridden = "Distance on a mount.", swum = "Distance in the water.",

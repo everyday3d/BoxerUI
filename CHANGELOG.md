@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+### New
+- Hover the money in the bags to see what each of your characters has, and the total. A character's amount shows once you have logged in on it.
+- Brag Book keeps your biggest single hit (when you are solo) and your biggest move in a fight, and tells you in chat when you beat one, with the game's icons.
+- If you had Bagtastic on its own, BoxerUI brings over your characters' bags, banks and money, whichever settings you pick.
+
+### Fixed
+- The damage meter's per-second views show damage per second again, not the total.
+- A vendor, mailbox, trade or auction window no longer opens underneath your bags.
+
+
 ## 1.2.0
 
 ### New

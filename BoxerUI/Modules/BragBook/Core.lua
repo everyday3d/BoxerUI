@@ -30,6 +30,7 @@ addon.PAGES = {
         { "kills", "Killing blows" }, { "critters", "Critters murdered" }, { "deaths", "Deaths" },
         { "life", "Longest life", "time", true }, { "bestDamage", "Most damage in a fight", nil, true },
         { "bestDps", "Best damage per second", nil, true }, { "bestHealing", "Most healing in a fight", nil, true },
+        { "bestHit", "Biggest single hit", nil, true }, { "bestMove", "Biggest move in a fight", nil, true },
         { "damage", "Damage done" }, { "healing", "Healing done" }, { "interrupts", "Interrupts" },
     } },
     { "Getting about", {
@@ -61,6 +62,11 @@ function addon.InitDB()
     local k = Key()
     db.characters[k] = db.characters[k] or { since = time and time() or 0 }
     mine = db.characters[k]
+    -- the first tries at the hit and move records are wiped once, on every character
+    if db.hitReset ~= 1 then
+        for _, c in pairs(db.characters) do c.bestHit, c.bestMove, c.bestMoveName = nil, nil, nil end
+        db.hitReset = 1
+    end
     return mine
 end
 local function Mine() return mine or addon.InitDB() end
@@ -112,6 +118,14 @@ function addon.Move(from, to, n)
     if n <= 0 then return end
     m[from], session[from] = m[from] - n, math.max(0, (session[from] or 0) - n)
     addon.Add(to, n)
+end
+
+-- the name of the move that holds the record
+function addon.MoveName(name) Mine().bestMoveName = name end
+addon.Describe = addon.Describe or {}
+function addon.Describe.bestMove(value, now)
+    local name = not now and Mine().bestMoveName
+    if name and (value or 0) > 0 then return addon.Format(value) .. " (" .. name .. ")" end
 end
 
 -- true when it beats the book
@@ -557,12 +571,71 @@ local function MyRow(kind)
     end
 end
 
+-- the game's own pictures in front of the record messages (my chat only: a sent message cannot carry them)
+local RECORD_ICONS = {
+    bestDamage = "Ability_Warrior_SavageBlow", bestDps = "Spell_Nature_Lightning", bestHealing = "Spell_Holy_Heal",
+    bestHit = "Ability_Warrior_DecisiveStrike", bestMove = "Ability_Rogue_Eviscerate",
+}
+local function Icon(key, texture)
+    return "|T" .. (texture or ("Interface\\Icons\\" .. RECORD_ICONS[key])) .. ":16|t "
+end
+
 local function Record(key, value, words)
     local before = addon.Get(key)
-    if addon.Best(key, value) and before > 0 then addon.Print("New record! " .. words .. ": " .. addon.Format(value)) end
+    if addon.Best(key, value) and before > 0 then addon.Print(Icon(key) .. "New record! " .. words .. ": " .. addon.Format(value)) end
+end
+
+-- The biggest single hit. No combat log here: the game only says what happened to a unit (UNIT_COMBAT), not who did it, so it
+-- counts only while I am on my own, on what I have targeted. My pet's hits count with mine. Told once, when the fight ends.
+local fightHit, fightCrit
+
+function addon.Hit(unit, action, flag, amount)
+    if Secret(unit) or unit ~= "target" or Secret(action) or action ~= "WOUND" then return end
+    amount = Plain(amount, "number")
+    if not amount or amount <= (fightHit or 0) then return end
+    if IsInGroup and IsInGroup() then return end
+    if not (UnitAffectingCombat and UnitAffectingCombat("player") and UnitCanAttack and UnitCanAttack("player", "target")) then return end
+    fightHit, fightCrit = amount, not Secret(flag) and flag == "CRITICAL"
+end
+
+local function HitOver()
+    local hit, crit = fightHit, fightCrit
+    fightHit, fightCrit = nil, nil
+    if not hit then return end
+    local before = addon.Get("bestHit") or 0
+    if addon.Best("bestHit", hit) and before > 0 then
+        addon.Print(Icon("bestHit") .. "New record! Biggest single hit: " .. addon.Format(hit) .. (crit and " (a crit)" or ""))
+    end
+end
+
+-- the move that did the most damage in the fight just ended, from the damage meter's own breakdown of my line
+local function TopMove()
+    local DM = _G.C_DamageMeter
+    local types, sessions = Enum and Enum.DamageMeterType, Enum and Enum.DamageMeterSessionType
+    if not (DM and DM.GetCombatSessionSourceFromType and types and sessions) then return end
+    local ok, src = pcall(DM.GetCombatSessionSourceFromType, sessions.Current, types.DamageDone, UnitGUID("player"))
+    if not ok or type(src) ~= "table" then return end
+    local best, id
+    for _, spell in ipairs(src.combatSpells or {}) do
+        local amount = Plain(spell.totalAmount, "number")
+        if amount and amount > (best or 0) then best, id = amount, Plain(spell.spellID, "number") end
+    end
+    if not best then return end
+    local name
+    if id and C_Spell and C_Spell.GetSpellName then name = Plain(C_Spell.GetSpellName(id), "string") end
+    if not name and id and GetSpellInfo then name = Plain((GetSpellInfo(id)), "string") end
+    local texture
+    if id and C_Spell and C_Spell.GetSpellTexture then texture = Plain(C_Spell.GetSpellTexture(id), "number") end
+    local before = addon.Get("bestMove") or 0
+    if addon.Best("bestMove", best) then
+        addon.MoveName(name)
+        if before > 0 then addon.Print(Icon("bestMove", texture) .. "New record! Most damage from one move in a fight: " .. (name and (name .. ", ") or "") .. addon.Format(best)) end
+    end
 end
 
 function addon.FightOver()
+    HitOver()
+    TopMove()
     local damage, dps = MyRow("DamageDone")
     if damage then addon.Add("damage", damage); Record("bestDamage", damage, "most damage in a fight") end
     if dps and damage and damage > 0 then Record("bestDps", math.floor(dps), "best damage per second") end
@@ -601,11 +674,12 @@ end
 local HEARTH = { [8690] = true }
 local events = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "PLAYER_DEAD", "PLAYER_REGEN_ENABLED", "PARTY_KILL", "CHAT_MSG_LOOT",
-                     "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "UNIT_SPELLCAST_SUCCEEDED", "LOOT_OPENED" }) do
+                     "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "UNIT_COMBAT", "UNIT_SPELLCAST_SUCCEEDED", "LOOT_OPENED" }) do
     pcall(events.RegisterEvent, events, e)
 end
-events:SetScript("OnEvent", function(_, event, a, b, c)
-    if event == "PLAYER_LOGIN" then
+events:SetScript("OnEvent", function(_, event, a, b, c, d)
+    if event == "UNIT_COMBAT" then addon.Hit(a, b, c, d)
+    elseif event == "PLAYER_LOGIN" then
         addon.InitDB()
         if GetMoney then addon.Money(GetMoney()) end
         if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, function() addon.Tick(1) end) end

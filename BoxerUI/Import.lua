@@ -65,6 +65,65 @@ local function Keep(src)
     end
 end
 
+-- What each character carries is not a setting: it comes over whichever button was picked. It is set aside in BoxerUI's own
+-- saved file while the old bag addon's table is loaded, and poured into BoxerUI's bags once those are the ones in use.
+local BAG_VARS = { "BagtasticDB", "LazyBagsDB" }
+local function HoldChars()
+    local d = B.DB()
+    for _, var in ipairs(BAG_VARS) do
+        local inv = early[var] and early[var].inv
+        if type(inv) == "table" then
+            d.bagChars = d.bagChars or {}
+            for key, c in pairs(inv) do
+                if type(c) == "table" then d.bagChars[key] = B.CopyTable(c) end
+            end
+        end
+    end
+end
+-- One list into another. BoxerUI's own record of a character stands; what it has none of is filled in, and a bank or mail
+-- seen more recently replaces an older one. A character already known under its name is not added again under a realm.
+local function Fill(dest, from)
+    local keys = {}
+    for key, c in pairs(from) do if type(c) == "table" then keys[#keys + 1] = key end end
+    -- the names without a realm first: they are the ones in use
+    table.sort(keys, function(a, b)
+        local x, y = a:sub(-1) == "-", b:sub(-1) == "-"
+        if x ~= y then return x end
+        return a < b
+    end)
+    for _, key in ipairs(keys) do
+        local c, mine = from[key], dest[key]
+        if not mine then
+            local name, realm = key:match("^([^%-]*)%-(.*)$")
+            local known = false
+            for other in pairs(dest) do
+                local n, r = other:match("^([^%-]*)%-(.*)$")
+                if name and n == name and (r == "" or realm == "") then known = true; break end
+            end
+            if not known then dest[key] = B.CopyTable(c) end
+        else
+            for _, kind in ipairs({ "bank", "mail" }) do
+                if c[kind] and (c[kind .. "Time"] or 0) > (mine[kind .. "Time"] or 0) then
+                    mine[kind], mine[kind .. "Time"] = B.CopyTable(c[kind]), c[kind .. "Time"]
+                end
+            end
+            for field, value in pairs(c) do
+                if mine[field] == nil then mine[field] = B.CopyTable(value) end
+            end
+        end
+    end
+end
+
+-- the old bag addon's characters (held above), and Forever Lazy's whenever it is running: its list is only read
+function B.PourChars()
+    local d = B.DB()
+    if Loaded("Bagtastic") or Loaded("LazyBags") or type(_G.BagtasticDB) ~= "table" then return end
+    local lazy = type(_G.ForeverLazyDB) == "table" and type(_G.ForeverLazyDB.inv) == "table" and _G.ForeverLazyDB.inv
+    if not (d.bagChars or lazy) then return end
+    BagtasticDB.inv = BagtasticDB.inv or {}
+    if d.bagChars then Fill(BagtasticDB.inv, d.bagChars); d.bagChars = nil end
+    if lazy then Fill(BagtasticDB.inv, lazy) end
+end
 -- called by Profiles.lua once BoxerUI's saved settings are in, before anything uses them
 function B.ImportAtLoad()
     local d = B.DB()
@@ -79,7 +138,10 @@ function B.ImportAtLoad()
                     _G[var] = early[var]
                 end
             end
-            if asked[src.addon] then Keep(src); Disable(src.addon); got[#got + 1] = src.name end
+            if asked[src.addon] then
+                if asked[src.addon] ~= "chars" then Keep(src) end       -- "chars": defaults were picked, only the characters come
+                Disable(src.addon); got[#got + 1] = src.name
+            end
         else
             -- it is gone again: BoxerUI's own settings (or none, so defaults) come back
             for _, var in ipairs(src.vars) do
@@ -87,6 +149,7 @@ function B.ImportAtLoad()
             end
         end
     end
+    HoldChars()
     d.fetch = nil
     B.fetched = #got > 0 and got or nil
 end
@@ -128,12 +191,18 @@ function B.ImportChoose(choice)
     end
     if B.HandOver then B.HandOver() end
     for _, src in ipairs(running) do Disable(src.addon) end
-    if choice == "import" and #waiting > 0 then
+    -- with defaults, only the old bag addon is worth switching on: for its list of your characters
+    local fetch = {}
+    for _, src in ipairs(waiting) do
+        if choice == "import" then fetch[#fetch + 1] = { src.addon, true }
+        elseif src.key == "bagtastic" then fetch[#fetch + 1] = { src.addon, "chars" } end
+    end
+    if #fetch > 0 then
         -- switch them on: the next login reads their settings (B.ImportAtLoad)
         d.fetch = {}
-        for _, src in ipairs(waiting) do
-            d.fetch[src.addon] = true
-            pcall(C_AddOns.EnableAddOn, src.addon)
+        for _, one in ipairs(fetch) do
+            d.fetch[one[1]] = one[2]
+            pcall(C_AddOns.EnableAddOn, one[1])
         end
         Reload()
     elseif #running > 0 then
@@ -294,11 +363,12 @@ local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
+    pcall(B.PourChars)
     if not (C_Timer and C_Timer.After) then return end
     local function Offer()
         if B.touring then C_Timer.After(3, Offer); return end          -- after the welcome tour, not under it
         if B.fetched then
-            Ask("BOXERUI_IMPORTED", "Got them! Old settings fetched for: " .. table.concat(B.fetched, ", ") .. ".\n\nOne more reload and they're yours.",
+            Ask("BOXERUI_IMPORTED", "Got them! Fetched from: " .. table.concat(B.fetched, ", ") .. ".\n\nOne more reload and they're yours.",
                 "Reload", "Later", Reload)
         elseif B.ImportNeedsAsk() then
             local list = {}
