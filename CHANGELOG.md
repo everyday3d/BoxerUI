@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+### New
+- Shift-click a stack in the bags and a split box opens: 1, 5, 10, half or any amount, and the new stack goes straight into an empty slot.
+- After you split a stack, auto sort waits until you close the bags.
+
 ## 1.1.3
 
 ### Changed

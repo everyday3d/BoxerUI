@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.2.0", title = "Share your treats", lines = {
+          "Shift-click a stack in the bags: pick how many, and the new stack goes straight into an empty slot.",
+          "I leave your split stacks alone until you close the bags.",
+      } },
     { version = "1.1.3", title = "Stay!", lines = {
           "Your action bars stay put: hold Shift and use the mouse wheel to turn a page.",
           "The boat and zeppelin window now says where you are going, like Menethil Harbor to Theramore Isle.",
