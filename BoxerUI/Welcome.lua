@@ -39,8 +39,12 @@ local STEPS = {
       target = function() return Named("BoxerUIBar1", "BoxerUIXPBar") end },
     { title = "Quests and the minimap",
       woof = "Walkies list on the side. I'm ready. I've been ready.",
-      text = "The quest tracker hangs under the minimap. It fades when nothing is happening.\n\nThe little buttons on the minimap (tracking, calendar, the sun and the rest) can be dragged round its rim. They stay where you drop them. /boxer mapicons reset puts them back.",
-      target = function() return Named("Questie_BaseFrame", "BoxerUITrackerPanel", "Minimap") end },
+      text = "Your quest tracker lives in a drawer on the right edge. Point at the handle and it slides out; move away and it tucks back. Right-click its Quests header to keep it out, and drag the header to move it up or down.\n\nThe little buttons on the minimap (tracking, calendar, the sun and the rest) can be dragged round its rim. They stay where you drop them. /boxer mapicons reset puts them back.",
+      target = function() return Named("BoxerUITracker", "BoxerUITrackerTab", "Questie_BaseFrame", "Minimap") end },
+    { title = "Paladin and shaman drawers",
+      woof = "A secret drawer! No treats in it. I checked.",
+      text = "Paladins get their blessings, and shamans their totems and buffs, in a drawer on the left edge.\n\nPoint at the handle and it slides out; move away and it tucks back. Right-click the handle to keep it out, and drag the handle to move it up or down.\n\nIn a fight it opens and shuts at once, without the slide: the game insists. Other classes do not get this drawer.",
+      target = function() return Named("ForeverLazyBlessings_Panel", "LazyShaman_Shaman", "ForeverLazyBlessings_PanelTab", "LazyShaman_ShamanTab") end },
     { title = "The BoxerUI window",
       woof = "My toy box. You can move things. I won't chew them.",
       text = "Open it with the gear icon, or /boxer. The Home page is a set of tiles, one for each part. Click a tile for its options, and Home to come back. Search finds settings, items, recipes and quests. Hover over anything and it tells you what it does.\n\nLayout mode lets you drag frames wherever you want. The Per character tile lets one character have its own settings.",
@@ -144,6 +148,7 @@ end
 function B.Welcome(step)
     if not card then
         card = CreateFrame("Frame", "BoxerUIWelcome", UIParent, "BackdropTemplate")
+        card:Hide()          -- a new frame counts as shown already: without this the first opening never tells the panels to stay up
         card:SetSize(580, 430)
         card:SetPoint("CENTER", 0, 100)
         card:SetFrameStrata("FULLSCREEN_DIALOG")

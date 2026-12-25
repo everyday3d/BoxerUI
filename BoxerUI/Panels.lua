@@ -8,6 +8,60 @@ local TALL_AT = 250      -- a panel taller than this uses the tall picture, so i
 B.TALL_H = 372           -- the height that picture is made for (512 x 420 with its glow margin, drawn at 460 wide)
 local GLOW = 14 * 460 / 484        -- the picture has a margin for the glow round it
 
+-- The quest tracker's drawer, mirrored for the left edge: the Blessings and Shaman panels sit in it. A flare leaves the edge,
+-- runs level and turns a rounded corner into the front face. "wide" is the drawer itself (drawn round f, out to the screen
+-- edge); without it, the handle that stays showing when the drawer is away. place(y, tall, deep) keeps the flares on the edge:
+-- y is the middle, from the middle of the screen; tall the height; deep how far the front face has come out.
+function _G.BoxerUIDrawer(f, wide)
+    local CURVE, LINE, TEAL = 14, 1.5, { 0.31, 0.82, 0.77 }
+    local s = { all = {} }
+    local function Tex(layer)
+        local x = f:CreateTexture(nil, layer or "BACKGROUND")
+        s.all[#s.all + 1] = x
+        return x
+    end
+    local box = f:CreateTexture(nil, "BACKGROUND")          -- never painted: what the pieces measure from
+    if wide then box:SetPoint("TOPLEFT", f, "TOPLEFT", -16, CURVE); box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 8, -CURVE)
+    else box:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0); box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0) end
+    local function Fill() local x = Tex(); x:SetColorTexture(0.039, 0.051, 0.086, 0.933); return x end
+    local function Line() local x = Tex("BORDER"); x:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 1); return x end
+    local function Art(name, upsideDown)
+        local x = Tex()
+        x:SetTexture("Interface\\AddOns\\BoxerUI\\media\\drawer_" .. name, nil, nil, "TRILINEAR")
+        x:SetSize(CURVE, CURVE)
+        if upsideDown then x:SetTexCoord(1, 0, 1, 0) else x:SetTexCoord(1, 0, 0, 1) end
+        return x
+    end
+    local a, b = Art("corner"), Art("corner", true)
+    a:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0); b:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
+    local mid = Fill(); mid:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -CURVE); mid:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, CURVE)
+    local front = Line(); front:SetWidth(LINE)
+    front:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -CURVE); front:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, CURVE)
+    local over, under, topLine, lowLine = Art("flare"), Art("flare", true), nil, nil
+    if wide then
+        local top, low = Fill(), Fill()
+        top:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0); top:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", -CURVE, -CURVE)
+        low:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0); low:SetPoint("TOPRIGHT", box, "BOTTOMRIGHT", -CURVE, CURVE)
+        topLine, lowLine = Line(), Line()
+        topLine:SetHeight(LINE); lowLine:SetHeight(LINE)
+    end
+    function s.place(y, tall, deep)
+        over:ClearAllPoints(); over:SetPoint("BOTTOMLEFT", UIParent, "LEFT", 0, y + tall / 2 - LINE)
+        under:ClearAllPoints(); under:SetPoint("TOPLEFT", UIParent, "LEFT", 0, y - tall / 2 + LINE)
+        if not topLine then return end
+        local level = deep > 2 * CURVE
+        topLine:ClearAllPoints(); lowLine:ClearAllPoints()
+        topLine:SetShown(level); lowLine:SetShown(level)
+        if not level then return end
+        topLine:SetPoint("TOPRIGHT", box, "TOPRIGHT", -CURVE, 0)
+        topLine:SetPoint("TOPLEFT", UIParent, "LEFT", CURVE, y + tall / 2)
+        lowLine:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -CURVE, 0)
+        lowLine:SetPoint("BOTTOMLEFT", UIParent, "LEFT", CURVE, y - tall / 2)
+    end
+    function s.shown(on) for _, x in ipairs(s.all) do x:SetShown(on) end end
+    return s
+end
+
 B.PANELS = { left = { name = "Left panel" }, right = { name = "Right panel" }, tracker = { name = "Tracker panel" } }
 local DEFAULT = { show = true, w = 390, h = 150 }
 -- the slim one under the minimap is only there while something (Questie's tracker) is docked into it

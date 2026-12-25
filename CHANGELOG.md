@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0
+
+Merry Christmas!
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- Paladin blessings and shaman totems live in a drawer on the left edge, like the quest tracker's. Point at the handle and it slides out; right-click the handle to keep it out.
+- All recipes: a button on the Skill-Up window lists every recipe of a profession, the ones you know marked, and where the rest come from.
+- Spell records: Brag Book keeps each spell's best total in one fight, with a NEW RECORD card, a "Your best" line on the spell's tooltip, and a button under the book.
+
+### Fixed
+- The welcome tour no longer points at panels that have faded away.
+- The tour now describes the quest tracker drawer as it is.
+
+
 ## 1.4.1
 
 ### Changed

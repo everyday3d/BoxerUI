@@ -644,21 +644,27 @@ local function TopMove(told)
     if not name and id and GetSpellInfo then name = Plain((GetSpellInfo(id)), "string") end
     local texture
     if id and C_Spell and C_Spell.GetSpellTexture then texture = Plain(C_Spell.GetSpellTexture(id), "number") end
-    local before = addon.Get("bestMove") or 0
+    local before, said = addon.Get("bestMove") or 0, nil
     if addon.Best("bestMove", best) then
         addon.MoveName(name)
         if before > 0 then
             local line = MoveLine(name, best)
             addon.Print(Icon("bestMove", texture) .. "New record! " .. line)
             told[#told + 1] = Icon("bestMove", texture) .. line
+            said = name
         end
     end
+    return src.combatSpells, said
 end
 
 function addon.FightOver()
     local told = {}
-    TopMove(told)
-    if told[1] then addon.Toast(told) end
+    local spells, said = TopMove(told)
+    if addon.SpellRecords then addon.SpellRecords(spells, told, said) end
+    if told[1] then
+        addon.Toast(told)
+        if addon.RecordSound then addon.RecordSound() end
+    end
     local damage, dps = MyRow("DamageDone")
     if damage then addon.Add("damage", damage); Record("bestDamage", damage, "most damage in a fight") end
     if dps and damage and damage > 0 then Record("bestDps", math.floor(dps), "best damage per second") end
@@ -746,8 +752,9 @@ local function Command(msg)
     elseif cmd == "toast" then                                          -- a look at the new-record card
         local m = Mine()
         addon.Toast({ "|TInterface\\Icons\\Ability_Rogue_Eviscerate:16|t " .. addon.MoveLine(m.bestMoveName, m.bestMove or 0) })
+    elseif (cmd == "records" or cmd == "spells") and addon.ToggleRecords then addon.ToggleRecords()
     elseif cmd == "bosses" and addon.ListBosses then addon.ListBosses()
-    else addon.Print("/brag opens the book. Also: /brag say|party|raid|guild, /brag bosses, /brag reset") end
+    else addon.Print("/brag opens the book. Also: /brag say|party|raid|guild, /brag records, /brag bosses, /brag reset") end
 end
 addon.Command = Command
 

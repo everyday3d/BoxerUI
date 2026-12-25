@@ -4,6 +4,13 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.5.0", title = "Merry Christmas, good human!", lines = {
+          "Merry Christmas! I got you drawers. Blessings and totems tuck into the left edge; point at the handle, right-click it to keep it out.",
+          "All recipes: a button on the Skill-Up window shows every recipe, the ones you know, and where to sniff out the rest.",
+          "Spell records: each spell's best in one fight, a NEW RECORD card, and your best on the tooltip.",
+          "The tour no longer points at things that have wandered off.",
+          "Restart the game fully for this one: there are new files.",
+      } },
     { version = "1.4.1", title = "Good name for a trick", lines = {
           "The new record card names your move: Biggest Frostbolt yet, and how much in one fight.",
       } },
