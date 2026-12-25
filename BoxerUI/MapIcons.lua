@@ -174,7 +174,7 @@ function B.MinimapCorner()
     -- in the panel the map has the panel's own size (a quarter of the screen's height, times your choice), not Edit Mode's
     local grown = false
     if B.MinimapPanelScale and B.MinimapPanelScale() and box.SetScale and box.GetScale and mm.GetWidth and UIParent.GetHeight then
-        local want = UIParent:GetHeight() * 0.255 * (B.DB().mapSize or 1)
+        local want = UIParent:GetHeight() * 0.255 * 290 / 218 * (B.DB().mapSize or 1)
         local have = mm:GetWidth() * mm:GetEffectiveScale() / UIParent:GetEffectiveScale()
         if have > 0 and math.abs(want - have) > 1 then
             box:SetScale(box:GetScale() * want / have)
@@ -184,8 +184,8 @@ function B.MinimapCorner()
     local plate = Px(c.BorderTop, "GetBottom") or roof
     local scale, ui = box:GetEffectiveScale(), UIParent:GetEffectiveScale()
     local k = B.MinimapPanelScale and B.MinimapPanelScale()       -- in the panel: the places the panel has for it
-    local dx = (edge - (k and 14 * k or ASIDE) * ui - right) / scale
-    local dy = ((k and (roof - 38 * k * ui) or (plate - UNDER * ui)) - top) / scale
+    local dx = (edge - (k and 0 or ASIDE) * ui - right) / scale       -- in the panel the map fills the very corner
+    local dy = ((k and roof or (plate - UNDER * ui)) - top) / scale
     if math.abs(dx) < 1 and math.abs(dy) < 1 then return grown end
     local points = {}
     for i = 1, box:GetNumPoints() do points[i] = { box:GetPoint(i) } end

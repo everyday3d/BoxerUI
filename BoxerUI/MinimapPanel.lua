@@ -1,7 +1,8 @@
 BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }
--- The minimap, part of a panel that grows out of the upper right corner: a soft square map, the zone and the time above it,
--- where you stand and the minimap's buttons in a row below. The numbers are the mock-up's (tools\make_boxer_mapcorner.ps1):
--- the panel is 281 x 327 and the map in it 218, so everything is that, times k, the map's real size over 218.
+-- The minimap, part of a panel that grows out of the upper right corner: the map fills the panel, cut to its shape, with the
+-- zone and the time, where you stand and the minimap's buttons written over it. The numbers are the mock-up's
+-- (tools\make_boxer_mapcorner.ps1): the panel is 324 x 327 and the map a 290 square in the corner (its whole body), so everything is that,
+-- times k, the map's real size over 290.
 local ADDON, ns = ...
 local B = ns.B
 
@@ -12,7 +13,7 @@ local shaped, busy = false, false
 
 local function Map() return _G.Minimap end
 
-function B.MapPanelOn() return B.DB().mapPanel ~= false end
+function B.MapPanelOn() return B.DB().mapPanel == true end      -- off unless ticked, while it is being worked on
 function B.MapSize() return B.DB().mapSize or 1 end
 function B.SetMapSize(v) B.DB().mapSize = math.max(0.6, math.min(1.5, math.floor(v * 10 + 0.5) / 10)) end
 function B.SetMapPanel(on)
@@ -22,7 +23,7 @@ end
 
 -- k, or nil while the panel is off (switched off, no map, or the map has been put away from that corner)
 function B.MinimapPanelScale()
-    if B.DB().mapPanel == false then return nil end
+    if not B.MapPanelOn() then return nil end
     local mm = Map()
     if not (mm and mm.GetWidth and mm.GetRight and mm.GetTop and mm.GetEffectiveScale and UIParent.GetEffectiveScale) then return nil end
     local w, right, top = mm:GetWidth(), mm:GetRight(), mm:GetTop()
@@ -30,7 +31,7 @@ function B.MinimapPanelScale()
     if type(w) ~= "number" or type(right) ~= "number" or type(top) ~= "number" or type(edge) ~= "number" or type(roof) ~= "number" then return nil end
     local s = mm:GetEffectiveScale() / UIParent:GetEffectiveScale()
     if right * s < edge * 0.7 or top * s < roof * 0.6 then return nil end
-    return w * s / 218
+    return w * s / 290
 end
 function B.MinimapPanelOn() return panel ~= nil and panel:IsShown() and true or false end
 -- how far down from the top of the screen the panel reaches (its flare at the edge included), and the same from the
@@ -54,6 +55,7 @@ function B.MinimapPanelSlot(f)
     if type(size) ~= "number" or size <= 0 then return false end
     local scale = math.max(18, 23 * k) / size * UIParent:GetEffectiveScale() / ((f.GetParent and f:GetParent() and f:GetParent():GetEffectiveScale()) or UIParent:GetEffectiveScale())
     f:SetScale(scale)
+    if f.SetFrameStrata then f:SetFrameStrata("MEDIUM") end      -- the map lies under the whole row now
     local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
     busy = true
     f:ClearAllPoints()
@@ -178,19 +180,21 @@ function B.MinimapPanelUpdate()
     if not panel then Build() end
     local mm = Map()
     if not shaped and mm.SetMaskTexture then
-        mm:SetMaskTexture(MEDIA .. "minimap_mask")
+        mm:SetMaskTexture(MEDIA .. "minimap_fill")
+        -- marks another addon pins past the edge of the map are cut off there, not left floating over the world
+        if mm.SetClipsChildren then mm:SetClipsChildren(true) end
         -- the usual minimap button library asks this to know how to ride the edge
         _G.GetMinimapShape = function() return "SQUARE" end
         shaped = true
     end
     panel:ClearAllPoints(); panel:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 0, 0)
-    panel:SetSize(281 * k, 327 * k)
+    panel:SetSize(324 * k, 327 * k)
     panel:Show()
     local size = math.max(9, math.min(15, math.floor(14 * k + 0.5)))
-    if STANDARD_TEXT_FONT and zone.SetFont then zone:SetFont(STANDARD_TEXT_FONT, size, ""); clock:SetFont(STANDARD_TEXT_FONT, size, ""); spot:SetFont(STANDARD_TEXT_FONT, size - 1, "OUTLINE") end
+    if STANDARD_TEXT_FONT and zone.SetFont then zone:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE"); clock:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE"); spot:SetFont(STANDARD_TEXT_FONT, size - 1, "OUTLINE") end
     clock:ClearAllPoints(); clock:SetPoint("TOPRIGHT", over, "TOPRIGHT", -14 * k, -12 * k)
     zone:ClearAllPoints(); zone:SetPoint("TOPLEFT", over, "TOPLEFT", 44 * k, -12 * k); zone:SetPoint("TOPRIGHT", clock, "TOPLEFT", -5, 0)
-    spot:ClearAllPoints(); spot:SetPoint("BOTTOM", over, "TOPRIGHT", -123 * k, -250 * k)
+    spot:ClearAllPoints(); spot:SetPoint("BOTTOM", over, "TOPRIGHT", -145 * k, -250 * k)
     Words()
     Quiet()
     for f in pairs(slots) do slots[f] = nil end
@@ -210,4 +214,42 @@ f:SetScript("OnEvent", function(self)
         local ok, why = pcall(B.MinimapPanelUpdate)
         if not ok and elapsed == 0 then elapsed = 1; if geterrorhandler then geterrorhandler()(why) end end
     end)
+end)
+
+-- The game's own buff icons by the minimap, put out of sight when ticked (debuffs stay). Only their look and their mouse are
+-- touched: hiding or moving the game's frame would leave it tainted. The mouse goes too, or unseen icons would eat clicks.
+local deaf = {}           -- the buttons we took the mouse from
+local unseen = false
+function B.GameBuffsHidden() return B.DB().hideGameBuffs == true end
+local function Deafen(frame, depth)
+    for _, child in ipairs(frame.GetChildren and { frame:GetChildren() } or {}) do
+        if child.IsMouseEnabled and child:IsMouseEnabled() then deaf[child] = true; child:EnableMouse(false) end
+        if depth < 3 then Deafen(child, depth + 1) end
+    end
+end
+function B.GameBuffsUpdate()
+    local hide = B.GameBuffsHidden()
+    if not (hide or unseen) then return end
+    local calm = not (InCombatLockdown and InCombatLockdown())
+    for _, name in ipairs({ "BuffFrame", "TemporaryEnchantFrame" }) do
+        local frame = _G[name]
+        if frame and frame.SetAlpha then
+            frame:SetAlpha(hide and 0 or 1)
+            if hide and calm then Deafen(frame, 1) end
+        end
+    end
+    if not hide and calm then
+        for button in pairs(deaf) do button:EnableMouse(true); deaf[button] = nil end
+    end
+    unseen = hide or next(deaf) ~= nil
+end
+function B.SetGameBuffsHidden(on)
+    B.DB().hideGameBuffs = on and true or false
+    B.GameBuffsUpdate()
+end
+local buffs = CreateFrame("Frame")
+buffs:RegisterEvent("PLAYER_LOGIN")
+buffs:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, function() pcall(B.GameBuffsUpdate) end) end
 end)

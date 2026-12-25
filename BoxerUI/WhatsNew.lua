@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.8.0", title = "Fewer things in your face", lines = {
+          "Tired of the game's buff icons? /boxer buffs, and I bury them.",
+          "The minimap panel is napping until you tick it. Restart the game fully for this one.",
+          "Point at an item link in Heyo and I sniff out what it is.",
+      } },
     { version = "1.7.0", title = "Only your own tricks", lines = {
           "Combat text now sticks to your damage and the heals on you. Want the whole yard back? Untick it in /boxer.",
           "In a pack I let the game bark your numbers, so nobody else's show up as yours.",

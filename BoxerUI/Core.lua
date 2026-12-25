@@ -276,6 +276,9 @@ local function Command(msg)
         local which = (msg or ""):lower():find("latest") and "latest" or "original"
         if not B.RestoreBackup(which) then B.Print("there is no " .. which .. " copy to put back") end
     elseif cmd == "info" then B.SetInfoBar(not B.InfoOn())
+    elseif cmd == "buffs" and B.SetGameBuffsHidden then
+        B.SetGameBuffsHidden(not B.GameBuffsHidden())
+        B.Print(B.GameBuffsHidden() and "the game's buff icons are hidden: /boxer buffs brings them back" or "the game's buff icons are back")
     elseif cmd == "ct" or cmd == "combattext" then
         local sub, arg = (msg or ""):lower():match("^%s*%S+%s+(%S+)%s*(%S*)")
         if sub == "test" then B.CombatTextTest()

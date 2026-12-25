@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- Hide the game's buffs: a tick under The rest, or /boxer buffs. The buff icons by the minimap go out of sight; debuffs stay. Off until you tick it.
+
+### Changed
+- Minimap panel: off until you tick it, while it is being worked on. When it is on, the map fills the panel and takes its shape.
+- Heyo: point at an item link in a message to see its tooltip.
+- Heyo: common items show green on incoming messages, so they read as links.
+
+
 ## 1.7.0
 
 ### New
