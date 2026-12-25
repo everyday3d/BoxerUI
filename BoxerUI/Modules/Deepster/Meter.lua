@@ -1,4 +1,5 @@
 -- Made from Deepster\Meter.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- A damage meter that lives in its own chat tab, so it is out of the way. It reads the game's built-in damage meter
 -- (C_DamageMeter), the same source Details! uses on this client, and draws a bar and a number for each player.
 --   /boxer meter                    make or show the tab (and turn the meter on)
@@ -349,13 +350,13 @@ local function TabMenu(key, owner)
         m:SetFrameStrata("FULLSCREEN_DIALOG")
         m:SetClampedToScreen(true)
         m:EnableMouse(true)
-        local bg = m:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.04, 0.07, 0.10, 0.97)
+        local bg = m:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.04 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.10 * BoxerUITint[3], 0.97)
         m.rows = {}
         for i, choice in ipairs(list) do
             local b = CreateFrame("Button", nil, m)
             b:SetSize(178, 22)
             b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 22)
-            local lit = b:CreateTexture(nil, "HIGHLIGHT"); lit:SetAllPoints(); lit:SetColorTexture(0.2, 0.84, 0.75, 0.2)
+            local lit = b:CreateTexture(nil, "HIGHLIGHT"); lit:SetAllPoints(); lit:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.2)
             local text = b:CreateFontString(nil, "ARTWORK", "GameFontHighlight"); text:SetPoint("LEFT", 8, 0); text:SetText(choice[2])
             b:SetScript("OnClick", function() m:Hide(); addon.MeterPick(choice[1]) end)
             m.rows[i] = { text = text, key = choice[1] }
@@ -886,7 +887,7 @@ local function BuildMenu()
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     local bg = f:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.09, 0.14, 0.96)
+    bg:SetAllPoints(); bg:SetColorTexture(0.06 * BoxerUITint[1], 0.09 * BoxerUITint[2], 0.14 * BoxerUITint[3], 0.96)
     f.rows = {}
     for i, choice in ipairs(DROP) do
         local b = CreateFrame("Button", nil, f)

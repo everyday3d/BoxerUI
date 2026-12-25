@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The two glass panels along the bottom of the screen (left and right), where the modules sit: chat on the left, for one.
 -- A panel is only the picture and its place; a module is docked into one by giving it the panel's rectangle.
 local ADDON, ns = ...
@@ -13,7 +14,7 @@ local GLOW = 14 * 460 / 484        -- the picture has a margin for the glow roun
 -- edge); without it, the handle that stays showing when the drawer is away. place(y, tall, deep) keeps the flares on the edge:
 -- y is the middle, from the middle of the screen; tall the height; deep how far the front face has come out.
 function _G.BoxerUIDrawer(f, wide)
-    local CURVE, LINE, TEAL = 14, 1.5, { 0.31, 0.82, 0.77 }
+    local CURVE, LINE, TEAL = 14, 1.5, BoxerUIAccent
     local s = { all = {} }
     local function Tex(layer)
         local x = f:CreateTexture(nil, layer or "BACKGROUND")
@@ -23,11 +24,11 @@ function _G.BoxerUIDrawer(f, wide)
     local box = f:CreateTexture(nil, "BACKGROUND")          -- never painted: what the pieces measure from
     if wide then box:SetPoint("TOPLEFT", f, "TOPLEFT", -16, CURVE); box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 8, -CURVE)
     else box:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0); box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0) end
-    local function Fill() local x = Tex(); x:SetColorTexture(0.039, 0.051, 0.086, 0.933); return x end
+    local function Fill() local x = Tex(); x:SetColorTexture(0.039 * BoxerUITint[1], 0.051 * BoxerUITint[2], 0.086 * BoxerUITint[3], 0.933); return x end
     local function Line() local x = Tex("BORDER"); x:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 1); return x end
     local function Art(name, upsideDown)
         local x = Tex()
-        x:SetTexture("Interface\\AddOns\\BoxerUI\\media\\drawer_" .. name, nil, nil, "TRILINEAR")
+        x:SetTexture(BoxerUIArt and BoxerUIArt("drawer_" .. name) or ("Interface\\AddOns\\BoxerUI\\media\\drawer_" .. name), nil, nil, "TRILINEAR")
         x:SetSize(CURVE, CURVE)
         if upsideDown then x:SetTexCoord(1, 0, 1, 0) else x:SetTexCoord(1, 0, 0, 1) end
         return x
@@ -99,6 +100,8 @@ function B.PanelRect(key)
         if type(s) ~= "number" or s <= 0 then s = 1 end
         local bottom = mm and mm.GetBottom and mm:GetBottom()
         if type(bottom) == "number" then bottom = bottom * s else bottom = top - 250 end
+        local under = B.MinimapPanelBottom and B.MinimapPanelBottom()
+        if under and under < bottom then bottom = under end
         local right = mm and mm.GetRight and mm:GetRight()
         if type(right) == "number" and right * s > p.w then x = right * s - p.w end
         return x, math.max(MARGIN, bottom - GAP - p.h), p.w, p.h
@@ -113,7 +116,7 @@ function B.BuildPanels()
             local f = CreateFrame("Frame", "BoxerUI" .. key:sub(1, 1):upper() .. key:sub(2) .. "Panel", UIParent)
             f:SetFrameStrata("BACKGROUND")
             local art = f:CreateTexture(nil, "BACKGROUND")
-            art:SetTexture(ART)
+            art:SetTexture(BoxerUIArt and BoxerUIArt("boxer_panel") or ART)
             art:SetPoint("TOPLEFT", f, "TOPLEFT", -GLOW, GLOW)
             art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", GLOW, -GLOW)
             f.art = art
@@ -128,7 +131,8 @@ function B.PlacePanels()
         local p = B.PanelDB(key)
         local x, y, w, h = B.PanelRect(key)
         f:SetSize(w, h)
-        f.art:SetTexture(h > TALL_AT and ART_TALL or ART)
+        local tall = h > TALL_AT
+        f.art:SetTexture(BoxerUIArt and BoxerUIArt(tall and "boxer_panel_tall" or "boxer_panel") or (tall and ART_TALL or ART))
         f:ClearAllPoints()
         f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
         f:SetShown(p.show and true or false)

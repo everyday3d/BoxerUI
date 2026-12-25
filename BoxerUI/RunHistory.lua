@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Your dungeon and raid runs, kept by itself: how long, how often you died, which bosses fell and what you looted.
 -- Running back after a death is the same run; ten minutes outside ends it. The last 50 are kept. Idea from OneForAll (Smoergi).
 --   /boxer runs
@@ -106,7 +107,7 @@ function B.RunLines()
     if #list == 0 then return { "No runs yet. Walk into a dungeon and I'll keep notes. Woof!" } end
     for _, r in ipairs(list) do
         local took = (r.done and r.ended or r.left or time()) - r.start
-        out[#out + 1] = string.format("|cff4fd1c4%s|r   %s   %s   %d %s%s", r.name, date and date("%d %b %H:%M", r.start) or "", Span(took),
+        out[#out + 1] = string.format("|cff" .. BoxerUIAccent.hex .. "%s|r   %s   %s   %d %s%s", r.name, date and date("%d %b %H:%M", r.start) or "", Span(took),
             r.deaths, r.deaths == 1 and "death" or "deaths", r.done and "" or "   |cffffd35a(still going)|r")
         if #r.bosses > 0 then out[#out + 1] = "    Bosses: " .. table.concat(r.bosses, ", ") end
         if #r.loot > 0 then out[#out + 1] = "    Loot: " .. table.concat(r.loot, " ") end
@@ -143,13 +144,13 @@ local function Show()
         if art then c.art:SetTexture(art); c.art:SetTexCoord(0.04, 0.96, 0.32, 0.72); c.art:Show() else c.art:Hide() end
         c.name:SetText(r.name)
         c.when:SetText((date and date("%d %b  %H:%M", r.start) or "") .. (r.done and "" or "   |cffffd35astill going|r"))
-        c.stats:SetText(string.format("|cff4fd1c4%s|r     |cff%s%d %s|r", Span(took), r.deaths == 0 and "7ce38b" or "d98080", r.deaths, r.deaths == 1 and "death" or "deaths"))
+        c.stats:SetText(string.format("|cff" .. BoxerUIAccent.hex .. "%s|r     |cff%s%d %s|r", Span(took), r.deaths == 0 and "7ce38b" or "d98080", r.deaths, r.deaths == 1 and "death" or "deaths"))
         c.bosses:SetText(#r.bosses > 0 and ("|cff9fb0bdBosses:|r " .. table.concat(r.bosses, ", ")) or "|cff6f7b86No bosses down|r")
         c.loot:SetText(#r.loot > 0 and ("|cff9fb0bdLoot:|r " .. table.concat(r.loot, " ")) or "")
         if (r.gold or 0) + (r.xp or 0) > 0 and B.ShortMoney then
             c.stats:SetText(c.stats:GetText() .. "     " .. B.ShortMoney(r.gold or 0) .. "     " .. (r.xp or 0) .. " XP")
         end
-        if r.deaths == 0 then c.stripe:SetColorTexture(0.49, 0.89, 0.55, 0.95) else c.stripe:SetColorTexture(0.31, 0.82, 0.77, 0.95) end
+        if r.deaths == 0 then c.stripe:SetColorTexture(0.49, 0.89, 0.55, 0.95) else c.stripe:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.95) end
     end
     for i = #list + 1, #ui.cards do ui.cards[i]:Hide() end
     ui.top:SetShown(#list > 0)

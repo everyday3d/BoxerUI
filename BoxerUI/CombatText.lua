@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's scrolling combat text (experimental, off to start with): two small areas, "Out" (what you do to your target) and
 -- "In" (what hits you and heals you). The "blizzard" style (the usual one) works like the game's own numbers: they rise off the
 -- nameplate of what you hit, one per hit, and crits punch in big. Three more styles stay in the two areas and merge quick hits.
@@ -56,8 +57,8 @@ local function Area(key)
     a:SetSize(120, 40)
     a:SetFrameStrata("HIGH")
     a:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    a:SetBackdropColor(0.04, 0.04, 0.06, 0.75)
-    a:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.9)
+    a:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.75)
+    a:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     a:SetMovable(true); a:SetClampedToScreen(true)
     a.key, a.lines = key, {}
     a.label = a:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -257,8 +258,8 @@ function B.CombatTextLayout(on)
         local a = Area(key)
         a.moving = on and true or false
         a:EnableMouse(on and true or false)
-        a:SetBackdropColor(0.04, 0.04, 0.06, on and 0.75 or 0)
-        a:SetBackdropBorderColor(0.31, 0.82, 0.77, on and 0.9 or 0)
+        a:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], on and 0.75 or 0)
+        a:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], on and 0.9 or 0)
         a.label:SetShown(on and true or false)
         if not on then a:EnableKeyboard(false) end
     end

@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Mages: feed the party. When a trade with a group member opens, conjured water (mana users) or food (warriors and rogues)
 -- goes in: as many stacks as the mage has chosen. The mage still presses Trade. A strip button opens the trade with the target.
 local ADDON, ns = ...
@@ -114,7 +115,7 @@ function B.BuildFeedButton()
     b.note:SetPoint("BOTTOMRIGHT", 1, 0)
     local function Look()
         b.note:SetText(On() and tostring(B.FeedCount()) or "")
-        if On() then b.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9) else b.edge:SetColorTexture(0.4, 0.4, 0.45, 0.9) end
+        if On() then b.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9) else b.edge:SetColorTexture(0.4, 0.4, 0.45, 0.9) end
         b.icon:SetDesaturated(not On())
     end
     b:RegisterForClicks("AnyUp")

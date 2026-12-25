@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's dock timer: a small glass window that appears by itself when you stand at a ship dock, zeppelin tower or airship
 -- dock and says when the vessel of each route arrives and leaves, counting down. It goes when you walk away.
 -- Every vessel follows the server's millisecond counter (Unix time in 32 bits, wrapping every 49.7 days), so its place in its
@@ -114,8 +115,8 @@ local function Build()
     win = CreateFrame("Frame", "BoxerUIDockTimer", UIParent, "BackdropTemplate")
     win:SetFrameStrata("MEDIUM")
     win:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    win:SetBackdropColor(0.04, 0.04, 0.06, 0.92)
-    win:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.9)
+    win:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.92)
+    win:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     win:SetMovable(true); win:EnableMouse(true); win:SetClampedToScreen(true)
     win:RegisterForDrag("LeftButton")
     win:SetScript("OnDragStart", function(self) self:StartMoving() end)

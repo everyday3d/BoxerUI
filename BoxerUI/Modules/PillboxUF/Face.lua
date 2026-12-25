@@ -1,4 +1,5 @@
 -- Made from PillboxUF\Face.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The look of one unit square, and the statuses that can be put on its corners, centre and border. Raid frames use it
 -- today; unit frames can use the same pieces.
 local ADDON, host = ...
@@ -112,7 +113,7 @@ local function Bar(parent)
     b:SetStatusBarTexture(WHITE)
     b.back = b:CreateTexture(nil, "BACKGROUND")
     b.back:SetAllPoints()
-    b.back:SetColorTexture(0.08, 0.08, 0.1, 0.95)
+    b.back:SetColorTexture(0.08 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.1 * BoxerUITint[3], 0.95)
     return b
 end
 

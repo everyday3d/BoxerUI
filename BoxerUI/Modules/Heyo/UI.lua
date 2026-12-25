@@ -1,4 +1,5 @@
 -- Made from Heyo\UI.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Heyo: the window (sidebar of chats, bubbles, reply box), the floating button and the pop-up for new whispers.
 local ADDON, host = ...
 if host.B.ModuleSkip('Heyo', 'heyo') then return end
@@ -12,7 +13,7 @@ addon.UI = UI
 
 local C = {
     text = { 0.93, 0.94, 0.97 }, muted = { 0.62, 0.66, 0.74 }, gold = { 0.96, 0.78, 0.38 }, goldDark = { 0.10, 0.07, 0.02 },
-    teal = { 0.20, 0.84, 0.75 }, red = { 1.0, 0.48, 0.42 }, green = { 0.42, 0.85, 0.45 },
+    teal = BoxerUIAccent, red = { 1.0, 0.48, 0.42 }, green = { 0.42, 0.85, 0.45 },
     panel = { 0.06, 0.075, 0.125 }, side = { 0.07, 0.09, 0.16 }, card = { 0.106, 0.133, 0.22 }, field = { 0.03, 0.04, 0.08 },
     edge = { 0.16, 0.20, 0.31 }, select = { 0.11, 0.16, 0.28 },
 }
@@ -103,7 +104,7 @@ local function After(t, fn) if C_Timer and C_Timer.After then C_Timer.After(t, f
 
 -- a colour of your own for a chat (chat menu: "Look")
 local ACCENTS = {
-    { "Teal", { 0.20, 0.84, 0.75 } }, { "Rose", { 1.0, 0.45, 0.62 } }, { "Violet", { 0.68, 0.52, 1.0 } },
+    { "Teal", BoxerUIAccent }, { "Rose", { 1.0, 0.45, 0.62 } }, { "Violet", { 0.68, 0.52, 1.0 } },
     { "Orange", { 1.0, 0.62, 0.28 } }, { "Green", { 0.42, 0.85, 0.45 } }, { "Sky", { 0.40, 0.72, 1.0 } },
 }
 local function NameColour(c)

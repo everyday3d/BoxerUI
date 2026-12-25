@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Extras: a few small helpers (action button range colours, the hand-in ping, the lag report, the
 -- hunter pet reminder, the fishing helpers), here as one BoxerUI module. Their files are copied by
 -- tools\sync_boxerui.ps1; this file is what they stand on: a saved-settings table, printing, and /boxer commands.
@@ -18,7 +19,7 @@ ns.api = {
 }
 ns.data = (tn and tn.data) or { Field = function() return nil end }
 
-local addon = { loaded = {}, version = "BoxerUI" }
+local addon = { loaded = {}, version = B.Version and B.Version() or "" }
 ns.addon = addon
 
 function addon.Print(msg) B.Print(tostring(msg)) end
@@ -51,8 +52,8 @@ addon.Look = {
     Backdrop = function(f, a)
         if f.SetBackdrop then
             f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-            f:SetBackdropColor(0.06, 0.09, 0.14, a or 0.95)
-            f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7)
+            f:SetBackdropColor(0.06 * BoxerUITint[1], 0.09 * BoxerUITint[2], 0.14 * BoxerUITint[3], a or 0.95)
+            f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
         end
     end,
 }
@@ -217,9 +218,9 @@ function addon.LevelBar(f, card)
         b:SetPoint("BOTTOM", f, "BOTTOM", -4, 82)
         local rim = b:CreateTexture(nil, "BACKGROUND")
         rim:SetPoint("TOPLEFT", -2, 2); rim:SetPoint("BOTTOMRIGHT", 2, -2)
-        rim:SetColorTexture(0.31, 0.82, 0.77, 0.9)                      -- a teal collar round it
+        rim:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)                      -- a teal collar round it
         local back = b:CreateTexture(nil, "BORDER")
-        back:SetAllPoints(); back:SetColorTexture(0.08, 0.07, 0.07, 1)
+        back:SetAllPoints(); back:SetColorTexture(0.08 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.07 * BoxerUITint[3], 1)
         b.fill = b:CreateTexture(nil, "ARTWORK")
         b.fill:SetPoint("TOPLEFT"); b.fill:SetPoint("BOTTOMLEFT"); b.fill:SetColorTexture(0.76, 0.48, 0.22, 1)   -- fawn
         b.blaze = b:CreateTexture(nil, "ARTWORK", nil, 1)
@@ -275,9 +276,9 @@ function addon.MountBar(f, card)
         b:SetPoint("BOTTOM", f, "BOTTOM", -4, 82)
         local rim = b:CreateTexture(nil, "BACKGROUND")
         rim:SetPoint("TOPLEFT", -2, 2); rim:SetPoint("BOTTOMRIGHT", 2, -2)
-        rim:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+        rim:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
         local back = b:CreateTexture(nil, "BORDER")
-        back:SetAllPoints(); back:SetColorTexture(0.08, 0.07, 0.07, 1)
+        back:SetAllPoints(); back:SetColorTexture(0.08 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.07 * BoxerUITint[3], 1)
         b.fill = b:CreateTexture(nil, "ARTWORK")
         b.fill:SetPoint("TOPLEFT"); b.fill:SetPoint("BOTTOMLEFT"); b.fill:SetColorTexture(1, 0.78, 0.18, 1)      -- gold
         local goal = b:CreateTexture(nil, "OVERLAY")
@@ -399,7 +400,7 @@ function addon.Milestone(f, card)
         if f.party then f.party:Hide() end
     end
     if f.SetBackdropBorderColor then
-        if words then f:SetBackdropBorderColor(1, 0.82, 0.2, 1) else f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7) end
+        if words then f:SetBackdropBorderColor(1, 0.82, 0.2, 1) else f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7) end
     end
     if f.face then
         local size = words and 108 or 84
@@ -469,7 +470,7 @@ function addon.DressLevelCard(f, card, rows)
         f.under:ClearAllPoints(); f.under:SetPoint("TOP", 0, -76)
         f.under:SetTextColor(0.95, 0.96, 0.98)
         local plate = f:CreateTexture(nil, "ARTWORK", nil, 1)
-        plate:SetColorTexture(0.02, 0.03, 0.05, 0.88)
+        plate:SetColorTexture(0.02 * BoxerUITint[1], 0.03 * BoxerUITint[2], 0.05 * BoxerUITint[3], 0.88)
         plate:SetSize(262, 44); plate:SetPoint("TOP", 0, -45)
         for i, line in ipairs(f.rows) do
             local y = -78 - i * 18
@@ -479,7 +480,7 @@ function addon.DressLevelCard(f, card, rows)
         f.cheer = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         f.cheer:SetPoint("BOTTOM", 0, 44)
         f.cheer:SetWidth(228)
-        f.cheer:SetTextColor(0.31, 0.82, 0.77)
+        f.cheer:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
         for _, x in ipairs({ 8, 256 }) do
             local paw = f:CreateTexture(nil, "OVERLAY")
             paw:SetTexture(MEDIA .. "paw")

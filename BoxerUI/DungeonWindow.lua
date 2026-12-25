@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The little window in a dungeon: time, gold, XP, deaths, and each boss's face, ticked off as they fall.
 -- The numbers live in Run history. Idea from OneForAll's dungeon tracker (Smoergi).
 local ADDON, ns = ...
@@ -49,8 +50,8 @@ local frame, ticker, closedFor
 
 local function Glass(f)
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(0.04, 0.05, 0.08, 0.88)
-    f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.88)
+    f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
 end
 
 local function Place()

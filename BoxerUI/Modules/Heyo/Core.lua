@@ -1,4 +1,5 @@
 -- Made from Heyo\Core.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Heyo: saved data, the whisper events, what two Heyos tell each other (including group chats), and the /heyo command.
 local ADDON, host = ...
 if host.B.ModuleSkip('Heyo', 'heyo') then return end
@@ -1021,7 +1022,7 @@ local function FriendCheck()
         f:SetSize(640, 360); f:SetPoint("CENTER"); f:SetFrameStrata("FULLSCREEN_DIALOG")
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.055, 0.065, 0.11, 0.99)
+        local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.055 * BoxerUITint[1], 0.065 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.99)
         local x = CreateFrame("Button", nil, f, "UIPanelCloseButton"); x:SetPoint("TOPRIGHT", 0, 0)
         local e = CreateFrame("EditBox", nil, f)
         e:SetPoint("TOPLEFT", 14, -36); e:SetPoint("BOTTOMRIGHT", -14, 14)

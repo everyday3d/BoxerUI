@@ -1,4 +1,5 @@
 -- Made from TrueNorth\Carrot.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- My riding set: worn while I am mounted, and my own things back when I get off. The trinket slots hold my mount trinket
 -- (Carrot on a Stick unless I choose another; mountTrinket). Every other slot wears whatever of mine adds mount speed (an item
 -- or an enchant on it), or the item I choose for it (rideSet). On unless unticked (autoCarrot = false).
@@ -578,7 +579,7 @@ function addon.RideWindow()
         f:SetFrameStrata("DIALOG")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                         insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.04, 0.04, 0.06, 0.95)
+        f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.95)
         f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
         f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving)

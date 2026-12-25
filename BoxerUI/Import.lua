@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Bringing over the settings of our separate addons, when the player says so.
 -- On arrival a pop-up asks: Import mine, or Use defaults. Either way the separate copies are switched off, and their own
 -- saved files are left as they are.
@@ -310,7 +311,7 @@ function B.OffWindow()
     off:SetPoint("CENTER", 0, 80)
     off:SetFrameStrata("FULLSCREEN_DIALOG")
     off:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    off:SetBackdropColor(0.05, 0.07, 0.11, 0.98); off:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.8)
+    off:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.98); off:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.8)
     off:EnableMouse(true)
     local title = off:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -14); title:SetText("Turn BoxerUI off?")

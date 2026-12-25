@@ -1,4 +1,5 @@
 -- Made from GlassSkin\Deep.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The newer windows are built from named pieces of game art (atlases). This goes through every piece of a window and decides by
 -- the art's name: hide it (frames, backgrounds, parchment), turn it into soft glass (tabs, dividers, scroll bars, search boxes),
 -- or draw it in the accent colour (the chosen tab or row). Icons, talent nodes and map pins are never touched.
@@ -59,7 +60,7 @@ local function PillLook(tab)
     -- these hang over the game world, so they get a solid dark body and bright, shadowed words
     if sel then tab.glassFill:SetColor(r * 0.45, g * 0.45, b * 0.45, 0.97); tab.glassEdge:SetColor(r, g, b, 0.95)
     elseif tab.glassHover then tab.glassFill:SetColor(0.20, 0.25, 0.32, 0.96); tab.glassEdge:SetColor(r, g, b, 0.8)
-    else tab.glassFill:SetColor(0.05, 0.07, 0.10, 0.94); tab.glassEdge:SetColor(1, 1, 1, 0.30) end
+    else tab.glassFill:SetColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.10 * BoxerUITint[3], 0.94); tab.glassEdge:SetColor(1, 1, 1, 0.30) end
     local fs = tab.GetFontString and tab:GetFontString()
     if fs then
         if fs.SetAlpha then fs:SetAlpha(1) end

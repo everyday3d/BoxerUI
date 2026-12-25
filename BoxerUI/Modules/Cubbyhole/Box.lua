@@ -1,4 +1,5 @@
 -- Made from Cubbyhole\Box.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The button box: one button that holds every addon's minimap button. The same box BoxerUI has (LazyMap.lua).
 local ADDON, host = ...
 if host.B.ModuleSkip('Cubbyhole', 'cubbyhole') then return end
@@ -222,7 +223,7 @@ local function ToggleMenu()
         menu:EnableMouse(true)
         menu:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
             insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        menu:SetBackdropColor(0.06, 0.07, 0.1, 0.96)
+        menu:SetBackdropColor(0.06 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.1 * BoxerUITint[3], 0.96)
         local title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         title:SetPoint("TOPLEFT", 12, -9)
         title:SetText("Cubbyhole")

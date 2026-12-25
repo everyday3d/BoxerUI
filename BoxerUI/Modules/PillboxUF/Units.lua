@@ -1,4 +1,5 @@
 -- Made from PillboxUF\Units.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The pill shaped unit frames: me, my target and my target's target. A round portrait caps one end, with name and level,
 -- health, mana (or rage or energy), and then what each one needs: experience and rested for me, buffs and debuffs.
 -- Hidden values go straight to the bars and texts, never into sums or comparisons.
@@ -1084,7 +1085,7 @@ local function Build(spec)
     if spec.xp then
         f.xp = Bar(body, shape, spec.bodyW, 5)
         f.xp:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT")
-        f.xp.back:SetColorTexture(0.02, 0.02, 0.04, 1)      -- a dark track, so the purple stands out
+        f.xp.back:SetColorTexture(0.02 * BoxerUITint[1], 0.02 * BoxerUITint[2], 0.04 * BoxerUITint[3], 1)      -- a dark track, so the purple stands out
         f.xp:SetStatusBarColor(0.78, 0.45, 1)
         -- rested reaches further than the experience, drawn behind it
         f.xp.rested = CreateFrame("StatusBar", nil, f.xp)
@@ -1356,7 +1357,7 @@ local function Skin(f)
         f.skin = s
     end
     for part, texture in pairs(s) do
-        texture:SetTexture(MEDIA .. "skin_" .. key .. "_" .. part .. ".tga")
+        texture:SetTexture((key == "glass" and BoxerUIArt) and (BoxerUIArt("pillbox\\skin_glass_" .. part) .. ".tga") or (MEDIA .. "skin_" .. key .. "_" .. part .. ".tga"))
         if spec.right then texture:SetTexCoord(1, 0, 0, 1) else texture:SetTexCoord(0, 1, 0, 1) end
         texture:Show()
     end

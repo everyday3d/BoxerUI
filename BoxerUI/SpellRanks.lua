@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Old spell ranks on your action bars: after a trainer visit (and at login) it looks for a button holding a lower rank than
 -- you know, and offers to put the best one there. Nothing changes without a click; "Keep these" stops it asking about ranks
 -- you hold low on purpose. Out of combat only. The idea is from OneForAll (Smoergi, GPL-3.0).
@@ -103,7 +104,7 @@ local function Show(list)
         card = CreateFrame("Frame", "BoxerUIRanks", UIParent, "BackdropTemplate")
         card:SetWidth(420); card:SetPoint("CENTER", 0, 120); card:SetFrameStrata("FULLSCREEN_DIALOG"); card:EnableMouse(true)
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-        card:SetBackdropColor(0.05, 0.07, 0.11, 0.97); card:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.8)
+        card:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.97); card:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.8)
         local title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         title:SetPoint("TOPLEFT", 16, -14); title:SetText("Woof! Old spell ranks on your bars")
         card.body = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

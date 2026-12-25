@@ -1,4 +1,5 @@
 -- Made from PillboxUF\Options.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The options window: three pages (party and raid, unit frames, extras). The party and raid page has a big sample square with
 -- a button at each spot to pick what shows there, and the size switches.
 local ADDON, host = ...
@@ -197,7 +198,7 @@ local function SkinPicker(parent, x, y, widgets)
     menu:SetFrameLevel(parent:GetFrameLevel() + 40)
     menu:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
                        insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    menu:SetBackdropColor(0.04, 0.04, 0.06, 0.98)
+    menu:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.98)
     menu:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
     menu:Hide()
     menu:SetScript("OnHide", function() pv.Set(F.DB().skin) end)
@@ -246,7 +247,7 @@ local function Build()
     w:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     w:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                     insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    w:SetBackdropColor(0.04, 0.04, 0.06, 0.96)
+    w:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.96)
     w:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
     if UISpecialFrames then do local n = "PillboxUFOptions"; local sc = securecallfunction or function(fn, ...) return fn(...) end; if _G[n] then sc(rawset, _G, n, _G[n]) end; sc(table.insert, UISpecialFrames, n) end end
 

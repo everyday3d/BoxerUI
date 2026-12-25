@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's own features on one page of the window: each is a tick, with its options right under it. (The modules, which are
 -- our other addons, have their own tabs.) Written as controls that read and write the same settings the slash commands do.
 local ADDON, ns = ...
@@ -14,7 +15,7 @@ local function Row(parent, prev, gap)
     stripe = not stripe
     if stripe and r.CreateTexture then
         local shade = r:CreateTexture(nil, "BACKGROUND")
-        shade:SetAllPoints(); shade:SetColorTexture(0.31, 0.82, 0.77, 0.05)
+        shade:SetAllPoints(); shade:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.05)
     end
     return r
 end
@@ -29,6 +30,8 @@ local ICON = {
     ["Nameplates (experimental, /reload)"] = "Ability_Hunter_SniperShot",
     ["Action bars (experimental, /reload)"] = "INV_Misc_Book_09",
     ["Info bar"] = "INV_Misc_Coin_01",
+    ["Thank players who buff you"] = "INV_ValentinesCandy",
+    ["Minimap panel"] = "INV_Misc_Map02",
     ["AFK screen"] = "Spell_Nature_Sleep",
     ["Auto-accept group invites from friends"] = "INV_Misc_GroupLooking",
     ["Auto-accept group invites from guildmates"] = "INV_Shirt_GuildTabard_01",
@@ -92,12 +95,12 @@ local function Title(parent, prev, gap, label, note)
         local band = row:CreateTexture(nil, "BACKGROUND", nil, 1)
         band:SetAllPoints(); band:SetColorTexture(0.08, 0.22, 0.25, 0.9)
         local bar = row:CreateTexture(nil, "ARTWORK")
-        bar:SetPoint("TOPLEFT"); bar:SetPoint("BOTTOMLEFT"); bar:SetWidth(3); bar:SetColorTexture(0.31, 0.82, 0.77, 1)
+        bar:SetPoint("TOPLEFT"); bar:SetPoint("BOTTOMLEFT"); bar:SetWidth(3); bar:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
     end
     local t = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     t:SetPoint("LEFT", Picture(row, label, 10) and 34 or 10, 0)
     t:SetText(label)
-    t:SetTextColor(0.31, 0.82, 0.77)
+    t:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
     if note then
         local n = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         n:SetPoint("LEFT", t, "RIGHT", 10, 0)
@@ -170,9 +173,13 @@ function B.BuildFeatures(page, Tip)
     Tip(impBtn, "Bring in my Dominos bar layout", "Copies where Dominos had your bars, how many buttons and how many to a row. Dominos has to be switched on for this character for one /reload for its settings to be there; switch it off afterwards.")
     prev = imp
     Single("Info bar", B.InfoOn, function(v) B.SetInfoBar(v) end, "A thin bar at the top or bottom of the screen. Right-click it to choose what it shows.")
+    local mp = Single("Minimap panel", B.MapPanelOn, function(v) B.SetMapPanel(v) end, "The minimap as a soft square in a panel in the upper right corner, with the zone, time, where you stand and its buttons. Untick and /reload for the round map.")
+    Step(mp, 330, "Size", B.MapSize, B.SetMapSize, 0.1, Tip, "How big the map and its panel are.", 80, function(v) return math.floor(v * 100 + 0.5) .. "%" end)
     Single("AFK screen", B.AfkOn, function(v) B.SetAfk(v) end, "When you go away, the screen dims and a boxer curls up asleep with your name, how long you've been gone and how many whispers came in. Move or click to wake up.")
     Single("Auto-accept group invites from friends", B.InviteFriendsOn, function(v) B.SetInviteFriends(v) end, "Says yes for you when someone on your friends list, in-game or Battle.net, invites you to a group.")
     Single("Auto-accept group invites from guildmates", B.InviteGuildOn, function(v) B.SetInviteGuild(v) end, "Says yes for you when someone in your guild invites you to a group.")
+    local th = Single("Thank players who buff you", B.ThanksOn, function(v) B.SetThanks(v) end, "An emote at a player outside your group who gives you a buff lasting over two minutes. Not in combat, and once every five minutes to the same player. Stays quiet while OneForAll is on.")
+    Step(th, 330, "Emote", B.ThanksEmote, B.SetThanksEmote, 1, Tip, "Which emote they get.", 80, B.ThanksWord)
     local tags = Single("Dog tag popups", B.TagPopupOn, function(v) B.SetTagPopup(v) end, "Silly badges for things like falling to your death or fishing. A tag pops up with a woof when you earn it, and the newest shows on your level-up card.")
     local see = CreateFrame("Button", nil, tags, "UIPanelButtonTemplate")
     see:SetSize(130, 22); see:SetPoint("LEFT", 330, 0); see:SetText("Show my tags")

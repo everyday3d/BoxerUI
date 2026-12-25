@@ -1,4 +1,5 @@
 -- Made from Gabby\Spam.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Spam filters (beta, off until turned on): gold sellers first, then repeated messages and my own blocked words.
 -- Lines are dropped on their way in (a chat filter), so they never reach the window. Nothing is ever hidden from friends, guild,
 -- group or myself. What was dropped is counted and the last few are kept: /gabby spam shows them.
@@ -246,7 +247,7 @@ function addon.SpamReport()
         win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
         local bg = win:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.04, 0.06, 0.09, 0.96)
+        bg:SetColorTexture(0.04 * BoxerUITint[1], 0.06 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.96)
         win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         win.title:SetPoint("TOPLEFT", 14, -12)
         win.sub = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

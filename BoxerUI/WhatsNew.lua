@@ -1,9 +1,15 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's What's new: one window, opened once after an update (and with /boxer new, or the button in the BoxerUI window).
 -- Newest release first; < Older / Newer > step through them. The modules carried inside BoxerUI have no cards of their own.
 local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.6.0", title = "New collars for the whole house", lines = {
+          "Pick my colours: Teal, Frost, Royal, Tavern or Horde. It is all in /boxer, then Reload.",
+          "The minimap got its own dog bed in the upper right corner: zone, time, where you are and all the buttons.",
+          "Somebody buffs you? I can thank them for you. Tick it in Extras.",
+      } },
     { version = "1.5.2", title = "One sniff is enough", lines = {
           "Flight times belong to the whole pack now. Once one of you has flown a route, nobody times it again.",
           "Forever Lazy on too? I fetch the routes it already knows.",
@@ -183,7 +189,7 @@ local NOTES = {
 B.NOTES = NOTES
 
 local gold = { 0.96, 0.78, 0.38 }
-local teal = { 0.31, 0.82, 0.77 }
+local teal = BoxerUIAccent
 
 local card, index = nil, 1
 
@@ -229,7 +235,7 @@ function B.WhatsNew(which)
         card:SetPoint("CENTER", 0, 40)
         card:SetFrameStrata("FULLSCREEN_DIALOG"); card:SetToplevel(true)
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-        card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
+        card:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
         card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
         card:SetScript("OnDragStart", function(self) self:StartMoving() end)
         card:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)

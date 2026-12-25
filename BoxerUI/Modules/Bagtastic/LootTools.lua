@@ -1,4 +1,5 @@
 -- Made from Bagtastic\LootTools.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Small loot and bag helpers, off until you turn them on except the new item glow (options, or the commands):
 --   New item glow and /boxer toss: further down.
 --   Sell grey loot: when a vendor opens, the grey (junk) items in your bags are sold, one by one, and the total is said in chat.
@@ -290,7 +291,7 @@ local function BuildToss()
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                     insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.04, 0.04, 0.06, 0.95)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.95)
     f:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
     if addon.Look then addon.Look.Backdrop(f, 0.95) end
     if UISpecialFrames then do local n = "ForeverLazyTossFrame"; local sc = securecallfunction or function(fn, ...) return fn(...) end; if _G[n] then sc(rawset, _G, n, _G[n]) end; sc(table.insert, UISpecialFrames, n) end end

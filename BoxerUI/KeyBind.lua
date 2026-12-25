@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Quick keybind mode for BoxerUI's action bars: /boxer keys (or the button in the window), hover a button, press the key you
 -- want on it. Escape over a button clears its keys; Escape anywhere else (or the same command again) leaves the mode.
 -- The keys are the game's own bindings for that button (ACTIONBUTTON1, MULTIACTIONBAR1BUTTON3, ...), so they stay what the
@@ -80,7 +81,7 @@ local function Build()
     mark = CreateFrame("Frame", nil, frame, "BackdropTemplate")
     mark:SetFrameStrata("TOOLTIP")
     mark:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    mark:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+    mark:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
     markText = mark:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     markText:SetPoint("BOTTOM", mark, "TOP", 0, 4)
     mark:Hide()

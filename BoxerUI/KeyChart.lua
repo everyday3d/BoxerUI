@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Keys and attunements: what you have, what you are part way through, and which guildmates (also running BoxerUI) have it.
 -- The classic ones only; whatever Forever adds of its own is not listed yet. Idea from OneForAll (Smoergi).
 --   /boxer keys
@@ -76,7 +77,7 @@ function B.KeyLines()
         for name, bits in pairs(others) do if bits:sub(i, i) == "1" then who[#who + 1] = name end end
         if #who > 0 then
             table.sort(who)
-            out[#out + 1] = "      |cff4fd1c4guild:|r " .. table.concat(who, ", ", 1, math.min(#who, 8)) .. (#who > 8 and (" and " .. (#who - 8) .. " more") or "")
+            out[#out + 1] = "      |cff" .. BoxerUIAccent.hex .. "guild:|r " .. table.concat(who, ", ", 1, math.min(#who, 8)) .. (#who > 8 and (" and " .. (#who - 8) .. " more") or "")
         end
     end
     return out
@@ -111,7 +112,7 @@ function B.keyShow()
         local who = {}
         for name, bits in pairs(others) do if bits:sub(i, i) == "1" then who[#who + 1] = name end end
         table.sort(who)
-        if #who > 0 then c.note:SetText("|cff4fd1c4Guild:|r " .. table.concat(who, ", ")) else c.note:SetText(k.where) end
+        if #who > 0 then c.note:SetText("|cff" .. BoxerUIAccent.hex .. "Guild:|r " .. table.concat(who, ", ")) else c.note:SetText(k.where) end
     end
     ui.sum:SetText(have .. " of " .. #B.KEYS .. " collected")
     ui.fill:SetShown(have > 0); ui.fill:SetWidth(math.max(0.01, 702 * have / #B.KEYS))
@@ -124,7 +125,7 @@ local function Build(f)
     ui.sum = B.Text(top, "GameFontNormalLarge", 14, 9, 400)
     local track = top:CreateTexture(nil, "BORDER")
     track:SetPoint("BOTTOMLEFT", 1, 1); track:SetSize(702, 6); track:SetColorTexture(0, 0, 0, 0.7)
-    ui.fill = top:CreateTexture(nil, "ARTWORK"); ui.fill:SetPoint("BOTTOMLEFT", 1, 1); ui.fill:SetHeight(6); ui.fill:SetColorTexture(0.31, 0.82, 0.77, 1)
+    ui.fill = top:CreateTexture(nil, "ARTWORK"); ui.fill:SetPoint("BOTTOMLEFT", 1, 1); ui.fill:SetHeight(6); ui.fill:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
     for i in ipairs(B.KEYS) do
         local c = B.Card(f, 349, 52)
         c:SetPoint("TOPLEFT", ((i - 1) % 2) * 355, -48 - math.floor((i - 1) / 2) * 56)

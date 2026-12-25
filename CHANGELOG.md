@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.0
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- Themes: Teal, Frost, Royal, Tavern and Horde recolour the whole UI. Pick one in /boxer, then press Reload to put it on.
+- Minimap panel: the minimap is a soft square in a panel in the upper right corner, with the zone, time, coordinates, the sun and the minimap buttons. It has a Size setting, or untick it and /reload for the round map.
+- Thank players who buff you: a /thank, /bow, /cheer or /hello at a player outside your group who gives you a long buff. Off until you tick it, and quiet while OneForAll is on.
+
+### Changed
+- The quest tracker starts below the minimap panel.
+
+### Fixed
+- The lag report said "BoxerUI BoxerUI" instead of showing the version.
+
+
 ## 1.5.2
 
 ### Fixed

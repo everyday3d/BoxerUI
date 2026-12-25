@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- One entry in the game's Options > AddOns list for the whole set. Each built-in module used to add its own entry; while they load
 -- (between this file and OptionsHubEnd.lua) their entries are tucked under BoxerUI as sub-pages instead.
 local ADDON, ns = ...
@@ -28,7 +29,7 @@ banner:SetTexture("Interface\\AddOns\\BoxerUI\\media\\banner")
 banner:SetPoint("TOPLEFT", 8, -8); banner:SetSize(640, 640 * 70 / 880)
 local mark = panel:CreateTexture(nil, "BACKGROUND")
 mark:SetTexture("Interface\\AddOns\\BoxerUI\\media\\watermark")
-mark:SetSize(200, 200); mark:SetPoint("BOTTOMRIGHT", -20, 20); mark:SetVertexColor(0.31, 0.82, 0.77, 0.08)
+mark:SetSize(200, 200); mark:SetPoint("BOTTOMRIGHT", -20, 20); mark:SetVertexColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.08)
 local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
 title:SetPoint("TOPLEFT", 16, -78); title:SetText("BoxerUI")
 local note = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -42,6 +43,19 @@ open:SetScript("OnClick", function()
     if B.Toggle then B.Toggle() end
 end)
 
+-- the theme: its own page in the BoxerUI window
+local theme = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+theme:SetSize(200, 26); theme:SetPoint("LEFT", open, "RIGHT", 10, 0)
+theme:SetText("Pick a theme")
+theme:SetScript("OnClick", function()
+    if HideUIPanel and SettingsPanel then pcall(HideUIPanel, SettingsPanel) end
+    if B.Toggle then
+        local w = _G.BoxerUIWindow
+        if not (w and w:IsShown()) then B.Toggle() end
+        if _G.BoxerUIWindow and _G.BoxerUIWindow.GoTab then _G.BoxerUIWindow.GoTab({ key = "theme" }) end
+    end
+end)
+
 -- the sections, as buttons that open the BoxerUI window on that page
 local GROUPS = {
     { "Look & layout", { "glass" } }, { "Screen", { "pillbox" } }, { "Chat & people", { "gabby", "heyo" } },
@@ -49,11 +63,13 @@ local GROUPS = {
     { "Combat", { "deepster", "pallyative", "lazyshaman" } }, { "Map & world", { "cubbyhole", "truenorth", "lazyrider" } },
     { "More", { "bragbook", "extras" } },
 }
+local headings = {}
 local prev = open
 local labelled = {}
 for _, g in ipairs(GROUPS) do
     local h = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    h:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -14); h:SetText(g[1]:upper()); h:SetTextColor(0.31, 0.82, 0.77)
+    h:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -14); h:SetText(g[1]:upper()); h:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
+    headings[#headings + 1] = h
     prev = h
     local x = 0
     for _, key in ipairs(g[2]) do
@@ -78,6 +94,8 @@ end
 
 -- the names come from the BoxerUI window, which loads after this file: filled in when the page is shown
 panel:SetScript("OnShow", function()
+    mark:SetVertexColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.08)
+    for _, h in ipairs(headings) do h:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3]) end
     for _, e in ipairs(labelled) do
         if e.m and B.ModuleLabel then e.b:SetText(B.ModuleLabel(e.m)) end
         if e.m then e.b:SetEnabled(B.Loaded(e.m)) end

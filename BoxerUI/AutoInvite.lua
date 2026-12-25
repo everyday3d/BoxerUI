@@ -52,3 +52,88 @@ ev:SetScript("OnEvent", function(_, _, name, _, _, _, _, _, guid)
     if not (issecretvalue and issecretvalue(name)) and name then B.Print("joined " .. name .. "'s group (your " .. who .. ")") end
 end)
 pcall(ev.RegisterEvent, ev, "PARTY_INVITE_REQUEST")
+
+--------------------------------------------------------------------------------
+-- Thanks for buffs: a /thank (or a bow, cheer, hello) at a player outside your group who gives you a long buff. Off to
+-- start with. Only an emote: the game will not let an addon say a chat line without a key press.
+--------------------------------------------------------------------------------
+local EMOTES = { "THANK", "BOW", "CHEER", "HELLO" }
+local NAMES = { "thank", "bow", "cheer", "hello" }
+local thanked, waiting, last, quietUntil = {}, {}, -1000, 0
+
+function B.ThanksOn() return B.DB().thanks == true end
+function B.SetThanks(on) B.DB().thanks = on and true or false end
+function B.ThanksEmote() return B.DB().thanksEmote or 1 end
+function B.SetThanksEmote(i) B.DB().thanksEmote = (i - 1) % #EMOTES + 1 end
+function B.ThanksWord(i) return "/" .. (NAMES[i] or "thank") end
+
+local function Hidden(...) return issecretvalue and ((...) ~= nil) and issecretvalue((...)) end
+local function Now() return GetTime and GetTime() or 0 end
+local function Fighting() return InCombatLockdown and InCombatLockdown() end
+local function OtherDoesIt()
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    return loaded and loaded("OneForAll") and true or false
+end
+local function InGroup(guid)
+    if not (UnitGUID and IsInGroup and IsInGroup()) then return false end
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, raid and 40 or 4 do
+        local g = UnitGUID((raid and "raid" or "party") .. i)
+        if not Hidden(g) and g == guid then return true end
+    end
+    return false
+end
+
+local function Say(guid)
+    local name = waiting[guid]
+    if not name then return end
+    if not B.ThanksOn() then waiting[guid] = nil return end
+    -- in a fight, or just after another: a little later
+    if Fighting() or Now() - last < 3 then
+        if C_Timer and C_Timer.After then C_Timer.After(3, function() Say(guid) end) end
+        return
+    end
+    waiting[guid] = nil
+    thanked[guid], last = Now(), Now()
+    local token = EMOTES[B.ThanksEmote()] or "THANK"
+    if C_ChatInfo and C_ChatInfo.PerformEmote then pcall(C_ChatInfo.PerformEmote, token, name)
+    elseif DoEmote then pcall(DoEmote, token, name) end
+end
+
+-- one buff the game has just told us about
+function B.ThankFor(a)
+    if not B.ThanksOn() or OtherDoesIt() or Fighting() or Now() < quietUntil or type(a) ~= "table" then return false end
+    local helpful, duration, expires, id = a.isHelpful, a.duration, a.expirationTime, a.auraInstanceID
+    if Hidden(helpful) or Hidden(duration) or Hidden(expires) or Hidden(id) then return false end
+    if not helpful or type(duration) ~= "number" or type(expires) ~= "number" then return false end
+    if duration <= 120 or math.abs(expires - duration - Now()) > 3 then return false end
+    local guid
+    if C_UnitAuras and C_UnitAuras.GetAuraCasterGUID and id then
+        local ok, v = pcall(C_UnitAuras.GetAuraCasterGUID, "player", id)
+        if ok then guid = v end
+    end
+    local unit = a.sourceUnit
+    if not guid and not Hidden(unit) and type(unit) == "string" and UnitGUID then guid = UnitGUID(unit) end
+    if Hidden(guid) or type(guid) ~= "string" or not guid:find("^Player%-") then return false end
+    if (UnitGUID and guid == UnitGUID("player")) or InGroup(guid) or waiting[guid] then return false end
+    if thanked[guid] and Now() - thanked[guid] < 300 then return false end
+    local name
+    if GetPlayerInfoByGUID then local ok, v = pcall(function() return (select(6, GetPlayerInfoByGUID(guid))) end); if ok then name = v end end
+    if Hidden(name) or type(name) ~= "string" or name == "" then return false end
+    waiting[guid] = name
+    if C_Timer and C_Timer.After then C_Timer.After(1, function() Say(guid) end) else Say(guid) end
+    return true
+end
+
+local buffs = CreateFrame("Frame")
+B.thanksEvents = buffs
+buffs:SetScript("OnEvent", function(_, event, _, info)
+    -- after a loading screen the game reports every buff again: wait for quiet
+    if event == "PLAYER_ENTERING_WORLD" then quietUntil = Now() + 6 return end
+    if type(info) ~= "table" or Hidden(info.isFullUpdate) or info.isFullUpdate then return end
+    local added = info.addedAuras
+    if Hidden(added) or type(added) ~= "table" then return end
+    for _, a in ipairs(added) do pcall(B.ThankFor, a) end
+end)
+pcall(buffs.RegisterEvent, buffs, "PLAYER_ENTERING_WORLD")
+if buffs.RegisterUnitEvent then pcall(buffs.RegisterUnitEvent, buffs, "UNIT_AURA", "player") end

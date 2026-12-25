@@ -1,4 +1,5 @@
 -- Made from Gabby\Window.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Gabby's own chat window, in place of the game's. A rounded panel with pill tabs and a pill to type in.
 -- It began as BoxerUI's LazyChat and is now Gabby's own (BoxerUI keeps its copy).
 -- The game still receives and words every message: whatever it writes into its first chat window is copied into mine and
@@ -42,7 +43,7 @@ local function Wide(text, pad, size) return math.max(30, math.floor(pad + #text 
 local THEMES = {
     navy = { name = "Navy", edge = { 0.62, 0.76, 1 }, fill = { 0.08, 0.11, 0.27 }, fillA = 0.96, off = { 0.11, 0.15, 0.34 }, offRim = { 0.44, 0.56, 0.82 },
              on = { 0.28, 0.47, 0.84 }, onRim = { 0.84, 0.9, 1 }, hot = { 0.72, 0.52, 0.1 }, hotRim = { 1, 0.85, 0.3 } },
-    glass = { name = "Glass", edge = { 0.2, 0.84, 0.75 }, fill = { 0.035, 0.06, 0.09 }, fillA = 0.82, off = { 0.05, 0.10, 0.13 }, offRim = { 0.13, 0.42, 0.40 },
+    glass = { name = "Glass", edge = BoxerUIAccent, fill = { 0.035, 0.06, 0.09 }, fillA = 0.82, off = { 0.05, 0.10, 0.13 }, offRim = { 0.13, 0.42, 0.40 },
               on = { 0.07, 0.34, 0.33 }, onRim = { 0.35, 0.96, 0.86 }, hot = { 0.62, 0.45, 0.08 }, hotRim = { 1, 0.85, 0.3 } },
     dark = { name = "Dark", edge = { 0.5, 0.5, 0.52 }, fill = { 0.05, 0.05, 0.06 }, fillA = 0.96, off = { 0.09, 0.09, 0.10 }, offRim = { 0.34, 0.34, 0.36 },
              on = { 0.22, 0.22, 0.25 }, onRim = { 0.85, 0.85, 0.88 }, hot = { 0.6, 0.45, 0.1 }, hotRim = { 1, 0.85, 0.3 } },

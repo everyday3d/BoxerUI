@@ -1,4 +1,5 @@
 -- Made from TrueNorth\CompassBar.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The compass bar itself: the frame, and putting markers on it. Shared with the ForeverLazyCompass addon (this file, CompassExtras.lua
 -- and the tombstone picture are copied there by tools/sync_compass.ps1), so a fix here is a fix in both.
 --   addon.CompassMake(frameName)                            the bar
@@ -143,9 +144,9 @@ local ROW, WIDE = 40, 300
 local function PickerMarks()
     local _, at = addon.CompassSkin(addon.GetDB())
     for i, row in ipairs(picker.rows) do
-        row:SetBackdropBorderColor(0.31, 0.82, 0.77, i == at and 1 or 0)
+        row:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], i == at and 1 or 0)
         row.name:SetText(SKINS[i].name)
-        if i == at then row.name:SetTextColor(0.31, 0.82, 0.77) else row.name:SetTextColor(0.85, 0.87, 0.92) end
+        if i == at then row.name:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3]) else row.name:SetTextColor(0.85, 0.87, 0.92) end
     end
 end
 local function BuildPicker()
@@ -155,7 +156,7 @@ local function BuildPicker()
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
     f:SetBackdrop({ bgFile = white, edgeFile = white, edgeSize = 1 })
-    f:SetBackdropColor(0.04, 0.05, 0.09, 0.95); f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.6)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.95); f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.6)
     f:EnableMouse(true); f:SetMovable(true); f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
@@ -181,7 +182,7 @@ local function BuildPicker()
         end
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetPoint("LEFT", art, "RIGHT", 10, 0)
-        local over = row:CreateTexture(nil, "HIGHLIGHT"); over:SetAllPoints(); over:SetColorTexture(0.31, 0.82, 0.77, 0.15)
+        local over = row:CreateTexture(nil, "HIGHLIGHT"); over:SetAllPoints(); over:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.15)
         row:SetScript("OnClick", function() addon.CompassSetSkin(skin.key); PickerMarks() end)
         f.rows[i] = row
     end

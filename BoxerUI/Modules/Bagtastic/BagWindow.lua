@@ -1,4 +1,5 @@
 -- Made from Bagtastic\BagWindow.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- One bag window for everything, with the useful parts of Bagnon:
 --   * all your bags in one window (columns you can change), free slots and money
 --   * a search box that dims what does not match, coloured borders for quality and quest items
@@ -245,7 +246,7 @@ local function AskName(itemID)
         f:SetFrameStrata("FULLSCREEN_DIALOG")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                         insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.04, 0.04, 0.06, 0.97)
+        f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.97)
         if addon.Look then addon.Look.Backdrop(f, 0.97) end
         local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         title:SetPoint("TOP", 0, -10)
@@ -432,7 +433,7 @@ local function BuildNow()
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); SavePos() end)
     frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                         insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    frame:SetBackdropColor(0.04, 0.04, 0.06, (DB() and DB().bagsAlpha) or 0.92)
+    frame:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], (DB() and DB().bagsAlpha) or 0.92)
     frame:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
     if addon.Look then addon.Look.Backdrop(frame, (DB() and DB().bagsAlpha) or 0.92) end
     local pos = DB() and DB().bagsPos
@@ -493,7 +494,7 @@ local function BuildNow()
     panel:SetPoint("TOPRIGHT", frame, "TOPLEFT", -4, 0)
     panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                         insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    panel:SetBackdropColor(0.04, 0.04, 0.06, 0.95)
+    panel:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.95)
     panel:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
     if addon.Look then addon.Look.Backdrop(panel, 0.95) end
     panel:Hide()
@@ -526,7 +527,7 @@ local function BuildNow()
     Row(5, function() return "Item size: " .. SZ end,
         function() local v = (DB().bagsItemSize or 37) + 5; if v > 47 then v = 27 end; DB().bagsItemSize = v end)
     Row(6, function() return "Background: " .. math.floor(((DB().bagsAlpha or 0.92) * 100) + 0.5) .. "%" end,
-        function() local v = (DB().bagsAlpha or 0.92); v = (v >= 0.99) and 0.4 or (v < 0.6 and 0.7 or (v < 0.9 and 0.92 or 1)); DB().bagsAlpha = v; frame:SetBackdropColor(0.04, 0.04, 0.06, v) end)
+        function() local v = (DB().bagsAlpha or 0.92); v = (v >= 0.99) and 0.4 or (v < 0.6 and 0.7 or (v < 0.9 and 0.92 or 1)); DB().bagsAlpha = v; frame:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], v) end)
     Row(7, function() return "Item level on gear: " .. ((DB().bagsItemLevel ~= false) and "on" or "off") end,
         function() if DB().bagsItemLevel == false then DB().bagsItemLevel = nil else DB().bagsItemLevel = false end end)
     Row(8, function() return "Layout: " .. (ByCat() and "by category" or "bag order") end,
@@ -645,7 +646,7 @@ local function BuildNow()
         row:SetPoint("TOPLEFT", 3, -3 - (i - 1) * SIDE_ROW)
         row.back = row:CreateTexture(nil, "BACKGROUND")
         row.back:SetAllPoints()
-        row.back:SetColorTexture(0.2, 0.84, 0.75, 0.22)
+        row.back:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.22)
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(16, 16)
         row.icon:SetPoint("LEFT", 4, 0)
@@ -977,8 +978,8 @@ local function BuildSplitBox()
     box:SetClampedToScreen(true)
     box:EnableMouse(true)
     box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    box:SetBackdropColor(0.04, 0.04, 0.06, 0.96)
-    box:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.9)
+    box:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.96)
+    box:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     box.title = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     box.title:SetPoint("TOPLEFT", 10, -9)
     box.title:SetWidth(190)

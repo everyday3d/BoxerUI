@@ -1,4 +1,5 @@
 -- Made from GlassSkin\Skins.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The game's windows in glass. WoW Forever has the newer windows (built from named art), so most of the work is done by
 -- G.Window in Deep.lua; this file says which windows, and adds what each one needs on top (gear glows, readable quest text).
 -- Old-style windows, if a game has them, get the plain panel instead.
@@ -487,7 +488,7 @@ G.Skin("chat", function()
             end
             local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\glass\\"
             local fill = G.Slice(tab, MEDIA .. "panel", "BACKGROUND", -8, 8)
-            fill:SetColor(0.060, 0.090, 0.140, 0.85); fill:Place(2, 9, 2, 3)
+            fill:SetColor(0.060 * BoxerUITint[1], 0.090 * BoxerUITint[2], 0.140 * BoxerUITint[3], 0.85); fill:Place(2, 9, 2, 3)
             local edge = G.Slice(tab, MEDIA .. "edge", "BACKGROUND", -7, 8)
             edge:SetColor(1, 1, 1, 0.35); edge:Place(2, 9, 2, 3)
             -- the game fades idle tabs to almost nothing, too faint to read without their art: keep them at least this bright
@@ -562,7 +563,7 @@ G.Skin("dominos", function()
         local icon = b.icon or b.Icon or _G[name .. "Icon"]
         if icon and icon.SetTexCoord then icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
         local fill = G.Slice(b, MEDIA .. "panel", "BACKGROUND", -8, 8)
-        fill:SetColor(0.060, 0.090, 0.140, 0.80); fill:Place(0, 0, 0, 0)
+        fill:SetColor(0.060 * BoxerUITint[1], 0.090 * BoxerUITint[2], 0.140 * BoxerUITint[3], 0.80); fill:Place(0, 0, 0, 0)
         local edge = G.Slice(b, MEDIA .. "edge", "ARTWORK", 2, 8)
         edge:SetColor(1, 1, 1, 0.45); edge:Place(0, 0, 0, 0)
         b.glassSlot = { fill = fill, edge = edge }
@@ -574,7 +575,7 @@ G.Skin("dominos", function()
         if not b or b.glassSlot or not _G["Dominos" .. name .. "MicroButtonContainer"] then return end
         G.Gone(b.Background); G.Gone(b.PushedBackground)
         local fill = G.Slice(b, MEDIA .. "panel", "BACKGROUND", -8, 8)
-        fill:SetColor(0.060, 0.090, 0.140, 0.85); fill:Place(1, 1, 1, 1)
+        fill:SetColor(0.060 * BoxerUITint[1], 0.090 * BoxerUITint[2], 0.140 * BoxerUITint[3], 0.85); fill:Place(1, 1, 1, 1)
         local edge = G.Slice(b, MEDIA .. "edge", "OVERLAY", 6, 8)
         edge:SetColor(1, 1, 1, 0.45); edge:Place(1, 1, 1, 1)
         b.glassSlot = { fill = fill, edge = edge }
@@ -586,7 +587,7 @@ G.Skin("dominos", function()
         for _, seg in ipairs(f.segments or {}) do if seg.bg and seg.bg.SetAlpha then seg.bg:SetAlpha(0.15) end end
         if f.glassSlot then return end
         local fill = G.Slice(f, MEDIA .. "panel", "BACKGROUND", -8, 6)
-        fill:SetColor(0.060, 0.090, 0.140, 0.85); fill:Place(-2, -2, -2, -2)
+        fill:SetColor(0.060 * BoxerUITint[1], 0.090 * BoxerUITint[2], 0.140 * BoxerUITint[3], 0.85); fill:Place(-2, -2, -2, -2)
         local edge = G.Slice(f.overlay or f, MEDIA .. "edge", "ARTWORK", 2, 6)
         edge:SetColor(1, 1, 1, 0.45); edge:Place(-2, -2, -2, -2)
         f.glassSlot = { fill = fill, edge = edge }
@@ -849,7 +850,7 @@ G.Skin("minimap", function()
         return f, t
     end
     local shadow, shadowTex = Disc(UIParent, 2, 4.5)
-    shadowTex:SetColorTexture(0.03, 0.05, 0.09, 0.85)
+    shadowTex:SetColorTexture(0.03 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.85)
     local ring, ringTex = Disc(UIParent, 1, 2)
     local function Colour()
         local r, g, b = G.Accent()
@@ -901,7 +902,7 @@ G.Skin("minimap", function()
             plate = CreateFrame("Frame", nil, holder, "BackdropTemplate")
             local white = "Interface\\Buttons\\WHITE8X8"
             plate:SetBackdrop({ bgFile = white, edgeFile = white, edgeSize = 1 })
-            plate:SetBackdropColor(0.04, 0.05, 0.09, 0.9)
+            plate:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.9)
             -- under the words, which sit on frames of their own
             plate:SetFrameLevel(math.max(0, (holder:GetFrameLevel() or 1) - 1))
             local function Edge()
@@ -935,6 +936,7 @@ G.Skin("minimap", function()
         pcall(Header)
         ring:Show(); shadow:Show()
         pcall(Strip)
+        if host.B.MinimapPanelOn and host.B.MinimapPanelOn() then ring:Hide(); shadow:Hide(); if plate then plate:Hide() end end
     end)
 end)
 --------------------------------------------------------------------------------
@@ -1117,7 +1119,7 @@ G.Skin("buffs", function()
         box:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
         box:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
         local back = G.Own(box, "BACKGROUND", -8)
-        back:SetColorTexture(0.04, 0.05, 0.09, 0.85); back:SetAllPoints()
+        back:SetColorTexture(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.85); back:SetAllPoints()
         box:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
         if not debuff then
             local rim = CreateFrame("Frame", nil, b)

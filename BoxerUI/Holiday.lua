@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Holiday cards: the boxer says Merry Christmas on December 25 and Happy New Year on January 1. Each shows by itself once
 -- that day (snow falls on one, fireworks go off on the other; remembered for the whole account), also if midnight arrives while you are playing, and never in a fight or on
 -- top of the welcome tour. /boxer xmas and /boxer newyear show them again any time.
@@ -5,7 +6,7 @@ local ADDON, ns = ...
 local B = ns.B
 
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
-local teal = { 0.31, 0.82, 0.77 }
+local teal = BoxerUIAccent
 
 local DAYS = {
     ["12-25"] = { key = "christmas", title = "Merry Christmas!", colour = { 0.95, 0.36, 0.36 },
@@ -55,7 +56,7 @@ end
 -- fireworks over the New Year card: each rocket is a ring of sparks that flies out, sags and fades, then goes off again
 -- somewhere else
 local ROCKETS, SPARKS, LIFE = 5, 18, 1.6
-local COLOURS = { { 0.96, 0.78, 0.38 }, { 0.31, 0.82, 0.77 }, { 0.93, 0.52, 0.57 }, { 0.62, 0.50, 0.95 }, { 1, 1, 1 } }
+local COLOURS = { { 0.96, 0.78, 0.38 }, BoxerUIAccent, { 0.93, 0.52, 0.57 }, { 0.62, 0.50, 0.95 }, { 1, 1, 1 } }
 
 local function Launch(r, wait)
     r.age = -wait                                        -- still waiting while this is below nought
@@ -115,7 +116,7 @@ local function Show(day)
         card:SetPoint("CENTER", 0, 40)
         card:SetFrameStrata("FULLSCREEN_DIALOG"); card:SetToplevel(true)
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-        card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
+        card:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
         card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
         card:SetScript("OnDragStart", function(self) self:StartMoving() end)
         card:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)

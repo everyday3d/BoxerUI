@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's experience bar and game menu.
 --   * a slim glass experience bar along the bottom of the screen (rested XP shown as a lighter band behind it);
 --     the game's own experience / reputation bar is put away so there is only one
@@ -181,13 +182,13 @@ local function BuildXP()
     bar:EnableMouse(true)
     bar.edge = bar:CreateTexture(nil, "BACKGROUND")
     bar.edge:SetAllPoints()
-    bar.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+    bar.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     local inner = CreateFrame("Frame", nil, bar)
     inner:SetPoint("TOPLEFT", 1, -1); inner:SetPoint("BOTTOMRIGHT", -1, 1)
     bar.inner = inner
     bar.back = inner:CreateTexture(nil, "BACKGROUND")
     bar.back:SetAllPoints()
-    bar.back:SetColorTexture(0.03, 0.05, 0.08, 0.92)
+    bar.back:SetColorTexture(0.03 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.92)
     bar.text = inner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     bar.text:SetPoint("CENTER")
     bar.rest = bar:CreateTexture(nil, "BORDER")
@@ -195,7 +196,7 @@ local function BuildXP()
     bar.rest:SetColorTexture(0.25, 0.55, 0.9, 0.55)
     bar.fill = bar:CreateTexture(nil, "ARTWORK")
     bar.fill:SetParent(inner); bar.fill:SetPoint("TOPLEFT"); bar.fill:SetPoint("BOTTOMLEFT")
-    bar.fill:SetColorTexture(0.31, 0.82, 0.77, 0.95)
+    bar.fill:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.95)
     bar:SetScript("OnSizeChanged", function() B.XPRefresh() end)
     bar:SetScript("OnEnter", function(self) B.XPTip(self) end)
     bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -431,7 +432,7 @@ local function Row(i)
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.text:SetPoint("LEFT", 4, 0)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints(); hl:SetColorTexture(0.31, 0.82, 0.77, 0.25)
+    hl:SetAllPoints(); hl:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.25)
     b:HookScript("PostClick", function()
         if not (InCombatLockdown and InCombatLockdown()) then panel:Hide() end
     end)
@@ -445,15 +446,15 @@ local function Build(gear)
     panel:SetClampedToScreen(true)
     panel:EnableMouse(true)
     panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    panel:SetBackdropColor(0.04, 0.05, 0.08, 0.96)
-    panel:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7)
+    panel:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.96)
+    panel:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
     panel:SetPoint("BOTTOMRIGHT", gear, "TOPRIGHT", 0, 6)
     local more = CreateFrame("Button", nil, panel)
     more:SetSize(170, 20)
     more.text = more:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     more.text:SetPoint("LEFT", 4, 0); more.text:SetText("More...")
     local hl = more:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints(); hl:SetColorTexture(0.31, 0.82, 0.77, 0.25)
+    hl:SetAllPoints(); hl:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.25)
     more:SetScript("OnClick", function()
         if not (InCombatLockdown and InCombatLockdown()) then panel:Hide() end
         OpenMore(gear)
@@ -549,10 +550,10 @@ local function BuildMenu()
     menuBtn:SetFrameStrata("MEDIUM")
     menuBtn.back = menuBtn:CreateTexture(nil, "BACKGROUND")
     menuBtn.back:SetAllPoints()
-    menuBtn.back:SetColorTexture(0.06, 0.09, 0.14, 0.9)
+    menuBtn.back:SetColorTexture(0.06 * BoxerUITint[1], 0.09 * BoxerUITint[2], 0.14 * BoxerUITint[3], 0.9)
     menuBtn.edge = menuBtn:CreateTexture(nil, "BORDER")
     menuBtn.edge:SetPoint("TOPLEFT", -1, 1); menuBtn.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-    menuBtn.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+    menuBtn.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     menuBtn.back:SetDrawLayer("ARTWORK")
     menuBtn.icon = menuBtn:CreateTexture(nil, "OVERLAY")
     menuBtn.icon:SetPoint("TOPLEFT", 2, -2); menuBtn.icon:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -680,12 +681,12 @@ function B.StanceUpdate()
     local main = B.stanceMain
     if main then
         if n == 0 then main.icon:SetTexture(134414) else main.icon:SetTexture((StanceInfo(now > 0 and now or 1))) end
-        if now > 0 then main.edge:SetColorTexture(1, 0.82, 0.3, 1) else main.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9) end
+        if now > 0 then main.edge:SetColorTexture(1, 0.82, 0.3, 1) else main.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9) end
     end
     for i, b in ipairs(stanceBtns) do
         if i <= n then
             b.icon:SetTexture((StanceInfo(i)))
-            if i == now then b.edge:SetColorTexture(1, 0.82, 0.3, 1) else b.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9) end
+            if i == now then b.edge:SetColorTexture(1, 0.82, 0.3, 1) else b.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9) end
         end
     end
 end
@@ -929,7 +930,7 @@ function B.BuildHearthButton()
     b:SetFrameStrata("MEDIUM")
     b.edge = b:CreateTexture(nil, "BORDER")
     b.edge:SetPoint("TOPLEFT", -1, 1); b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-    b.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+    b.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.icon:SetTexture(134414)                     -- the hearthstone
@@ -937,7 +938,7 @@ function B.BuildHearthButton()
     -- the tick: a dark disc behind, the green tick, and a second one added on top so it glows
     b.tickBack = b:CreateTexture(nil, "OVERLAY", nil, 1)
     b.tickBack:SetSize(17, 17); b.tickBack:SetPoint("BOTTOMRIGHT", 5, -5)
-    b.tickBack:SetColorTexture(0.02, 0.1, 0.04, 0.9)
+    b.tickBack:SetColorTexture(0.02 * BoxerUITint[1], 0.1 * BoxerUITint[2], 0.04 * BoxerUITint[3], 0.9)
     b.tick = b:CreateTexture(nil, "OVERLAY", nil, 2)
     b.tick:SetSize(22, 22); b.tick:SetPoint("CENTER", b.tickBack, "CENTER")
     b.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
@@ -1007,9 +1008,9 @@ do
         b:SetFrameStrata("MEDIUM")
         b.edge = b:CreateTexture(nil, "BORDER")
         b.edge:SetPoint("TOPLEFT", -1, 1); b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-        b.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+        b.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
         b.back = b:CreateTexture(nil, "BORDER", nil, 1)
-        b.back:SetAllPoints(); b.back:SetColorTexture(0.05, 0.09, 0.14, 1)
+        b.back:SetAllPoints(); b.back:SetColorTexture(0.05 * BoxerUITint[1], 0.09 * BoxerUITint[2], 0.14 * BoxerUITint[3], 1)
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetAllPoints(); b.icon:SetTexture(tex)
         b.note = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1159,7 +1160,7 @@ function B.BuildBagButton()
     bagBtn:SetFrameStrata("MEDIUM")
     bagBtn.edge = bagBtn:CreateTexture(nil, "BORDER")
     bagBtn.edge:SetPoint("TOPLEFT", -1, 1); bagBtn.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-    bagBtn.edge:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+    bagBtn.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     bagBtn.icon = bagBtn:CreateTexture(nil, "ARTWORK")
     bagBtn.icon:SetAllPoints()
     bagBtn.icon:SetTexture("Interface\\Buttons\\Button-Backpack-Up")
@@ -1211,7 +1212,7 @@ local function StripFrame()
         s:SetHeight(30)
         s.line = s:CreateTexture(nil, "ARTWORK")
         s.line:SetPoint("BOTTOMLEFT", 0, -3); s.line:SetPoint("BOTTOMRIGHT", 0, -3); s.line:SetHeight(1)
-        s.line:SetColorTexture(0.31, 0.82, 0.77, 0.35)
+        s.line:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.35)
         rp.boxerStrip = s
     end
     return s
@@ -1365,7 +1366,7 @@ local function BrightTabs()
             end
             local back = tab:CreateTexture(nil, "BACKGROUND", nil, -1)
             back:SetPoint("TOPLEFT", 2, -3); back:SetPoint("BOTTOMRIGHT", -2, 2)
-            back:SetColorTexture(0.05, 0.09, 0.14, 0.95)
+            back:SetColorTexture(0.05 * BoxerUITint[1], 0.09 * BoxerUITint[2], 0.14 * BoxerUITint[3], 0.95)
         end
     end
 end

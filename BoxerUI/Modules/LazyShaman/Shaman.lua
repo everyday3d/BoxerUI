@@ -1,4 +1,5 @@
 -- Made from LazyShaman\Shaman.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Shaman helpers. Everything is off until ticked (options, My class) and only works on a shaman.
 --   totem bar      your four totems with time left; left-click an element drops the totem picked for it. Point at an element
 --                  and all its totems pop out: left-click one drops it and keeps it as the pick, right-click only picks it.
@@ -392,7 +393,7 @@ end
 -- The panel holds spell buttons, so in a fight only the game's secure code may show or hide it: the tab does that with a
 -- small secure snippet (point at it: open; move away: closed). Out of a fight it slides, and a click on the tab pins it.
 --------------------------------------------------------------------------------
-local TEAL = { 0.31, 0.82, 0.77 }
+local TEAL = BoxerUIAccent
 local DOCK, SLIDE = 24, 0.18
 local tab, slide, away, plain          -- slide = { t, out }
 local function Fold() local o = Own(); return o ~= nil and o.shamFold ~= false end
@@ -400,7 +401,7 @@ local function Glass(f, alpha)
     if not f.SetBackdrop then return end
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.04, 0.05, 0.08, alpha)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], alpha)
     f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.8)
 end
 local function Height() return DB().pos and DB().pos.shamFold or -80 end

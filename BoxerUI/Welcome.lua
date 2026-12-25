@@ -1,9 +1,10 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's welcome tour: a short walk round the screen, one card at a time, with a glowing outline round the part being talked
 -- about. Opens once on a first run (before What's new), and any time with /boxer welcome or the Tour button in the BoxerUI window.
 local ADDON, ns = ...
 local B = ns.B
 
-local teal = { 0.31, 0.82, 0.77 }
+local teal = BoxerUIAccent
 local gold = { 0.96, 0.78, 0.38 }
 
 local function Named(...)
@@ -153,7 +154,7 @@ function B.Welcome(step)
         card:SetPoint("CENTER", 0, 100)
         card:SetFrameStrata("FULLSCREEN_DIALOG")
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-        card:SetBackdropColor(0.05, 0.07, 0.11, 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
+        card:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
         card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
         card:SetScript("OnDragStart", function(self) self:StartMoving() end)
         card:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)

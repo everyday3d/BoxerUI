@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Dungeon quest prep: pick a dungeon and see every quest for it that your character can do, what you have finished, and the
 -- next step for the rest (who to see and where). Uses the quest data that comes with our compass, and the game's own pictures
 -- of each dungeon. Idea from OneForAll (Smoergi).
@@ -155,7 +156,7 @@ end
 local GROUPS = {
     { "todo", "Go and fetch", "Interface\\GossipFrame\\AvailableQuestIcon", { 1, 0.82, 0.35 } },
     { "have", "In your log", "Interface\\GossipFrame\\ActiveQuestIcon", { 0.49, 0.89, 0.55 } },
-    { "done", "Completed", "Interface\\RaidFrame\\ReadyCheck-Ready", { 0.31, 0.82, 0.77 } },
+    { "done", "Completed", "Interface\\RaidFrame\\ReadyCheck-Ready", BoxerUIAccent },
     { "later", "Later", "Interface\\PetBattles\\PetBattle-LockIcon", { 0.55, 0.6, 0.65 } },
 }
 
@@ -238,7 +239,7 @@ local chosen, ui
 local function Panel(parent, r, g, b, a)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(r, g, b, a); f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.25)
+    f:SetBackdropColor(r, g, b, a); f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.25)
     return f
 end
 
@@ -265,7 +266,7 @@ local function Picture(parent, shade)
     art:SetPoint("TOPLEFT", 1, -1); art:SetPoint("BOTTOMRIGHT", -1, 1)
     local dim = parent:CreateTexture(nil, "BACKGROUND", nil, 2)
     dim:SetPoint("TOPLEFT", 1, -1); dim:SetPoint("BOTTOMRIGHT", -1, 1)
-    dim:SetColorTexture(0.02, 0.04, 0.07, shade)
+    dim:SetColorTexture(0.02 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.07 * BoxerUITint[3], shade)
     return art, dim
 end
 
@@ -353,12 +354,12 @@ local function Show()
         local done, all = Tally(e)
         local colour = e.level > level + 3 and "|cffd98080" or (e.level < level - 5 and "|cff8a96a0" or "|cffffd35a")
         row.name:SetText(e.name)
-        row.count:SetText(colour .. "level " .. e.level .. "|r   " .. (done == all and "|cff4fd1c4all done|r" or (done .. "/" .. all .. " done")))
+        row.count:SetText(colour .. "level " .. e.level .. "|r   " .. (done == all and "|cff" .. BoxerUIAccent.hex .. "all done|r" or (done .. "/" .. all .. " done")))
         Paint(row.art, e.name)
         if chosen == e then
-            row.dim:SetColorTexture(0.02, 0.10, 0.12, 0.35); row:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+            row.dim:SetColorTexture(0.02 * BoxerUITint[1], 0.10 * BoxerUITint[2], 0.12 * BoxerUITint[3], 0.35); row:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
         else
-            row.dim:SetColorTexture(0.02, 0.04, 0.07, 0.68); row:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.2)
+            row.dim:SetColorTexture(0.02 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.07 * BoxerUITint[3], 0.68); row:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.2)
         end
     end
     if not chosen then return end
@@ -455,7 +456,7 @@ local function Build(f)
     local track = card:CreateTexture(nil, "BORDER")
     track:SetPoint("BOTTOMLEFT", 1, 1); track:SetSize(RIGHT - 2, 8); track:SetColorTexture(0, 0, 0, 0.7)
     ui.log = card:CreateTexture(nil, "ARTWORK", nil, 1); ui.log:SetPoint("BOTTOMLEFT", 1, 1); ui.log:SetHeight(8); ui.log:SetColorTexture(0.49, 0.89, 0.55, 0.45)
-    ui.fill = card:CreateTexture(nil, "ARTWORK", nil, 2); ui.fill:SetPoint("BOTTOMLEFT", 1, 1); ui.fill:SetHeight(8); ui.fill:SetColorTexture(0.31, 0.82, 0.77, 1)
+    ui.fill = card:CreateTexture(nil, "ARTWORK", nil, 2); ui.fill:SetPoint("BOTTOMLEFT", 1, 1); ui.fill:SetHeight(8); ui.fill:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
     ui.scroll, ui.body = Scroll(f, "BoxerUIPrepQuests", x, TOPCARD + 8, RIGHT, VIEW - TOPCARD - 12)
     if #list == 0 then ui.title:SetText("No quest data"); ui.sum:SetText("Tick Compass & quests on the Add-ons page.") end
 end

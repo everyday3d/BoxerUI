@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI: one home for the whole set. This first piece is the shell: a list of the modules (our addons), whether each one
 -- is installed, a button to open each one's own options, a layout mode that unlocks every frame that can be moved, and a
 -- setup that gives them all the same look. Nothing here draws unit frames, bags or chat: the modules do.
@@ -168,7 +169,7 @@ function B.Report(title, lines)
         f:SetSize(620, 360); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
                         insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.04, 0.04, 0.06, 0.97); f:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+        f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.97); f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
         f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", function(self) self:StartMoving() end)
         f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
@@ -467,12 +468,18 @@ local function Command(msg)
             Info(_G.ExpansionLandingPageMinimapButton, "ExpansionLandingPageMinimapButton")
             Info(_G.QueueStatusButton, "QueueStatusButton")
             Info(_G.Minimap, "Minimap")
-            for _, parent in ipairs({ _G.Minimap, _G.MinimapBackdrop, c }) do
-                if parent and parent.GetChildren then
-                    out[#out + 1] = "-- children of " .. tostring(parent.GetName and parent:GetName() or "?")
-                    for _, ch in ipairs({ parent:GetChildren() }) do Info(ch, "  child") end
+            local seen = {}
+            local function Walk(parent, depth)
+                if not (parent and parent.GetChildren) or seen[parent] then return end
+                seen[parent] = true
+                for _, ch in ipairs({ parent:GetChildren() }) do
+                    local w, h = ch.GetWidth and ch:GetWidth() or 0, ch.GetHeight and ch:GetHeight() or 0
+                    -- quest marks are small: left out, or the list is all marks
+                    if ch.IsShown and ch:IsShown() and w >= 20 and h >= 20 then Info(ch, string.rep("  ", depth) .. (ch.GetObjectType and ch:GetObjectType() or "?")) end
+                    if depth < 4 then Walk(ch, depth + 1) end
                 end
             end
+            Walk(c, 1); Walk(_G.Minimap, 1); Walk(_G.MinimapBackdrop, 1)
             B.Report("Minimap buttons", out)
         elseif rest == "reset" then B.MapIconsReset() else
             -- (see /boxer mapicons list)

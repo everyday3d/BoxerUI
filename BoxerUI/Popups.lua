@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- One boxer look for every popup: dark glass, a teal edge, the dog peeking over the top left corner and his face faint in
 -- the bottom right. Also the small list of lines our window's pages are written with.
 local ADDON, ns = ...
@@ -18,8 +19,8 @@ local function Glass(f)
         Mixin(f, BackdropTemplateMixin)
     end
     f:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.04, 0.05, 0.08, 1)
-    f:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 1)
+    f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
 end
 
 function B.Dress(f)
@@ -40,7 +41,7 @@ function B.Dress(f)
     face:SetAllPoints(); face:SetTexture(MEDIA .. "tile_home")
     local mark = f:CreateTexture(nil, "BORDER")
     mark:SetTexture(MEDIA .. "watermark")
-    mark:SetSize(90, 90); mark:SetPoint("BOTTOMRIGHT", -6, 6); mark:SetVertexColor(0.31, 0.82, 0.77, 0.07)
+    mark:SetSize(90, 90); mark:SetPoint("BOTTOMRIGHT", -6, 6); mark:SetVertexColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.07)
     f.boxerDog = dog
     if f.HookScript then f:HookScript("OnShow", Glass) end
 end
@@ -116,12 +117,12 @@ function B.Lines(parent, x, y, width)
 end
 
 ---------------------------------------------------------------- the look of our pages
-local TEAL = { 0.31, 0.82, 0.77 }
+local TEAL = BoxerUIAccent
 
 function B.Card(parent, w, h)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(0.07, 0.10, 0.15, 0.95); f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.25)
+    f:SetBackdropColor(0.07 * BoxerUITint[1], 0.10 * BoxerUITint[2], 0.15 * BoxerUITint[3], 0.95); f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.25)
     if w then f:SetSize(w, h) end
     f.stripe = f:CreateTexture(nil, "ARTWORK")
     f.stripe:SetPoint("TOPLEFT", 1, -1); f.stripe:SetPoint("BOTTOMLEFT", 1, 1); f.stripe:SetWidth(3)
@@ -180,7 +181,7 @@ function B.GlassButton(b)
     Clear(b)
     local back = b:CreateTexture(nil, "BACKGROUND")
     back:SetPoint("TOPLEFT", 1, -1); back:SetPoint("BOTTOMRIGHT", -1, 1)
-    back:SetColorTexture(0.09, 0.17, 0.23, 0.96)
+    back:SetColorTexture(0.09 * BoxerUITint[1], 0.17 * BoxerUITint[2], 0.23 * BoxerUITint[3], 0.96)
     b.boxerBack = back
     Box(b, 0.55)
     local over = b:CreateTexture(nil, "HIGHLIGHT")
@@ -192,7 +193,7 @@ end
 function B.PawTick(c)
     local back = c:CreateTexture(nil, "BACKGROUND")
     back:SetPoint("TOPLEFT", 4, -4); back:SetPoint("BOTTOMRIGHT", -4, 4)
-    back:SetColorTexture(0.05, 0.08, 0.12, 1)
+    back:SetColorTexture(0.05 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.12 * BoxerUITint[3], 1)
     c.boxerBack = back
     for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledCheckedTexture" }) do
         local t = c[getter] and c[getter](c)

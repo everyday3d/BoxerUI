@@ -1,4 +1,5 @@
 -- Made from BoxerExtras\LevelCard.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The level-up card: when I ding, a card says how that level went (time, quests handed in, distance walked, money, deaths, dungeons),
 -- with a button that puts it in the chat box for me to send. On unless unticked (Options > Extras > Alerts).
 --   /boxer levelcard           the last card again, or how this level is going so far
@@ -174,7 +175,7 @@ local function Make()
     f:RegisterForDrag("LeftButton")
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border", edgeSize = 20,
                     insets = { left = 5, right = 5, top = 5, bottom = 5 } })
-    f:SetBackdropColor(0.05, 0.04, 0.08, 0.94)
+    f:SetBackdropColor(0.05 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.94)
     if addon.Look then addon.Look.Backdrop(f, 0.94) end
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)

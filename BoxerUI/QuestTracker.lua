@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Our own quest tracker, in place of     Questie's (and the game's). What it shows comes from the game's quest log; when
     -- Questie is installed it adds who to hand a finished quest to, and the quest's level where the game gives none.
     -- Off until ticked in Extras. A glass panel that waits past the right edge of the screen and slides out while the mouse is on
@@ -10,7 +11,7 @@
     
     local WHITE = "Interface\\Buttons\\WHITE8X8"
     local EDGE = "Interface\\Tooltips\\UI-Tooltip-Border"
-    local TEAL = { 0.31, 0.82, 0.77 }
+    local TEAL = BoxerUIAccent
     local WIDTH, HEAD, ROOM = 252, 28, 400      -- ROOM: how tall the list may get before it scrolls
 local LIMIT = 40                             -- quests the log holds
     
@@ -196,7 +197,7 @@ local LIMIT = 40                             -- quests the log holds
     
     local function Glass(f, alpha, edge)
         f:SetBackdrop({ bgFile = WHITE, edgeFile = EDGE, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.04, 0.05, 0.09, alpha)
+        f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], alpha)
         f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], edge)
     end
     
@@ -222,7 +223,7 @@ local LIMIT = 40                             -- quests the log holds
         if c then return c end
         c = CreateFrame("Button", nil, body, "BackdropTemplate")
         Glass(c, 0.95, 0.35)
-        c:SetBackdropColor(0.09, 0.13, 0.19, 0.95)
+        c:SetBackdropColor(0.09 * BoxerUITint[1], 0.13 * BoxerUITint[2], 0.19 * BoxerUITint[3], 0.95)
         c.stripe = c:CreateTexture(nil, "ARTWORK")
         c.stripe:SetPoint("TOPLEFT", 5, -6); c.stripe:SetPoint("BOTTOMLEFT", 5, 6); c.stripe:SetWidth(3)
         c.title = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -240,7 +241,7 @@ local LIMIT = 40                             -- quests the log holds
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:AddLine(self.quest.title, 1, 0.82, 0)
             if self.quest.zone then GameTooltip:AddLine(self.quest.zone, 0.7, 0.75, 0.8) end
-            GameTooltip:AddLine("Click to open it, Shift-click to stop tracking it.", 0.31, 0.82, 0.77)
+            GameTooltip:AddLine("Click to open it, Shift-click to stop tracking it.", BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
             GameTooltip:Show()
         end)
         c:SetScript("OnLeave", function(self)
@@ -300,7 +301,7 @@ local LIMIT = 40                             -- quests the log holds
             if not (GameTooltip and self.id) then return end
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.id) end
-            GameTooltip:AddLine(self.quest, 0.31, 0.82, 0.77)
+            GameTooltip:AddLine(self.quest, BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -354,7 +355,7 @@ local LIMIT = 40                             -- quests the log holds
             s.all[#s.all + 1] = x
             return x
         end
-        local function Fill() local x = Tex(); x:SetColorTexture(0.039, 0.051, 0.086, 0.933); return x end
+        local function Fill() local x = Tex(); x:SetColorTexture(0.039 * BoxerUITint[1], 0.051 * BoxerUITint[2], 0.086 * BoxerUITint[3], 0.933); return x end
         local function Line() local x = Tex("BORDER"); x:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 1); return x end
         local function Art(name, upsideDown)
             local x = Tex()
@@ -404,9 +405,16 @@ local LIMIT = 40                             -- quests the log holds
     end
     
     -- against the right edge, as far in as the slide has got; how far down is where it was dragged to
+    -- how far down the drawer starts: where it was dragged to, but never up behind the minimap panel
+    local function Top()
+        local top = DB().top or -330
+        local foot = B.MinimapPanelFoot and B.MinimapPanelFoot()
+        if foot then top = math.min(top, -(foot + CURVE)) end
+        return top
+    end
     local function Place()
         if Fight() then return end
-        local top = DB().top or -330
+        local top = Top()
         local at = 1 - (1 - slide) * (1 - slide)          -- quick at first, gentle at the end
         local past = (1 - at) * (PW - TAB_DEEP)
         frame:ClearAllPoints()
@@ -417,6 +425,7 @@ local LIMIT = 40                             -- quests the log holds
         Edge(tabShape, tab, top, tall, TAB_DEEP)
     end
     function B.TrackerSlide() return slide end
+    function B.TrackerPlace() if frame and tab then Place() end end
     -- out (the panel) or tucked (just the little tab at the edge); "now" skips the sliding
     local function SetOpen(on, now)
         away = 0
@@ -481,7 +490,7 @@ local LIMIT = 40                             -- quests the log holds
     -- how tall the list may be before it scrolls: it stops short of the bars at the bottom of the screen
     local function Room()
         local tall = UIParent:GetHeight() or 768
-        return math.max(160, math.min(ROOM, tall + (DB().top or -330) - HEAD - row - 210))
+        return math.max(160, math.min(ROOM, tall + Top() - HEAD - row - 210))
     end
     
     function B.TrackerDraw()
@@ -582,7 +591,7 @@ local function Build()
     head:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine(DB().pinned and "Staying out. Right-click to let it tuck away." or "Right-click to keep it out.", 0.31, 0.82, 0.77)
+        GameTooltip:AddLine(DB().pinned and "Staying out. Right-click to let it tuck away." or "Right-click to keep it out.", BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
         GameTooltip:AddLine("Drag to move it up or down, click to fold.", 0.7, 0.75, 0.8)
         GameTooltip:Show()
     end)

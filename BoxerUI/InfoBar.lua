@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's info bar: a glass band at the top (or bottom) middle of the screen with the things you want to glance at: clock,
 -- fps and latency, gold, free bag slots, durability, experience, location, mail, friends, guild. It starts empty: right-click it
 -- and tick what should be on it. Pinned it stays open; unpinned it folds up to a small handle and opens while the mouse is on it.
@@ -201,7 +202,7 @@ local CAPX = 0.42
 local function Shape(f, h, suffix)
     local function Tex(file)
         local t = f:CreateTexture(nil, "BACKGROUND")
-        t:SetTexture(MEDIA .. file .. suffix, nil, nil, "TRILINEAR")
+        t:SetTexture(BoxerUIArt and BoxerUIArt(file .. suffix) or (MEDIA .. file .. suffix), nil, nil, "TRILINEAR")
         if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         return t
     end
@@ -338,8 +339,8 @@ local function BuildMenu()
     menu:SetFrameStrata("FULLSCREEN_DIALOG"); menu:SetToplevel(true)
     menu:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
                        insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    menu:SetBackdropColor(0.04, 0.04, 0.06, 1)
-    menu:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+    menu:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 1)
+    menu:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
     menu:EnableMouse(true)
     menu.rows = {}
     menu:Hide()
@@ -377,7 +378,7 @@ function B.InfoMenu()
             line.mark = line:CreateTexture(nil, "ARTWORK")
             line.mark:SetSize(10, 10)
             line.mark:SetPoint("LEFT", 8, 0)
-            line.mark:SetColorTexture(0.31, 0.82, 0.77, 1)
+            line.mark:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
             line.label = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             line.label:SetPoint("LEFT", 26, 0)
             line:SetScript("OnClick", function(self)

@@ -1,4 +1,5 @@
 -- Made from BragBook\OldWindow.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The old style, ticked in the options: a dark glass panel with rounded corners, chapters down the left and one short list at a time. Click a
 -- number to brag about it. Plain lettering and one teal accent: the numbers are the show.
 local ADDON, host = ...
@@ -9,7 +10,7 @@ local ns = host.mods.BragBook
 local addon = ns.addon
 
 local WIDTH, SIDE, ROW, TOP = 470, 118, 22, 62
-local ACCENT = { 0.20, 0.84, 0.75 }
+local ACCENT = BoxerUIAccent
 local INK, FADED, GROUND = { 0.90, 0.92, 0.95 }, { 0.53, 0.58, 0.65 }, { 0.051, 0.071, 0.106, 0.97 }
 local EDGE = { 0.14, 0.19, 0.25, 1 }
 local PLAIN = "Fonts\\FRIZQT__.TTF"

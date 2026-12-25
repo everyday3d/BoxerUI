@@ -1,4 +1,5 @@
 -- Made from Pallyative\Blessings.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Paladin blessings, simply: ONE button buffs the next party member who needs a blessing, and for every class in the group you
 -- choose which blessing it should get (click a class to change it).
 --   /boxer blessings on|off   show or hide the panel     /boxer blessings debug   what the addon sees (spells, buffs, range)
@@ -405,12 +406,12 @@ local function Fold()
     local d = DB()
     return d ~= nil and d.blessPlain ~= true and d.blessFold ~= false
 end
-local TEAL = { 0.31, 0.82, 0.77 }
+local TEAL = BoxerUIAccent
 local function Glass(f, alpha)
     if not f.SetBackdrop then return end
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.04, 0.05, 0.08, alpha)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], alpha)
     f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.8)
 end
 local function Shape(parts)

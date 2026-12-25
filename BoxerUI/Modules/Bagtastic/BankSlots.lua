@@ -1,4 +1,5 @@
 -- Made from Bagtastic\BankSlots.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The bank's bag slots. On this client they are bought, and bags are put into them, in the game's own bank window, which our bank window
 -- replaces. So under our bank window there is one button that brings the game's own bank window back on top, and takes it away again.
 -- (Buying and placing bags is done there, by the game, with its own price and confirmation.)
@@ -185,7 +186,7 @@ local function Build()
     if f.SetBackdrop then
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
                         insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0.04, 0.04, 0.06, 0.95); f:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
+        f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.95); f:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
         if addon.Look then addon.Look.Backdrop(f, 0.95) end
     end
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Starter macros for your class, written for BoxerUI: look at them, add the ones you want, take them off again.
 -- Only the macros we made are ever removed: one of yours with the same name is left alone. Nothing happens in combat.
 local ADDON, ns = ...
@@ -254,11 +255,11 @@ local function Show()
         c.icon:SetTexture(type(art) == "number" and art or "Interface\\Icons\\" .. art)
         c.name:SetText(m[1])
         c.about:SetText(state == "yours" and "|cffffd35aYou already have a macro by this name, so this one is left alone.|r" or m[2])
-        c.body:SetText((m[3]:gsub("\n", "  |cff4fd1c4/|r  ")))
+        c.body:SetText((m[3]:gsub("\n", "  |cff" .. BoxerUIAccent.hex .. "/|r  ")))
         c.go:SetText(state == "added" and "Remove" or "Add")
         for n, pick in ipairs(c.gems or {}) do
             local on = m.gem == B.GEMS[n][1]
-            pick:SetText((on and "|cff4fd1c4" or "|cff8a93a0") .. B.GEMS[n][1] .. "|r")
+            pick:SetText((on and "|cff" .. BoxerUIAccent.hex .. "" or "|cff8a93a0") .. B.GEMS[n][1] .. "|r")
             if on then pick:LockHighlight() else pick:UnlockHighlight() end
             pick:SetShown(m.bodies ~= nil)
         end

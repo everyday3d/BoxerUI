@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's dog tags: silly badges for the things that happen to you. Counted per character from the day BoxerUI has them
 -- (levels and money count what you already have). A tag pops up with a woof when you earn it, the newest shows on the
 -- level-up card, and /boxer tags lists them all.
@@ -63,10 +64,10 @@ local STAY, FADE = 5, 1
 local function Panel(f)
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.04, 0.05, 0.09, 0.95)
+    bg:SetColorTexture(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.95)
     for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
         local e = f:CreateTexture(nil, "BORDER")
-        e:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+        e:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
         e:SetPoint(side[1]); e:SetPoint(side[2])
         if side[1]:sub(1, 3) == side[2]:sub(1, 3) then e:SetHeight(1.5) else e:SetWidth(1.5) end
     end

@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's nameplates (experimental, off to start with): a glass pill over each enemy's plate, with the name, a health bar
 -- that goes by threat, and a cast bar that says what is being cast and whether it can be stopped.
 --
@@ -91,7 +92,7 @@ local function Make()
     f:SetFrameStrata("BACKGROUND")
     local rim = f:CreateTexture(nil, "BACKGROUND")
     rim:SetTexture(MEDIA .. "pill.tga")
-    rim:SetVertexColor(0.31, 0.82, 0.77, 0.9)
+    rim:SetVertexColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     rim:SetPoint("TOPLEFT", -1.5, 1.5); rim:SetPoint("BOTTOMRIGHT", 1.5, -1.5)
     f.rim = rim
     local back = f:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -114,7 +115,7 @@ local function Make()
     cast:SetStatusBarTexture(WHITE)
     cast:SetStatusBarColor(0.95, 0.72, 0.18)
     local cback = cast:CreateTexture(nil, "BACKGROUND")
-    cback:SetAllPoints(); cback:SetColorTexture(0.04, 0.04, 0.06, 0.92)
+    cback:SetAllPoints(); cback:SetColorTexture(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.92)
     -- grey over the bar when the cast cannot be stopped (a value the game may hide: only an alpha is set from it)
     local shield = cast:CreateTexture(nil, "ARTWORK", nil, 2)
     shield:SetAllPoints(); shield:SetColorTexture(0.55, 0.57, 0.62, 1)

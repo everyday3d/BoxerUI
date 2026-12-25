@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Good boy chores, each with its own tick and all off to start with:
 --   repair at a merchant who can (hold Shift as you open them to skip it; your own gold, never the guild's)
 --   restock: /boxer restock 200 [shift-click an item]   keeps that many in your bags, bought from whoever sells it
@@ -186,8 +187,8 @@ local Draw
 
 local function Glass(f, alpha)
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(0.04, 0.05, 0.08, alpha or 0.94)
-    f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.7)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], alpha or 0.94)
+    f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
 end
 
 local function Small(parent, label, w)
@@ -258,7 +259,7 @@ function Draw()
         if row then
             r.icon:SetTexture(row.icon)
             r.name:SetText(row.name)
-            if row.suggested then r.name:SetTextColor(0.31, 0.82, 0.77) else r.name:SetTextColor(1, 1, 1) end
+            if row.suggested then r.name:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3]) else r.name:SetTextColor(1, 1, 1) end
             r.have:SetText("you have " .. (C_Item.GetItemCount(row.id) or 0))
             r.count:SetText(list[row.id] and tostring(list[row.id]) or "0")
             r:Show()

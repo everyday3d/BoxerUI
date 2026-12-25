@@ -1,4 +1,5 @@
 -- Made from BragBook\Core.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Brag Book: the numbers worth showing off, counted from the day it is installed, for each character.
 --   /brag                  open the book
 --   /brag say|party|raid|guild     tell them the highlights (only when I ask)
@@ -601,8 +602,8 @@ function addon.Toast(lines)
         toast:SetFrameStrata("HIGH")
         toast:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
             edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        toast:SetBackdropColor(0.04, 0.05, 0.08, 0.96)
-        toast:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+        toast:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.96)
+        toast:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
         toast.title = toast:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         toast.title:SetPoint("TOP", 0, -12)
         toast.body = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

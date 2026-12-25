@@ -1,4 +1,5 @@
 -- Made from Skillbench\SkillUpUI.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Skill-Up Planner, the game part: what the game says (skill, prices, what I hold, what I know), the window and /boxer skillup.
 --   /boxer skillup                  open the planner
 --   /boxer skillup <profession> [skill goal]   plan it and show it
@@ -307,7 +308,7 @@ end
 --------------------------------------------------------------------------------
 local C = {
     text = { 0.93, 0.94, 0.97 }, muted = { 0.62, 0.66, 0.74 }, gold = { 0.96, 0.78, 0.38 }, goldDark = { 0.10, 0.07, 0.02 },
-    teal = { 0.20, 0.84, 0.75 }, green = { 0.42, 0.85, 0.45 }, amber = { 0.95, 0.70, 0.25 }, red = { 1.0, 0.48, 0.42 },
+    teal = BoxerUIAccent, green = { 0.42, 0.85, 0.45 }, amber = { 0.95, 0.70, 0.25 }, red = { 1.0, 0.48, 0.42 },
     card = { 0.10, 0.12, 0.19 }, edge = { 0.26, 0.31, 0.42 },
 }
 local ROW_W = 520
@@ -370,7 +371,7 @@ local function Tell(msg)
             f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
             f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
             f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-            f:SetBackdropColor(0.04, 0.06, 0.1, 0.96); f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.8)
+            f:SetBackdropColor(0.04 * BoxerUITint[1], 0.06 * BoxerUITint[2], 0.1 * BoxerUITint[3], 0.96); f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.8)
             local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             title:SetPoint("TOPLEFT", 12, -10); title:SetText("Crafting")
             f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -542,7 +543,7 @@ local function GlassButton(parent, text, w)
     b:SetSize(w, 20)
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     local function Paint(over)
-        b:SetBackdropColor(0.07, 0.12, 0.17, over and 1 or 0.9)
+        b:SetBackdropColor(0.07 * BoxerUITint[1], 0.12 * BoxerUITint[2], 0.17 * BoxerUITint[3], over and 1 or 0.9)
         b:SetBackdropBorderColor(C.teal[1], C.teal[2], C.teal[3], over and 1 or 0.65)
     end
     local label = Fnt(b:CreateFontString(nil, "OVERLAY"), 12, C.text)
@@ -1187,7 +1188,7 @@ local function CoverWindow(f)
         cover = CreateFrame("Frame", nil, win)
         cover:EnableMouse(true)          -- clicks must not reach the window underneath
         local back = cover:CreateTexture(nil, "BACKGROUND")
-        back:SetAllPoints(); back:SetColorTexture(0.03, 0.04, 0.08, 1)
+        back:SetAllPoints(); back:SetColorTexture(0.03 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.08 * BoxerUITint[3], 1)
         win:HookScript("OnHide", Uncover)
         f:HookScript("OnHide", function() if Covering() then win:Hide() end end)
     end

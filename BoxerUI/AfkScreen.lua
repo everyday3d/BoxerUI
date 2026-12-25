@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's AFK screen: when the game marks you away, the screen dims and a boxer curls up asleep with your name and how long
 -- you have been gone. It wakes (goes away) when you are back, move, get pulled into a fight or click it.
 --   /boxer afk           a look at it
@@ -59,7 +60,7 @@ local function Build()
     screen:Hide()
     local dim = screen:CreateTexture(nil, "BACKGROUND")
     dim:SetAllPoints()
-    dim:SetColorTexture(0.02, 0.03, 0.06, 0.72)
+    dim:SetColorTexture(0.02 * BoxerUITint[1], 0.03 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.72)
 
     screen.dog = screen:CreateTexture(nil, "ARTWORK")
     screen.dog:SetTexture(ART)
@@ -67,10 +68,10 @@ local function Build()
     screen.dog:SetSize(SIZE, SIZE)
 
     screen.zs = {}
-    for i = 1, 3 do screen.zs[i] = Text(screen, "GameFontNormalHuge", 0, 0.31, 0.82, 0.77); screen.zs[i]:SetText("z") end
+    for i = 1, 3 do screen.zs[i] = Text(screen, "GameFontNormalHuge", 0, BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3]); screen.zs[i]:SetText("z") end
 
     screen.name = Text(screen, "GameFontNormalHuge", -140, 0.95, 0.97, 1)
-    screen.time = Text(screen, "GameFontNormalLarge", -172, 0.31, 0.82, 0.77)
+    screen.time = Text(screen, "GameFontNormalLarge", -172, BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
     screen.note = Text(screen, "GameFontHighlight", -200, 0.95, 0.76, 0.31)
     screen.hint = Text(screen, "GameFontDisableSmall", -232, 0.6, 0.65, 0.72)
     screen.hint:SetText("Move or click to wake up")

@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- BoxerUI's cooldown timeline (experimental, off to start with): a glass strip where every spell of yours that is on cooldown
 -- is an icon that slides toward the Ready end (left) as its time runs down, then pops and fades when it is ready.
 -- Written from scratch for BoxerUI; it reads the game's own cooldown numbers and never touches the game's frames.
@@ -108,8 +109,8 @@ local function Layout()
         lane:SetFrameLevel((host:GetFrameLevel() or 1) + 10)
     else
         lane:SetSize(d.width, d.size + 8)
-        lane:SetBackdropColor(0.04, 0.04, 0.06, 0.8)
-        lane:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.5)
+        lane:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.8)
+        lane:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.5)
         if d.point then lane:SetPoint(d.point[1], UIParent, d.point[2], d.point[3], d.point[4])
         else lane:SetPoint("CENTER", UIParent, "CENTER", 0, -160) end
     end
@@ -130,7 +131,7 @@ local function Icon(s)
         ic.tex:SetAllPoints()
         ic.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         ic.rim = ic:CreateTexture(nil, "BACKGROUND")
-        ic.rim:SetColorTexture(0.31, 0.82, 0.77, 0.9)
+        ic.rim:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
         ic.rim:SetPoint("TOPLEFT", -1, 1); ic.rim:SetPoint("BOTTOMRIGHT", 1, -1)
         ic.time = ic:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     end
@@ -241,8 +242,8 @@ local function Build()
     lane = CreateFrame("Frame", "BoxerUICooldowns", UIParent, "BackdropTemplate")
     lane:SetFrameStrata("MEDIUM")
     lane:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    lane:SetBackdropColor(0.04, 0.04, 0.06, 0.8)
-    lane:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.5)
+    lane:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.8)
+    lane:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.5)
     lane:SetMovable(true)
     lane:SetClampedToScreen(true)
     lane:EnableMouse(true)

@@ -38,6 +38,10 @@ end
 local function Put(f, angle)
     local mm = _G.Minimap
     if not (f and f.SetPoint and mm and mm.GetWidth) then return end
+    if B.MinimapPanelOn and B.MinimapPanelOn() then
+        if not B.MinimapPanelBusy() then placing = true; B.MinimapPanelSlot(f); placing = false end
+        return
+    end
     local r = (mm:GetWidth() or 140) / 2 + 2
     local a = math.rad(angle)
     placing = true
@@ -142,7 +146,7 @@ function B.MapIconsStart()
             for _, c in ipairs({ parent:GetChildren() }) do
                 local n = c.GetName and c:GetName()
                 if n and not known[c] and not SKIP[n] and not n:find("^LibDBIcon") and c.IsObjectType and c:IsObjectType("Button")
-                    and (c:GetWidth() or 99) <= 45 and (c:GetHeight() or 99) <= 45 then
+                    and not n:find("Questie") and not n:find("Pin") and (c:GetWidth() or 99) >= 20 and (c:GetWidth() or 99) <= 45 and (c:GetHeight() or 99) <= 45 then
                     pcall(Adopt, c, "auto_" .. n, nil, false)
                 end
             end
@@ -154,10 +158,49 @@ function B.MapIconsReset()
     B.Print("minimap buttons: back where the game puts them after /reload")
 end
 
+-- Tuck the minimap into the upper right corner, just under the zone name. Only the box holding the map is moved (not the
+-- game's own movable frame, so Edit Mode is left alone), and only when the map is up in that corner to begin with.
+local ASIDE, UNDER = 18, 16        -- room at the right and under the zone name for the buttons round the rim
+function B.MinimapCorner()
+    if B.DB().mapCorner == false or (InCombatLockdown and InCombatLockdown()) then return false end
+    local c, mm = _G.MinimapCluster, _G.Minimap
+    local box = c and c.MinimapContainer
+    if not (box and mm and mm.GetRight and box.GetNumPoints) then return false end
+    local function Px(f, get) local v = f and f[get] and f[get](f); if type(v) == "number" then return v * f:GetEffectiveScale() end end
+    local right, top = Px(mm, "GetRight"), Px(mm, "GetTop")
+    local edge, roof = Px(UIParent, "GetRight"), Px(UIParent, "GetTop")
+    if not (right and top and edge and roof) then return false end
+    if right < edge * 0.7 or top < roof * 0.6 then return false end       -- they put the map somewhere else: leave it there
+    -- in the panel the map has the panel's own size (a quarter of the screen's height, times your choice), not Edit Mode's
+    local grown = false
+    if B.MinimapPanelScale and B.MinimapPanelScale() and box.SetScale and box.GetScale and mm.GetWidth and UIParent.GetHeight then
+        local want = UIParent:GetHeight() * 0.255 * (B.DB().mapSize or 1)
+        local have = mm:GetWidth() * mm:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        if have > 0 and math.abs(want - have) > 1 then
+            box:SetScale(box:GetScale() * want / have)
+            right, top, grown = Px(mm, "GetRight"), Px(mm, "GetTop"), true
+        end
+    end
+    local plate = Px(c.BorderTop, "GetBottom") or roof
+    local scale, ui = box:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    local k = B.MinimapPanelScale and B.MinimapPanelScale()       -- in the panel: the places the panel has for it
+    local dx = (edge - (k and 14 * k or ASIDE) * ui - right) / scale
+    local dy = ((k and (roof - 38 * k * ui) or (plate - UNDER * ui)) - top) / scale
+    if math.abs(dx) < 1 and math.abs(dy) < 1 then return grown end
+    local points = {}
+    for i = 1, box:GetNumPoints() do points[i] = { box:GetPoint(i) } end
+    if #points == 0 then return false end
+    box:ClearAllPoints()
+    for _, p in ipairs(points) do box:SetPoint(p[1], p[2], p[3], (p[4] or 0) + dx, (p[5] or 0) + dy) end
+    return true
+end
+
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
+    -- the game lays the map out again now and then (Edit Mode, a change of screen size): look every couple of seconds
+    if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(2, function() pcall(B.MinimapCorner) end) end
     if C_Timer and C_Timer.After then
         -- some of them are made a little after login
         for _, s in ipairs({ 1, 4, 10 }) do C_Timer.After(s, B.MapIconsStart) end

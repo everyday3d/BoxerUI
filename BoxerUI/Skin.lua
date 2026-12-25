@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- One look for every module. Our addons each carry a small "Look" (navy panels, gold for the thing to do). Inside BoxerUI that look
 -- takes BoxerUI's glass colours instead: the same frosted dark ground and the accent colour (Glass Skin's, when it is built in,
 -- else teal). Windows made after this use the new colours; the game's own windows are dressed by Glass Skin.
@@ -11,7 +12,7 @@ local RAISED = { 0.090, 0.130, 0.200, 1 }
 
 function B.SkinModules()
     local G = _G.GlassSkin
-    local r, g, b = 0.31, 0.82, 0.77
+    local r, g, b = BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3]
     if G and G.Accent then
         local ok, ar, ag, ab = pcall(G.Accent)
         if ok and type(ar) == "number" then r, g, b = ar, ag, ab end

@@ -1,4 +1,5 @@
 -- Made from PillboxUF\Mana.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Telling the party about my mana, by itself: a word when a fight leaves me low or I sit down to drink, and another
 -- when I am done drinking. Off until ticked in the options (or /pillbox mana).
 -- The game hides my mana number from addons (a bar can draw it, nothing can read it). It does say whether I am short
@@ -188,7 +189,7 @@ local function Show(lines)
         window:SetScript("OnDragStop", window.StopMovingOrSizing)
         local back = window:CreateTexture(nil, "BACKGROUND")
         back:SetAllPoints()
-        back:SetColorTexture(0.05, 0.07, 0.09, 0.94)
+        back:SetColorTexture(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.94)
         local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         title:SetPoint("TOPLEFT", 14, -12)
         title:SetText("Pillbox UF: mana call-out")

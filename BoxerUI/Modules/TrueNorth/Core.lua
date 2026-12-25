@@ -1,4 +1,5 @@
 -- Made from TrueNorth\Core.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- ForeverLazyCompass: what the other files stand on (settings, printing, a right-click menu).
 -- CompassExtras.lua, CompassBar.lua and Data.lua are shared with BoxerUI and expect ns.addon, ns.L and ns.api.
 local ADDON, host = ...
@@ -63,7 +64,7 @@ function addon.ShowMenu(items, title)
         menu:SetClampedToScreen(true)
         menu:EnableMouse(true)
         local bg = menu:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(); bg:SetColorTexture(0.05, 0.05, 0.08, 0.95)
+        bg:SetAllPoints(); bg:SetColorTexture(0.05 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.95)
         menu.title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         menu.title:SetPoint("TOPLEFT", 10, -8)
         menu.buttons = {}

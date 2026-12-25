@@ -1,4 +1,5 @@
 -- Made from Tipple\Glass.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Tipple's look: a dark frosted panel with rounded corners and a thin edge, a bright line along the top and a soft glow under it.
 -- The line and glow take a colour from what I point at: an item's quality, a player's class, a creature's attitude.
 local ADDON, host = ...
@@ -10,7 +11,7 @@ local addon = ns.addon
 
 local TIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
                "ItemRefShoppingTooltip2", "EmbeddedItemTooltip" }
-local ACCENT = { 0.20, 0.84, 0.75 }
+local ACCENT = BoxerUIAccent
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\tipple\\"
 local ROUND = 8             -- how far the corners curve
@@ -95,7 +96,7 @@ local function Dress(tip)
         Strip("BACKGROUND", -8, "BOTTOMLEFT", ROUND, 0, "BOTTOMRIGHT", -ROUND, 0),
     }
     my.ground[2]:SetHeight(ROUND); my.ground[3]:SetHeight(ROUND)
-    for _, t in ipairs(my.ground) do t:SetColorTexture(0.040, 0.052, 0.078, 0.93) end
+    for _, t in ipairs(my.ground) do t:SetColorTexture(0.040 * BoxerUITint[1], 0.052 * BoxerUITint[2], 0.078 * BoxerUITint[3], 0.93) end
     for _, spot in ipairs(CORNERS) do
         Corner("corner", "BACKGROUND", -8, spot):SetVertexColor(0.040, 0.052, 0.078, 0.93)
     end

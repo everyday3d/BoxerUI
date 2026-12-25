@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The mage's sheep timer: a small bar while your Polymorph holds, a warning with a sound ten seconds before it ends,
 -- and a call to the party if it breaks early. This game hides the combat log, so an addon is never told who broke it:
 -- we say what kind of damage landed, and who had it targeted.
@@ -32,7 +33,7 @@ local function Bar()
     local at = B.DB().sheepAt
     if at then bar:SetPoint(at[1], UIParent, at[1], at[2], at[3]) else bar:SetPoint("TOP", UIParent, "TOP", 0, -130) end
     bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    bar:SetBackdropColor(0.05, 0.08, 0.12, 0.8); bar:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.5)
+    bar:SetBackdropColor(0.05 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.12 * BoxerUITint[3], 0.8); bar:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.5)
     bar.fill = bar:CreateTexture(nil, "ARTWORK"); bar.fill:SetPoint("TOPLEFT", 1, -1); bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
     bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); bar.text:SetPoint("CENTER")
     bar:SetMovable(true); bar:EnableMouse(true); bar:RegisterForDrag("LeftButton")
@@ -112,7 +113,7 @@ function B.SheepTick(now)
     end
     local f = Bar()
     f.fill:SetWidth(math.max(1, 168 * math.min(1, left / sheep.long)))
-    if late then f.fill:SetColorTexture(1, 0.55, 0.15, 0.9) else f.fill:SetColorTexture(0.31, 0.82, 0.77, 0.7) end
+    if late then f.fill:SetColorTexture(1, 0.55, 0.15, 0.9) else f.fill:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7) end
     f.text:SetText(("%s%s  %ds"):format(late and "Resheep! " or "", sheep.name, math.ceil(left)))
 end
 

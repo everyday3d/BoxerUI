@@ -1,4 +1,5 @@
 -- Made from BragBook\Records.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Spell records: the best each of your spells and abilities has ever done in one fight, from the game's own damage meter.
 -- (The game keeps single hits and crits to itself, so a record is a fight's total for that spell.)
 local ADDON, host = ...
@@ -11,7 +12,7 @@ local addon = ns.addon
 local function Secret(v) return _G.issecretvalue and _G.issecretvalue(v) or false end
 local function Plain(v, kind) if v == nil or Secret(v) or type(v) ~= kind then return nil end return v end
 
-local TEAL, GOLD, GREY, WHITE = { 0.31, 0.82, 0.77 }, { 1, 0.82, 0.3 }, { 0.6, 0.63, 0.7 }, { 0.94, 0.95, 0.97 }
+local TEAL, GOLD, GREY, WHITE = BoxerUIAccent, { 1, 0.82, 0.3 }, { 0.6, 0.63, 0.7 }, { 0.94, 0.95, 0.97 }
 
 local function Book()
     local mine = addon.InitDB()
@@ -113,7 +114,7 @@ end
 local function Glass(f, alpha)
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.04, 0.05, 0.08, alpha)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], alpha)
     f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.8)
 end
 

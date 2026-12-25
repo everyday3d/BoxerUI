@@ -1,4 +1,5 @@
 -- Made from BragBook\Window.lua by tools/sync_boxerui.ps1: change it there, not here.
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- The book: a dark window that opens on a front page (a brag of the moment, three trophies, a tile for each
 -- chapter). A chapter shows a card for each number. Click a card to brag about it.
 local ADDON, host = ...
@@ -10,7 +11,7 @@ local addon = ns.addon
 
 local WIDTH, PAD, TOP = 480, 18, 170
 local CARD_W, CARD_H, GAP = 142, 76, 9
-local ACCENT, ON_ACCENT = { 0.20, 0.84, 0.75 }, { 0.02, 0.14, 0.12 }
+local ACCENT, ON_ACCENT = BoxerUIAccent, { 0.02, 0.14, 0.12 }
 local INK, FADED = { 0.95, 0.96, 0.98 }, { 0.55, 0.58, 0.65 }
 local GROUND, CARD = { 0.043, 0.059, 0.086, 0.98 }, { 0.082, 0.106, 0.149, 1 }
 local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\bragbook\\"

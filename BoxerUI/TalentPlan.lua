@@ -1,3 +1,4 @@
+BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Talent planner: plan a build ahead of time on your class's own trees, read live from the game (no lists of ours to go
 -- stale). Left click adds a point, right click takes one back. The order you click in is the order to take them, so each
 -- talent says which level it comes at. Share a build as a short piece of text.
@@ -285,7 +286,7 @@ local function Order() return Plans()[Class()] or {} end
 
 local function Glassy(f, a)
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(0.04, 0.05, 0.09, a); f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.45)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], a); f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.45)
 end
 
 -- our glass button: dark, thin teal edge (never the game's plain red one)
@@ -297,8 +298,8 @@ local function Button(parent, text, w, fn)
     local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("CENTER"); label:SetText(text)
     b:SetScript("OnClick", fn)
-    b:SetScript("OnEnter", function() b:SetBackdropColor(0.09, 0.18, 0.22, 1); b:SetBackdropBorderColor(0.31, 0.82, 0.77, 1) end)
-    b:SetScript("OnLeave", function() b:SetBackdropColor(0.04, 0.05, 0.09, 0.95); b:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.45) end)
+    b:SetScript("OnEnter", function() b:SetBackdropColor(0.09 * BoxerUITint[1], 0.18 * BoxerUITint[2], 0.22 * BoxerUITint[3], 1); b:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1) end)
+    b:SetScript("OnLeave", function() b:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.95); b:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.45) end)
     return b
 end
 
@@ -319,7 +320,7 @@ local function Tip(self)
     local levels = {}
     for i, id in ipairs(Order()) do if id == n.id then levels[#levels + 1] = i + FIRST end end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Planned " .. #levels .. " / " .. n.max, 0.31, 0.82, 0.77)
+    GameTooltip:AddLine("Planned " .. #levels .. " / " .. n.max, BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
     if #levels > 0 then GameTooltip:AddLine("Taken at level " .. table.concat(levels, ", "), 1, 1, 1) end
     if (n.row - 1) > 0 then GameTooltip:AddLine("Needs " .. (n.row - 1) * PER_ROW .. " points in this tree", 0.7, 0.7, 0.75) end
     GameTooltip:AddLine("Left click: add. Right click: take back.", 0.6, 0.6, 0.65)
@@ -347,7 +348,7 @@ function Draw()
             b.icon:SetAlpha(open and 1 or 0.45)
             b.rank:SetText(have .. "/" .. n.max)
             if have >= n.max then b:SetBackdropBorderColor(1, 0.82, 0, 1); b.rank:SetTextColor(1, 0.82, 0)
-            elseif open then b:SetBackdropBorderColor(0.31, 0.82, 0.77, 1); b.rank:SetTextColor(0.6, 1, 0.9)
+            elseif open then b:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1); b.rank:SetTextColor(0.6, 1, 0.9)
             else b:SetBackdropBorderColor(0.3, 0.32, 0.38, 1); b.rank:SetTextColor(0.6, 0.6, 0.65) end
         end
     end
@@ -468,7 +469,7 @@ local function Build(tree)    local f = CreateFrame("Frame", "BoxerUITalents", U
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
     Glassy(f, 0.97)
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 40, -12); title:SetText("Talent planner"); title:SetTextColor(0.31, 0.82, 0.77)
+    title:SetPoint("TOPLEFT", 40, -12); title:SetText("Talent planner"); title:SetTextColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
     local x = Button(f, "x", 22, function() f:Hide() end)
     x:SetPoint("TOPRIGHT", -8, -8)
     f.close = x
@@ -509,7 +510,7 @@ local function Build(tree)    local f = CreateFrame("Frame", "BoxerUITalents", U
             local from, to = at[id], at[n.id]
             if from and to and f.panels[n.tree].CreateLine then
                 local line = f.panels[n.tree]:CreateLine(nil, "BORDER")
-                line:SetColorTexture(0.31, 0.82, 0.77, 0.5); line:SetThickness(2)
+                line:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.5); line:SetThickness(2)
                 line:SetStartPoint("CENTER", from); line:SetEndPoint("CENTER", to)
             end
         end
@@ -586,11 +587,11 @@ function B.TalentCover(f)
         cover = CreateFrame("Frame", nil, frame)
         cover:EnableMouse(true)          -- clicks must not reach the window underneath
         local back = cover:CreateTexture(nil, "BACKGROUND")
-        back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 1)
+        back:SetAllPoints(); back:SetColorTexture(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 1)
         -- one thin teal edge round the whole page
         for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
             local line = cover:CreateTexture(nil, "BORDER")
-            line:SetColorTexture(0.31, 0.82, 0.77, 0.6)
+            line:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.6)
             line:SetPoint(side[1]); line:SetPoint(side[2]); line:SetSize(1, 1)
         end
         frame:HookScript("OnHide", Uncover)
@@ -638,11 +639,11 @@ local function AddButton()
             icon:SetTexture("Interface\\AddOns\\BoxerUI\\media\\talents")
             b:SetScript("OnClick", function() if B.OpenTalents() then B.TalentCover(f) end end)
             b:SetScript("OnEnter", function()
-                b:SetBackdropBorderColor(0.31, 0.82, 0.77, 1)
+                b:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
                 if GameTooltip then GameTooltip:SetOwner(b, "ANCHOR_RIGHT"); GameTooltip:SetText("Talent planner"); GameTooltip:Show() end
             end)
             b:SetScript("OnLeave", function()
-                b:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.45)
+                b:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.45)
                 if GameTooltip then GameTooltip:Hide() end
             end)
             -- another addon may have a tab in that place already (Clique): then ours goes under it
