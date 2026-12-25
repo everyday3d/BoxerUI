@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+### Changed
+- The new record card and chat message now name the move: "Biggest Frostbolt yet: 3,252 in one fight".
+
+
 ## 1.4.0
 
 ### New

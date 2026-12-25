@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.4.1", title = "Good name for a trick", lines = {
+          "The new record card names your move: Biggest Frostbolt yet, and how much in one fight.",
+      } },
     { version = "1.4.0", title = "Best in show", lines = {
           "Beat your biggest move in a fight and a NEW RECORD card pops up.",
           "The biggest single hit line is gone: the game hides hit amounts, so it stayed empty.",

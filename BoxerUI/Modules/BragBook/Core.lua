@@ -622,6 +622,11 @@ function addon.Toast(lines)
 end
 
 -- the move that did the most damage in the fight just ended, from the damage meter's own breakdown of my line
+-- the game hides single hits, so this is one move's damage over one fight
+local function MoveLine(name, amount)
+    return "Biggest " .. (name or "move") .. " yet: " .. addon.Format(amount) .. " in one fight"
+end
+addon.MoveLine = MoveLine
 local function TopMove(told)
     local DM = _G.C_DamageMeter
     local types, sessions = Enum and Enum.DamageMeterType, Enum and Enum.DamageMeterSessionType
@@ -643,9 +648,9 @@ local function TopMove(told)
     if addon.Best("bestMove", best) then
         addon.MoveName(name)
         if before > 0 then
-            local line = (name and (name .. ", ") or "") .. addon.Format(best)
-            addon.Print(Icon("bestMove", texture) .. "New record! Most damage from one move in a fight: " .. line)
-            told[#told + 1] = Icon("bestMove", texture) .. "Biggest move in a fight: " .. line
+            local line = MoveLine(name, best)
+            addon.Print(Icon("bestMove", texture) .. "New record! " .. line)
+            told[#told + 1] = Icon("bestMove", texture) .. line
         end
     end
 end
@@ -740,7 +745,7 @@ local function Command(msg)
     elseif cmd == "reset" then addon.Print("This empties the book for this character. Type /brag reset yes to do it.")
     elseif cmd == "toast" then                                          -- a look at the new-record card
         local m = Mine()
-        addon.Toast({ "|TInterface\\Icons\\Ability_Rogue_Eviscerate:16|t Biggest move in a fight: " .. (m.bestMoveName and (m.bestMoveName .. ", ") or "") .. addon.Format(m.bestMove or 0) })
+        addon.Toast({ "|TInterface\\Icons\\Ability_Rogue_Eviscerate:16|t " .. addon.MoveLine(m.bestMoveName, m.bestMove or 0) })
     elseif cmd == "bosses" and addon.ListBosses then addon.ListBosses()
     else addon.Print("/brag opens the book. Also: /brag say|party|raid|guild, /brag bosses, /brag reset") end
 end
