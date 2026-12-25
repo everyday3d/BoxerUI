@@ -5,7 +5,8 @@ BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITi
 -- Written from scratch for BoxerUI. Ideas only from the way other combat text addons cope with Forever, which hides the combat log.
 --
 -- What it can know: the game tells an addon what happened to a unit (UNIT_COMBAT: the kind of hit, crit flag, amount, school),
--- not who did it. So "Out" is what happens to your target (and, if you ask for it, to enemy nameplates) while you are in combat;
+-- not who did it. The game's own damage numbers are only ever yours, so with "only mine" (the usual setting) they take over
+-- in a group, ours show your damage while you are alone, and only heals show on you. "Out" is what happens to your target (and, if you ask for it, to enemy nameplates) while you are in combat;
 -- in a group another player's hit on your target can show too. "In" is what happens to you. Amounts the game hides are never
 -- read, only handed to the text to fill in. This is a limit of the game, not something to hide.
 local ADDON, ns = ...
@@ -25,12 +26,16 @@ function B.CombatTextDB()
     if not d.blizz then d.blizz, d.style = true, "blizzard" end      -- once: settings saved before this style existed
     -- once: area spells hit enemies you have not targeted, so their nameplates count unless you say otherwise
     if not d.aoe then d.aoe, d.nameplates = true, true end
+    if d.mine == nil then d.mine = true end      -- only your own damage, and heals on you
     d.areas = d.areas or {}
     d.areas.out = d.areas.out or { x = 140, y = 60 }
     d.areas.inc = d.areas.inc or { x = -140, y = 60 }
     return d
 end
 function B.CombatTextOn() return B.CombatTextDB().on == true end
+-- "only mine" in a group: somebody else's hits cannot be told from yours, so the game's numbers do your damage
+local function Grouped() return IsInGroup ~= nil and IsInGroup() and true or false end
+local function Theirs(d) return d.mine and Grouped() end
 
 local function Hidden(v) return issecretvalue ~= nil and issecretvalue(v) and true or false end
 local function Plain(fn, ...)
@@ -231,18 +236,25 @@ local function Handle(unit, event, flag, amount, school)
     local colour = (not Hidden(school) and SCHOOL[school]) or { 1, 1, 1 }
     if unit == "player" then
         if not d.incoming then return end
+        if d.mine and event ~= "HEAL" then return end
         if MISSES[event] then Spawn("inc", { text = MISSES[event], colour = { 0.9, 0.9, 0.9 } }); return end
         if event == "WOUND" then Spawn("inc", { amount = amount, fmt = "-%d", colour = { 1, 0.3, 0.3 }, crit = crit, merge = "w" .. tostring(crit)})
         elseif event == "HEAL" and d.heals then Spawn("inc", { amount = amount, fmt = "+%d", colour = { 0.4, 1, 0.5 }, crit = crit, merge = "h" .. tostring(crit)}) end
         return
     end
     -- outgoing: your target, and enemy nameplates when asked for
+    if Theirs(d) then return end
     local isTarget = unit == "target"
     local isPlate = type(unit) == "string" and unit:find("^nameplate")
     if not (isTarget or (isPlate and d.nameplates)) then return end
     if isPlate and Plain(UnitIsUnit, unit, "target") then return end      -- the target's own event already came
+    -- alone with "only mine": a nameplate you are not on the threat list of is somebody else's fight
+    if isPlate and d.mine and UnitThreatSituation then
+        local ok, threat = pcall(UnitThreatSituation, "player", unit)
+        if ok and not Hidden(threat) and threat == nil then return end
+    end
     if Plain(UnitCanAttack, "player", unit) ~= true then
-        if event == "HEAL" and d.heals and isTarget then Spawn("out", { amount = amount, fmt = "+%d", colour = { 0.4, 1, 0.5 }, crit = crit, unit = unit, merge = "oh" .. tostring(crit)}) end
+        if event == "HEAL" and d.heals and isTarget and not d.mine then Spawn("out", { amount = amount, fmt = "+%d", colour = { 0.4, 1, 0.5 }, crit = crit, unit = unit, merge = "oh" .. tostring(crit)}) end
         return
     end
     if not (UnitAffectingCombat and Plain(UnitAffectingCombat, "player")) then return end
@@ -270,23 +282,28 @@ function B.CombatTextTest()
     local d = B.CombatTextDB()
     if not driver then B.StartCombatText() end
     sampleN = sampleN + 1
-    Spawn("out", { amount = 340 + sampleN * 7, fmt = "%d", colour = SCHOOL[4] })
-    Spawn("out", { amount = 1210, fmt = "%d!", colour = SCHOOL[16], crit = true })
-    Spawn("out", { text = "Dodge", colour = { 0.75, 0.75, 0.75 } })
+    if not Theirs(d) then
+        Spawn("out", { amount = 340 + sampleN * 7, fmt = "%d", colour = SCHOOL[4] })
+        Spawn("out", { amount = 1210, fmt = "%d!", colour = SCHOOL[16], crit = true })
+        Spawn("out", { text = "Dodge", colour = { 0.75, 0.75, 0.75 } })
+    end
     if d.incoming then
-        Spawn("inc", { amount = 85, fmt = "-%d", colour = { 1, 0.3, 0.3 } })
-        Spawn("inc", { amount = 240, fmt = "+%d", colour = { 0.4, 1, 0.5 } })
+        if not d.mine then Spawn("inc", { amount = 85, fmt = "-%d", colour = { 1, 0.3, 0.3 } }) end
+        if d.heals then Spawn("inc", { amount = 240, fmt = "+%d", colour = { 0.4, 1, 0.5 } }) end
     end
 end
 
--- the game's own numbers would show every hit a second time: they are switched off while ours show the same thing, and put
--- back as they were when ours (or that part of ours) is off. d.game remembers what each setting was.
+-- the game's own numbers would show a hit ours already shows a second time, so those are switched off; with "only mine" in a
+-- group its damage numbers are the ones you see, and its healing numbers (on other people) are off. Each is put back as it was when ours
+-- (or that part of ours) is off. d.game remembers what each setting was.
+local function Damage(d) return Theirs(d) and "1" or "0" end
+local function Healing(d) return (d.mine or d.heals) and "0" or nil end
 local GAME = {
-    { "floatingCombatTextCombatDamage", function() return true end },
-    { "floatingCombatTextCombatDamage_v2", function() return true end },
-    { "floatingCombatTextCombatHealing", function(d) return d.heals end },
-    { "floatingCombatTextCombatHealing_v2", function(d) return d.heals end },
-    { "enableFloatingCombatText", function(d) return d.incoming end },
+    { "floatingCombatTextCombatDamage", Damage },
+    { "floatingCombatTextCombatDamage_v2", Damage },
+    { "floatingCombatTextCombatHealing", Healing },
+    { "floatingCombatTextCombatHealing_v2", Healing },
+    { "enableFloatingCombatText", function(d) return d.incoming and "0" or nil end },
 }
 function B.CombatTextGame(forceOff)
     local get = (C_CVar and C_CVar.GetCVar) or _G.GetCVar
@@ -295,12 +312,13 @@ function B.CombatTextGame(forceOff)
     local d = B.CombatTextDB()
     d.game = d.game or {}
     for _, g in ipairs(GAME) do
-        local name, ours = g[1], d.on and not forceOff and g[2](d)
+        local name, want = g[1], nil
+        if d.on and not forceOff then want = g[2](d) end
         local ok, now = pcall(get, name)
         if ok and now ~= nil then
-            if ours then
+            if want then
                 if d.game[name] == nil then d.game[name] = now end
-                if now ~= "0" then pcall(set, name, "0") end
+                if now ~= want then pcall(set, name, want) end
             elseif d.game[name] ~= nil then
                 pcall(set, name, d.game[name])
                 d.game[name] = nil
@@ -308,12 +326,11 @@ function B.CombatTextGame(forceOff)
         end
     end
 end
-
 function B.CombatTextSet(key, value)
     local d = B.CombatTextDB()
     if key == "style" and (value == "blizzard" or value == "scroll" or value == "pop" or value == "fountain") then d.style = value
     elseif key == "size" then d.size = math.max(12, math.min(48, tonumber(value) or d.size))
-    elseif key == "nameplates" or key == "heals" or key == "incoming" then d[key] = value and true or false end
+    elseif key == "nameplates" or key == "heals" or key == "incoming" or key == "mine" then d[key] = value and true or false end
     B.CombatTextGame()
 end
 
@@ -323,8 +340,9 @@ function B.StartCombatText()
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("UNIT_COMBAT")
     ev:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+    ev:RegisterEvent("GROUP_ROSTER_UPDATE")      -- joining or leaving a group changes whose damage numbers show
     ev:SetScript("OnEvent", function(_, event, ...)
-        if event == "UNIT_COMBAT" then Handle(...) elseif event == "NAME_PLATE_UNIT_REMOVED" then PlateGone(...) end
+        if event == "UNIT_COMBAT" then Handle(...) elseif event == "GROUP_ROSTER_UPDATE" then B.CombatTextGame() elseif event == "NAME_PLATE_UNIT_REMOVED" then PlateGone(...) end
     end)
     driver = CreateFrame("Frame")
     driver:SetScript("OnUpdate", function() if #active > 0 then Animate(GetTime()) end end)

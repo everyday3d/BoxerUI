@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.7.0", title = "Only your own tricks", lines = {
+          "Combat text now sticks to your damage and the heals on you. Want the whole yard back? Untick it in /boxer.",
+          "In a pack I let the game bark your numbers, so nobody else's show up as yours.",
+          "The new record card is napping for now. Records still land in chat.",
+      } },
     { version = "1.6.0", title = "New collars for the whole house", lines = {
           "Pick my colours: Teal, Frost, Royal, Tavern or Horde. It is all in /boxer, then Reload.",
           "The minimap got its own dog bed in the upper right corner: zone, time, where you are and all the buttons.",

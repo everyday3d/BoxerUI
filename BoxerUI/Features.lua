@@ -128,7 +128,7 @@ function B.BuildFeatures(page, Tip)
     Check(o3, 24, "Play a sound when a spell is ready", function() return B.CooldownsDB().sound end, function(v) B.CooldownsSet("sound", v) end, nil, Tip)
 
     -- combat text
-    local c = Title(page, o3, 14, "Combat text", "damage and healing numbers in two small glass areas (experimental)")
+    local c = Title(page, o3, 14, "Combat text", "your damage and the heals on you (experimental)")
     local c1 = Row(page, c)
     Check(c1, 0, "On", B.CombatTextOn, function(v) B.SetCombatText(v) end, "Turns the numbers on. Move the two areas in layout mode.", Tip)
     local test = CreateFrame("Button", nil, c1, "UIPanelButtonTemplate")
@@ -149,9 +149,11 @@ function B.BuildFeatures(page, Tip)
     updates[#updates + 1] = StyleText
     Step(c2, 250, "Size", function() return B.CombatTextDB().size end, function(v) B.CombatTextSet("size", v) end, 2, Tip, "How big the numbers are.")
     local c3 = Row(page, c2)
-    Check(c3, 24, "Healing", function() return B.CombatTextDB().heals end, function(v) B.CombatTextSet("heals", v) end, "Show healing you do and receive.", Tip)
-    Check(c3, 150, "Damage and healing on me", function() return B.CombatTextDB().incoming end, function(v) B.CombatTextSet("incoming", v) end, "The second area: what hits you and heals you.", Tip)
-    local c4 = Row(page, c3)
+    Check(c3, 24, "Healing", function() return B.CombatTextDB().heals end, function(v) B.CombatTextSet("heals", v) end, "Show heals on you (with Only mine unticked, heals you do too).", Tip)
+    Check(c3, 150, "Numbers on me", function() return B.CombatTextDB().incoming end, function(v) B.CombatTextSet("incoming", v) end, "The In area: heals on you (with Only mine unticked, what hits you too).", Tip)
+    local cm = Row(page, c3)
+    Check(cm, 24, "Only my damage, and heals on me", function() return B.CombatTextDB().mine end, function(v) B.CombatTextSet("mine", v) end, "Alone, your damage shows in our style. In a group it shows as the game's own numbers, the only ones it knows are yours. Untick to see everything that hits your target, and you, in our styles.", Tip)
+    local c4 = Row(page, cm)
     Check(c4, 24, "Also show hits on enemy nameplates", function() return B.CombatTextDB().nameplates end, function(v) B.CombatTextSet("nameplates", v) end, "Out numbers also show for enemies you are not targeting, from their nameplates.", Tip)
 
     -- the rest: a tick each

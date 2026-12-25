@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0
+
+### New
+- Combat text: an "Only my damage, and heals on me" tick, on to start with. Alone, your damage shows in BoxerUI's numbers. In a group the game's own numbers take over, because they are the only ones it knows are yours. Only heals show on you. Untick it to see everything again.
+
+### Changed
+- Brag Book: the new record card and its sound are switched off for now. Records are still told in chat.
+
+
 ## 1.6.0
 
 Fully restart the game after updating (this version adds new files).

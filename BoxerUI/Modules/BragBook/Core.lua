@@ -593,6 +593,7 @@ end
 -- A toast for a new record: a small glass card near the top of the screen that fades by itself. It takes no clicks.
 -- (BoxerUI dresses it like its other pop-ups.)
 local toast
+addon.TOASTS = false      -- the card and its sound are put away until they have had more testing; chat still tells the record
 function addon.Toast(lines)
     if not (CreateFrame and UIParent) then return end
     if not toast then
@@ -662,7 +663,7 @@ function addon.FightOver()
     local told = {}
     local spells, said = TopMove(told)
     if addon.SpellRecords then addon.SpellRecords(spells, told, said) end
-    if told[1] then
+    if told[1] and addon.TOASTS then
         addon.Toast(told)
         if addon.RecordSound then addon.RecordSound() end
     end
@@ -750,6 +751,8 @@ local function Command(msg)
         addon.Reset()
         addon.Print("The book is empty again.")
     elseif cmd == "reset" then addon.Print("This empties the book for this character. Type /brag reset yes to do it.")
+    elseif cmd == "toast" and not addon.TOASTS then
+        addon.Print("The new-record card is switched off for now.")
     elseif cmd == "toast" then                                          -- a look at the new-record card
         local m = Mine()
         addon.Toast({ "|TInterface\\Icons\\Ability_Rogue_Eviscerate:16|t " .. addon.MoveLine(m.bestMoveName, m.bestMove or 0) })

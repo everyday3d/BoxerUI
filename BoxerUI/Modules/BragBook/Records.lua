@@ -201,6 +201,7 @@ local function Build()
         Sound(); addon.FillRecords()
     end)
     win.sound:SetPoint("BOTTOMLEFT", 14, 14)
+    if not addon.TOASTS then win.sound:Hide() end      -- the sound belongs to the new-record card
     if UISpecialFrames then table.insert(UISpecialFrames, "BragBook_Records") end
     win:Hide()
 end
