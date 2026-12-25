@@ -4,6 +4,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.5.2", title = "One sniff is enough", lines = {
+          "Flight times belong to the whole pack now. Once one of you has flown a route, nobody times it again.",
+          "Forever Lazy on too? I fetch the routes it already knows.",
+      } },
     { version = "1.5.1", title = "Fresh bedding", lines = {
           "A bit of tidying round the house. Restart the game fully for this one.",
       } },

@@ -67,6 +67,27 @@ local function Take(scope)
     return out
 end
 
+-- add the flight times of another table to this one (a route it already has is left as it is, unless `newer` wins)
+function B.MergeFlights(into, times, newer)
+    if type(into) ~= "table" or type(times) ~= "table" or not next(times) then return end
+    into.flightTimes = type(into.flightTimes) == "table" and into.flightTimes or {}
+    for route, rec in pairs(times) do
+        if type(rec) == "table" and rec.avg and (newer ~= false or not into.flightTimes[route]) then
+            into.flightTimes[route] = Copy(rec)
+        end
+    end
+end
+
+-- Forever Lazy times flights too: take over the routes it knows while both are loaded, so none is timed twice
+function B.AdoptFlights()
+    local lazy = _G.ForeverLazyDB
+    if type(lazy) ~= "table" or type(_G.PillboxUFDB) ~= "table" then return end
+    B.MergeFlights(_G.PillboxUFDB, lazy.flightTimes, false)
+    for _, group in ipairs({ { lazy.global }, lazy.chars or {}, lazy.profiles or {} }) do
+        for _, p in pairs(group) do B.MergeFlights(_G.PillboxUFDB, p.flightTimes, false) end
+    end
+end
+
 -- put settings in place, in the table the addon already holds
 local function Put(scope, data)
     if scope.key == "boxer" then
@@ -77,6 +98,8 @@ local function Put(scope, data)
         for _, name in ipairs(scope.vars) do
             local live = _G[name]
             local fresh = data[name] and Copy(data[name]) or {}
+            -- how long a flight takes is a fact, not a setting: what one character has timed, they all know
+            if name == "PillboxUFDB" and type(live) == "table" then B.MergeFlights(fresh, live.flightTimes) end
             if type(live) == "table" then
                 for k in pairs(live) do live[k] = nil end
                 for k, v in pairs(fresh) do live[k] = v end
@@ -171,13 +194,17 @@ end
 local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("PLAYER_LOGOUT")
+f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(self, event, arg)
     if event == "ADDON_LOADED" and arg == ADDON then
         self:UnregisterEvent("ADDON_LOADED")
         if B.ImportAtLoad then pcall(B.ImportAtLoad) end
         pcall(B.Migrate)
         B.ProfilesStart()
+    elseif event == "PLAYER_LOGIN" then
+        pcall(B.AdoptFlights)
     elseif event == "PLAYER_LOGOUT" then
+        pcall(B.AdoptFlights)
         B.ProfilesStop()
     end
 end)

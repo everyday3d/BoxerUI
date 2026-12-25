@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2
+
+### Fixed
+- Flight times are shared by all your characters: one that keeps its own Pillbox settings no longer times routes again.
+- Routes Forever Lazy has already timed are taken over when both addons are on.
+
+
 ## 1.5.1
 
 Fully restart the game after updating (this version adds new files).
