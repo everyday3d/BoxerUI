@@ -107,6 +107,8 @@ end
 function B.ModuleSkip(name, key)
     if not B.EmbedOn(key) then return true end
     if B.ModuleStandalone(name) then B.standalone[key] = true; return true end
+    -- Details! has priority over our meter: with it switched on, ours stays out (Panels.lua docks Details in its place)
+    if key == "deepster" and (rawget(_G, "Details") or B.ModuleStandalone("Details")) then B.detailsCarries = true; return true end
     B.embedded[key] = true
     return false
 end

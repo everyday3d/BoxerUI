@@ -17,6 +17,29 @@ local function Settings(want, pages)
     end
     for key, p in pairs(pages or {}) do if Has(p.label, want) or Has(p.about, want) then Add(p.label, key) end end
     for _, s in ipairs(B.findable) do if Has(s.label, want) then Add(s.label, s.page) end end
+    -- the ticks on the add-ons' own option pages
+    local function Walk(f, key, depth)
+        for _, c in ipairs(f.GetChildren and { f:GetChildren() } or {}) do
+            if c.IsObjectType and c:IsObjectType("CheckButton") then
+                local fs = c.Text or c.text
+                if not (fs and fs.GetText) then
+                    for _, r in ipairs(c.GetRegions and { c:GetRegions() } or {}) do
+                        if r.GetObjectType and r:GetObjectType() == "FontString" and (r:GetText() or "") ~= "" then fs = r; break end
+                    end
+                end
+                local label = fs and fs.GetText and fs:GetText()
+                if type(label) == "string" then
+                    label = label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                    if Has(label, want) then Add(label, key) end
+                end
+            end
+            if depth < 6 then Walk(c, key, depth + 1) end
+        end
+    end
+    for key, p in pairs(pages or {}) do
+        local panel = p.m and p.m.options and _G[p.m.options]
+        if panel then pcall(Walk, panel, key, 1) end
+    end
     table.sort(out, function(a, b) return a.text < b.text end)
     return out
 end
@@ -126,7 +149,7 @@ local function Show()
             b:SetScript("OnClick", function() if w and w.ShowTab then w.ShowTab(s.page) end end)
         else b:Hide() end
     end
-    local top = 36 + math.ceil(#found.settings / 2) * 26
+    local top = 4 + math.ceil(#found.settings / 2) * 26
     local used, y, row = 0, top, 0
     for _, g in ipairs(GROUPS) do
         local list = found[g[1]]
@@ -155,14 +178,10 @@ B.pages[#B.pages + 1] = {
     about = "Find a setting, something in your bags, a recipe, a quest or an item.",
     build = function(f)
         host = f
-        box = CreateFrame("EditBox", "BoxerUIFind", f, "InputBoxTemplate")
-        box:SetSize(420, 26); box:SetPoint("TOPLEFT", 12, -2)
-        box:SetAutoFocus(false)
-        box:SetScript("OnTextChanged", Show)
-        box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        box = B.searchBox          -- the one at the top of the window
         for i = 1, MOST do
             local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-            b:SetSize(349, 22); b:SetPoint("TOPLEFT", ((i - 1) % 2) * 355, -34 - math.floor((i - 1) / 2) * 26)
+            b:SetSize(349, 22); b:SetPoint("TOPLEFT", ((i - 1) % 2) * 355, -2 - math.floor((i - 1) / 2) * 26)
             b:SetText(" ")
             b:Hide()
             links[i] = b
@@ -171,6 +190,13 @@ B.pages[#B.pages + 1] = {
     end,
     refresh = function() if box then box:SetFocus(); Show() end end,
 }
+-- the box at the top of the window was written in
+function B.SearchTyped(typed)
+    local w = _G.BoxerUIWindow
+    if typed and w and w.ShowTab and box and (box:GetText() or "") ~= "" then w.ShowTab("search") end
+    Show()
+end
+
 -- open the window on the search page with the words already in
 function B.SearchFor(words)
     local w = _G.BoxerUIWindow

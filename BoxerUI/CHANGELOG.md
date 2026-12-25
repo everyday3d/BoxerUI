@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.0
+
+Fully restart the game after updating.
+
+### New
+- Details! damage meter: when it is switched on, it takes Deepster's place in the right panel, and Deepster stays out. A row of buttons stands on top of the panel: Damage, Healing, Total, /sec, Fight, All, report, Details options and Reset. BoxerUI puts away Details' own title-bar icons, clears its background and locks the window; Details' options change them back.
+- A search box at the top of the /boxer window: type a setting's name, then click it to go to its page.
+
+### Fixed
+- An info bar set to the bottom of the screen could not be opened: it was hidden under the action bars.
+- Minimap panel: the coordinates sit under the zone name instead of floating over the map.
+
+
 ## 1.8.0
 
 Fully restart the game after updating (this version adds new files).

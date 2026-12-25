@@ -25,7 +25,11 @@ local function Parts(key)
     if key == "right" then
         for _, n in ipairs({ "BoxerUIHearthButton", "BoxerUIBagButton", "BoxerUIMenuButton", "BoxerUI_Button",
             "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton", "BoxerUIFeedButton" }) do list[#list + 1] = _G[n] end
-        list[#list + 1] = B.meterWindow
+        if B.meterWindow then list[#list + 1] = B.meterWindow end
+        if B.detailsDocked then
+            list[#list + 1] = _G.DetailsBaseFrame1
+            list[#list + 1] = _G.DetailsRowFrame1
+        end
     elseif key == "tracker" then
         list[#list + 1] = _G.Questie_BaseFrame
     end
@@ -52,6 +56,8 @@ local function Over(key)
     -- the meter's tabs stand above the panel: the mouse on them brings it back too (they fade as the meter's children)
     local tabs = key == "right" and _G.Deepster_MeterButtons
     if tabs and tabs.IsShown and tabs:IsShown() and Inside(tabs) then return true end
+    local theirs = key == "right" and _G.BoxerUI_DetailsButtons
+    if theirs and theirs.IsShown and theirs:IsShown() and Inside(theirs) then return true end
     return false
 end
 local function Apply(key, a)

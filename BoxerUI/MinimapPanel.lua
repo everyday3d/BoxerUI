@@ -194,7 +194,7 @@ function B.MinimapPanelUpdate()
     if STANDARD_TEXT_FONT and zone.SetFont then zone:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE"); clock:SetFont(STANDARD_TEXT_FONT, size, "OUTLINE"); spot:SetFont(STANDARD_TEXT_FONT, size - 1, "OUTLINE") end
     clock:ClearAllPoints(); clock:SetPoint("TOPRIGHT", over, "TOPRIGHT", -14 * k, -12 * k)
     zone:ClearAllPoints(); zone:SetPoint("TOPLEFT", over, "TOPLEFT", 44 * k, -12 * k); zone:SetPoint("TOPRIGHT", clock, "TOPLEFT", -5, 0)
-    spot:ClearAllPoints(); spot:SetPoint("BOTTOM", over, "TOPRIGHT", -145 * k, -250 * k)
+    spot:ClearAllPoints(); spot:SetPoint("TOPLEFT", zone, "BOTTOMLEFT", 0, -3)      -- under the zone's name
     Words()
     Quiet()
     for f in pairs(slots) do slots[f] = nil end

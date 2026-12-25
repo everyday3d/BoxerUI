@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.9.0", title = "Good at fetching", lines = {
+          "Got Details switched on? It gets the right panel and its own row of buttons. My meter goes and lies down.",
+          "Lost a setting? Type it in the box at the top of /boxer and I dig it up.",
+          "The bottom info bar no longer hides under your buttons. Restart the game fully for this one.",
+      } },
     { version = "1.8.0", title = "Fewer things in your face", lines = {
           "Tired of the game's buff icons? /boxer buffs, and I bury them.",
           "The minimap panel is napping until you tick it. Restart the game fully for this one.",

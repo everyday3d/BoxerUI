@@ -152,9 +152,17 @@ local function Build()
     local title = w:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     title:SetPoint("TOPLEFT", 68, -12)
     title:SetText("BoxerUI")
-    local sub = w:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    sub:SetPoint("TOPLEFT", 68, -38)
-    sub:SetText("Everything in one place. Pick a tile.")
+    -- the search box, on every page: typing in it goes to what it finds (Search.lua)
+    local find = CreateFrame("EditBox", "BoxerUIFind", w, "InputBoxTemplate")
+    find:SetSize(250, 20); find:SetPoint("TOPLEFT", 74, -35)
+    find:SetAutoFocus(false)
+    local ghost = find:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    ghost:SetPoint("LEFT", 2, 0); ghost:SetText("Search settings, bags, quests, items...")
+    local function Ghost() ghost:SetShown((find:GetText() or "") == "") end
+    find:SetScript("OnTextChanged", function(_, typed) Ghost(); if B.SearchTyped then B.SearchTyped(typed) end end)
+    find:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+    find:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    B.searchBox = find
     -- which version this is, and the newer one if another player has it: what is in it, before updating
     local version = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     version:SetPoint("TOPRIGHT", -180, -12)       -- left of the dog in the banner
@@ -478,6 +486,7 @@ function B.Refresh()
                 r.state:SetText("only for " .. B.CLASS_ONLY[r.m.key][2])
                 r.open:SetText("Not for you"); r.open:SetEnabled(false)
             else r.tick:SetEnabled(true) end
+            if r.m.key == "deepster" and B.detailsCarries then r.state:SetText("Details has the job") end
         end
         if r.name.SetTextColor then if on then r.name:SetTextColor(0.55, 0.95, 0.6) else r.name:SetTextColor(0.7, 0.35, 0.35) end end
     end

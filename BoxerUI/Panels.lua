@@ -326,12 +326,158 @@ function B.PinTracker()
     if tall * sc > h + 2 and f.SetHeight then pcall(f.SetHeight, f, h / sc) end
     return true
 end
+-- Details! (the damage meter), when switched on, takes the place of ours in the right panel, under the icon strip. Its first
+-- window is held there the way the tracker is held in its panel: looked at every second, put back when it has strayed,
+-- never in combat or in layout mode. Its own background goes clear once, so the panel shows through.
+local STRIP, TITLE = 38, 20        -- the icon strip along the panel's top; Details' title bar, outside its window
+function B.PinDetails()
+    local d, api = BoxerUIDB, _G.Details
+    if not (d and api and api.GetWindow) then return false end
+    local p = d.panels and d.panels.right
+    if not (p and p.show) or d.layout then return false end
+    local win = api:GetWindow(1)
+    local f = win and win.baseframe
+    if not (f and f.GetLeft) then return false end
+    B.detailsDocked = true
+    if InCombatLockdown and InCombatLockdown() then return false end
+    local x, y, w, h = B.PanelRect("right")
+    local top = win.toolbar_side ~= 2
+    x, y = x + 14, y + 14 + (top and 0 or TITLE)
+    w, h = math.max(150, w - 28), math.max(40, h - 28 - STRIP - TITLE)
+    local sc = 1
+    if f.GetEffectiveScale and UIParent.GetEffectiveScale then sc = f:GetEffectiveScale() / UIParent:GetEffectiveScale() end
+    if type(sc) ~= "number" or sc <= 0 then sc = 1 end
+    if not d.detailsClear and win.SetBackgroundAlpha then
+        d.detailsClear = true
+        pcall(win.SetBackgroundAlpha, win, 0)
+    end
+    local left, bottom, wide, tall = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+    if left and bottom and wide and tall and math.abs(left * sc - x) <= 2 and math.abs(bottom * sc - y) <= 2
+       and math.abs(wide * sc - w) <= 2 and math.abs(tall * sc - h) <= 2 then return false end
+    f:ClearAllPoints()
+    f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / sc, y / sc)
+    f:SetSize(w / sc, h / sc)
+    if win.SaveMainWindowPosition then pcall(win.SaveMainWindowPosition, win) end
+    if not win.isLocked and win.LockInstance then pcall(win.LockInstance, win, true) end
+    return true
+end
+
+-- Details' buttons stand on top of the right panel, in the same pills our own meter wears
+local ROUND = "Interface\\AddOns\\" .. ADDON .. "\\media\\gabby\\chat_round"
+local function Pill(b, inset, layer)
+    local set, r = {}, 12 - inset
+    local function Piece(l, rt)
+        local x = b:CreateTexture(nil, "BACKGROUND", nil, layer)
+        x:SetTexture(ROUND); x:SetTexCoord(l, rt, 0, 1); set[#set + 1] = x
+        return x
+    end
+    local left, mid, right = Piece(0, 0.5), Piece(0.5, 0.5), Piece(0.5, 1)
+    left:SetPoint("TOPLEFT", inset, -inset); left:SetPoint("BOTTOMLEFT", inset, inset); left:SetWidth(r)
+    right:SetPoint("TOPRIGHT", -inset, -inset); right:SetPoint("BOTTOMRIGHT", -inset, inset); right:SetWidth(r)
+    mid:SetPoint("TOPLEFT", left, "TOPRIGHT"); mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+    return set
+end
+local function Tint(set, r, g, b, a) for _, x in ipairs(set) do x:SetVertexColor(r, g, b, a or 1) end end
+
+local strip
+local RESET = "|cffff7777Reset|r"
+local function Win() return _G.Details and _G.Details.GetWindow and _G.Details:GetWindow(1) end
+-- attribute 1 is damage and 2 healing; the second list of each is the per-second one
+local function Show(segment, attribute, sub)
+    local win = Win()
+    if not (win and win.SetDisplay) then return end
+    local a, s = win:GetDisplay()
+    win:SetDisplay(segment or win:GetSegment(), attribute or a, sub or s)
+    B.DetailsButtons()
+end
+local function Rate() local _, s = Win():GetDisplay(); return s == 2 and 2 or 1 end
+local MORE = { { "Damage taken", 1, 3 }, { "Interrupts", 4, 3 }, { "Dispels", 4, 4 }, { "Deaths", 4, 5 } }
+local function More(owner)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        for _, c in ipairs(MORE) do root:CreateButton(c[1], function() Show(nil, c[2], c[3]) end) end
+    end)
+end
+B.DETAILS_BUTTONS = {
+    { key = "damage", label = "Damage", tip = "Damage done. Right-click for more lists.", more = true,
+      run = function() Show(nil, 1, Rate()) end, on = function(a, s) return a == 1 and s < 3 end },
+    { key = "healing", label = "Healing", tip = "Healing done. Right-click for more lists.", more = true,
+      run = function() Show(nil, 2, Rate()) end, on = function(a, s) return a == 2 and s < 3 end },
+    { key = "total", label = "Total", gap = 4, tip = "Totals", run = function() Show(nil, nil, 1) end, on = function(a, s) return a < 3 and s == 1 end },
+    { key = "rate", label = "/sec", tip = "Per second", run = function() Show(nil, nil, 2) end, on = function(a, s) return a < 3 and s == 2 end },
+    { key = "fight", label = "Fight", gap = 4, tip = "This fight", run = function() Show(0) end, on = function(_, _, seg) return seg == 0 end },
+    { key = "all", label = "All", tip = "Everything since the last reset", run = function() Show(-1) end, on = function(_, _, seg) return seg == -1 end },
+    { key = "report", icon = "Interface\\AddOns\\Details\\images\\toolbar_icons", coords = { 96 / 256, 128 / 256, 0, 1 }, gap = 4, tip = "Report to chat",
+      run = function() local w = Win(); w:Reportar("INSTANCE" .. tostring(w.meu_id)) end },
+    { key = "options", icon = "Interface\\Buttons\\UI-OptionsButton", tip = "Details options", run = function() _G.Details:OpenOptionsWindow(Win()) end },
+    { key = "reset", label = "Reset", tip = "Clears Details' numbers. Click twice.", run = function(b)
+        if not b.armed then b.armed = true; b.label:SetText("|cffff7777Sure?|r"); return end
+        b.armed = nil; b.label:SetText(RESET); _G.Details:ResetSegmentData()
+      end },
+}
+
+function B.DetailsButtons()
+    local panel, win = _G.BoxerUIRightPanel, Win()
+    if not (panel and win and win.GetDisplay and B.detailsDocked) then return end
+    if not strip then
+        strip = CreateFrame("Frame", "BoxerUI_DetailsButtons", panel)
+        strip:SetFrameStrata("MEDIUM")
+        strip:SetPoint("BOTTOMLEFT", panel, "TOPLEFT", 6, 3)
+        strip.tabs = {}
+        local x = 0
+        for _, spec in ipairs(B.DETAILS_BUTTONS) do
+            local b = CreateFrame("Button", nil, strip)
+            b.spec = spec
+            b.rim, b.fill = Pill(b, 0, 1), Pill(b, 1, 2)
+            local wide = 26
+            if spec.icon then
+                local art = b:CreateTexture(nil, "ARTWORK"); art:SetSize(14, 14); art:SetPoint("CENTER"); art:SetTexture(spec.icon)
+                local c = spec.coords
+                if c then art:SetTexCoord(c[1], c[2], c[3], c[4]) end
+            else
+                b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.label:SetPoint("CENTER")
+                wide = math.floor(#spec.label * 6.5 + 12)
+                b.label:SetText(spec.key == "reset" and RESET or spec.label)
+            end
+            b:SetSize(wide, 24)
+            x = x + (spec.gap or 0)
+            b:SetPoint("LEFT", strip, "LEFT", x, 0)
+            x = x + wide + 2
+            b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            b:SetScript("OnClick", function(self, button)
+                if button == "RightButton" and spec.more then More(self) else pcall(spec.run, self) end
+            end)
+            b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(spec.tip); GameTooltip:Show() end)
+            b:SetScript("OnLeave", function(self)
+                if self.armed then self.armed = nil; self.label:SetText(RESET) end
+                GameTooltip:Hide()
+            end)
+            strip.tabs[#strip.tabs + 1] = b
+        end
+        strip:SetSize(x, 26)
+        -- Details' own little buttons go: these are them now (its options bring them back)
+        local d = BoxerUIDB
+        if d and not d.detailsButtons and win.ToolbarMenuSetButtons then
+            d.detailsButtons = true
+            pcall(win.ToolbarMenuSetButtons, win, false, false, false, false, false, false)
+        end
+    end
+    local a, s = win:GetDisplay()
+    local seg = win:GetSegment()
+    for _, b in ipairs(strip.tabs) do
+        if b.spec.on and b.spec.on(a, s, seg) then Tint(b.rim, 0.35, 0.96, 0.86); Tint(b.fill, 0.07, 0.34, 0.33)
+        else Tint(b.rim, 0.13, 0.42, 0.40); Tint(b.fill, 0.05, 0.10, 0.13, 0.9) end
+    end
+end
+
 local pin, waited = CreateFrame("Frame"), 0
 pin:SetScript("OnUpdate", function(_, elapsed)
     waited = waited + (elapsed or 0)
     if waited < 1 then return end
     waited = 0
     pcall(B.PinTracker)
+    pcall(B.PinDetails)
+    pcall(B.DetailsButtons)
 end)
 
 function B.DockAll()
