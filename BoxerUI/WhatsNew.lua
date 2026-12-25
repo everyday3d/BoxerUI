@@ -4,6 +4,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.5.1", title = "Fresh bedding", lines = {
+          "A bit of tidying round the house. Restart the game fully for this one.",
+      } },
     { version = "1.5.0", title = "Merry Christmas, good human!", lines = {
           "Merry Christmas! I got you drawers. Blessings and totems tuck into the left edge; point at the handle, right-click it to keep it out.",
           "All recipes: a button on the Skill-Up window shows every recipe, the ones you know, and where to sniff out the rest.",

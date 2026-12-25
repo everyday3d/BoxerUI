@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BoxerUI
 ## Notes: WOOF! Your whole screen in one glass look, fetched by one very good boxer. One window for every part, and a layout mode to nose things around.
-## Version: 1.5.0
+## Version: 1.5.1
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
 ## SavedVariables: BoxerUIDB, GlassSkinDB, DeepsterDB, PillboxUFDB, GabbyDB, BagtasticDB, LazyBagsDB, TippleDB, LibTippleDB, CubbyholeDB, TrueNorthDB, SkillbenchDB, BragBookDB, PallyativeDB, HeyoDB, LazyShamanDB, LazyRiderDB
@@ -24,6 +24,7 @@ Fade.lua
 MapIcons.lua
 Welcome.lua
 WhatsNew.lua
+Holiday.lua
 Update.lua
 Nameplates.lua
 InfoBar.lua

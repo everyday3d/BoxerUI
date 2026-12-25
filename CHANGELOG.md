@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1
+
+Fully restart the game after updating (this version adds new files).
+
+### Changed
+- A bit of tidying round the house.
+
+
 ## 1.5.0
 
 Merry Christmas!

@@ -304,6 +304,8 @@ local function Command(msg)
         else B.Print("this character (" .. B.CharKey() .. ") has its own settings for: " .. (function() local o = {} for _, s in ipairs(B.SCOPES) do if B.IsPerChar(s.key) then o[#o + 1] = s.name end end return #o > 0 and table.concat(o, ", ") or "nothing yet (open the Characters tab in /boxer)" end)()) end
     elseif cmd == "panels" then B.SetPanels(not B.PanelsOn())
     elseif cmd == "new" or cmd == "whatsnew" then B.WhatsNew()
+    elseif cmd == "xmas" or cmd == "christmas" then B.Holiday("christmas")
+    elseif cmd == "newyear" then B.Holiday("newyear")
     elseif cmd == "welcome" or cmd == "tour" then B.Welcome()
     elseif cmd == "why" then
         -- what the game answers when asked whether a separate addon is switched on: for finding out why a module did not start
