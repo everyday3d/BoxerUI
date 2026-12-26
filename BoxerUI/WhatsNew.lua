@@ -5,6 +5,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.12.2", title = "Right dog, right bone", lines = {
+          "Battle.net chats stay with the right friend now, even after a restart. Green dot when they're about.",
+          "Chats saved the old way sit under Old chat 1, 2 and so on. Keep 'em or bury 'em.",
+      } },
     { version = "1.12.1", title = "Tidy paws", lines = {
           "Long names stay out of the health number now.",
           "Right-clicking the map no longer digs up the Details menu.",

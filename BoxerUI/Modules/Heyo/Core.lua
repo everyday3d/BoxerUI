@@ -180,13 +180,13 @@ function addon.BNetFriends()
             local g = info and info.gameAccountInfo
             if info and info.accountName and info.accountName ~= "" and g and g.isOnline and not (g.clientProgram == "WoW" and g.characterName and g.characterName ~= "") then
                 -- online but not in WoW (the app, another game): reachable through Battle.net
-                out[#out + 1] = { name = "bn:" .. info.accountName, who = info.accountName, tag = info.battleTag, note = info.note, text = g.richPresence or g.clientProgram, bnOnly = true }
+                out[#out + 1] = { name = "bn:" .. Store.Tag(info), who = info.accountName, tag = info.battleTag, note = info.note, text = g.richPresence or g.clientProgram, bnOnly = true }
             end
             if g and g.isOnline and g.clientProgram == "WoW" and g.characterName and g.characterName ~= "" and g.characterName ~= me then
                 local realm = g.realmName or ""
                 local name = g.characterName
                 if realm ~= "" and realm ~= myRealm then name = name .. "-" .. realm:gsub("%s", "") end
-                local acct = info.accountName
+                local acct = Store.Tag(info)
                 if acct and acct ~= "" then
                     if g.gameAccountID then
                         gaOf[Store.Key("bn:" .. acct)] = g.gameAccountID; gaName[g.gameAccountID] = "bn:" .. acct
@@ -208,15 +208,15 @@ function addon.BNetFriends()
             local info = FriendAt(i)
             local g = info and info.gameAccountInfo
             if info and info.accountName and g and g.isOnline and g.clientProgram == "WoW" and g.characterName and g.characterName ~= "" then
-                local bkey = Store.Key("bn:" .. info.accountName)
+                local bkey = Store.Key("bn:" .. Store.Tag(info))
                 local ckey = Store.Key(g.characterName)
                 -- an older chat with this friend's character joins their Battle.net chat
                 if d.chats and d.chats[ckey] and not d.chats[ckey].group then
-                    local bc = Store.Chat(d, "bn:" .. info.accountName, true)
+                    local bc = Store.Chat(d, "bn:" .. Store.Tag(info), true)
                     bc.bn = true
                     if Store.Merge(d, ckey, bkey) and addon.UI then addon.UI.Changed(nil, false) end
                 end
-                local c = Store.Chat(d, "bn:" .. info.accountName)
+                local c = Store.Chat(d, "bn:" .. Store.Tag(info))
                 if c then c.char = g.characterName; c.class = g.classFile or c.class end
             end
         end
@@ -235,7 +235,7 @@ function addon.FriendInfo(name)
         pcall(function()
             for i = 1, (BNGetNumFriends and BNGetNumFriends() or 0) do
                 local info = FriendAt(i)
-                if info and (info.accountName or ""):lower() == want then
+                if info and (Store.Tag(info) or ""):lower() == want then
                     local g = info.gameAccountInfo or {}
                     found = { name = name, who = info.accountName, tag = info.battleTag, note = info.note, offline = not g.isOnline }
                     if g.isOnline and g.clientProgram == "WoW" and g.characterName and g.characterName ~= "" then
@@ -250,6 +250,17 @@ function addon.FriendInfo(name)
         end)
         return found
     end
+end
+-- the chat name for a friend the game's chat box names by their account name
+function addon.BnChatName(t)
+    local found
+    pcall(function()
+        for i = 1, (BNGetNumFriends and BNGetNumFriends() or 0) do
+            local info = C_BattleNet and C_BattleNet.GetFriendAccountInfo and C_BattleNet.GetFriendAccountInfo(i)
+            if info and info.accountName == t then found = Store.Tag(info); return end
+        end
+    end)
+    return "bn:" .. (found or (tostring(t):gsub("|K.-|k", ""):gsub("|[kK]", "")))
 end
 -- one chat per person: a friend's character whispers join their Battle.net chat
 function addon.Canon(name)
@@ -396,7 +407,7 @@ local function BnAccount(id)
 end
 local function BnName(id, sender)
     local info = BnAccount(id)
-    local n = info and info.accountName
+    local n = Store.Tag(info)
     if not n or n == "" then n = info and info.battleTag and info.battleTag:gsub("#.*$", "") end
     if not n or n == "" then n = tostring(sender or "?"):gsub("|K.-|k", ""):gsub("|[kK]", "") end
     return "bn:" .. n, info
@@ -407,7 +418,7 @@ function addon.BnIdFor(name)
     pcall(function()
         for i = 1, (BNGetNumFriends and BNGetNumFriends() or 0) do
             local info = FriendAt(i)
-            if info and ((info.accountName or ""):lower() == want or ((info.battleTag or ""):gsub("#.*$", ""):lower() == want)) then found = info.bnetAccountID; return end
+            if info and ((Store.Tag(info) or ""):lower() == want or ((info.battleTag or ""):gsub("#.*$", ""):lower() == want)) then found = info.bnetAccountID; return end
         end
     end)
     return found
@@ -453,7 +464,7 @@ end
 local function OnBnOnline(id)
     local info = BnAccount(id)
     if info and info.accountName and info.accountName ~= "" then
-        Alert(Store.Chat(addon.GetDB(), "bn:" .. info.accountName), "is online now")
+        Alert(Store.Chat(addon.GetDB(), "bn:" .. Store.Tag(info)), "is online now")
     end
 end
 
@@ -997,8 +1008,8 @@ local function FriendCheck()
         local ok, info = pcall(FriendAt, i)
         local g = ok and info and info.gameAccountInfo
         if g and g.isOnline then
-            local key = Store.Key("bn:" .. tostring(info.accountName))
-            local c = Store.Chat(addon.GetDB(), "bn:" .. tostring(info.accountName))
+            local key = Store.Key("bn:" .. tostring(Store.Tag(info)))
+            local c = Store.Chat(addon.GetDB(), "bn:" .. tostring(Store.Tag(info)))
             lines[#lines + 1] = string.format("%d. game=%s  character=%s  realm=%s  project=%s  |  Heyo shows %s", i,
                 tostring(g.clientProgram), tostring(g.characterName), tostring(g.realmName), tostring(g.wowProjectID),
                 c and tostring(c.char) or "-")
@@ -1152,7 +1163,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5, a6, a7, a8, a
     -- in dungeons and raids chat can be "secret": addons may not read it (the game's own chat still shows it)
     if issecretvalue and (issecretvalue(a1) or issecretvalue(a2)) then return end
     if event == "ADDON_LOADED" then
-        if a1 == ADDON then addon.InitDB() end
+        if a1 == ADDON then addon.InitDB(); Store.Retire(addon.GetDB()) end
     elseif event == "PLAYER_LOGIN" then
         addon.InitDB()
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, Typing.PREFIX) end
@@ -1175,7 +1186,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5, a6, a7, a8, a
                 if ct ~= "WHISPER" and ct ~= "BN_WHISPER" then return end
                 local t = eb:GetAttribute("tellTarget")
                 if not t or t == "" then return end
-                if ct == "BN_WHISPER" then t = "bn:" .. tostring(t):gsub("|K.-|k", ""):gsub("|[kK]", "") end
+                if ct == "BN_WHISPER" then t = addon.BnChatName(t) end
                 if C_Timer and C_Timer.After then
                     C_Timer.After(0, function() ChatEdit_DeactivateChat(eb); addon.UI.Open(t) end)
                 end
@@ -1191,7 +1202,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5, a6, a7, a8, a
                 if eb.GetAttribute and (eb:GetAttribute("chatType") == "WHISPER" or eb:GetAttribute("chatType") == "BN_WHISPER") and text == "" then
                     -- the game turns "/w " into whisper mode with an empty box (and a name once one is typed)
                     local t = eb:GetAttribute("tellTarget")
-                    if t and t ~= "" then name = (eb:GetAttribute("chatType") == "BN_WHISPER") and ("bn:" .. tostring(t)) or t end
+                    if t and t ~= "" then name = (eb:GetAttribute("chatType") == "BN_WHISPER") and addon.BnChatName(t) or t end
                 else
                     local cmd, rest = text:match("^/(%a+)%s(.*)$")
                     if not (cmd and WHISPER[cmd:lower()]) then return end

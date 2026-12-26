@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.2
+
+### Fixed
+- Heyo: Battle.net chats could show up under the wrong friend after restarting the game, and a reply could go to that friend. Chats are now filed by BattleTag.
+- Heyo: A Battle.net friend's chat now shows the green online dot.
+
+### Changed
+- Heyo: Chats saved the old way are kept as "Old chat 1", "Old chat 2" and so on, with the character they seemed to be with. Delete them if you do not need them.
+
 ## 1.12.1
 
 ### Fixed
