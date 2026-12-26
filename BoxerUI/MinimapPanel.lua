@@ -9,6 +9,7 @@ local B = ns.B
 local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\"
 local panel, over, zone, clock, spot
 local slots = {}              -- button -> its place in the row, from the right
+local lifted = {}             -- button -> the parent it came from, while the zone map has the panel
 local shaped, busy = false, false
 
 local function Map() return _G.Minimap end
@@ -59,7 +60,8 @@ function B.MinimapPanelSlot(f)
     local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
     busy = true
     f:ClearAllPoints()
-    f:SetPoint("CENTER", over, "TOPRIGHT", -(20 * k + (i - 1) * math.max(20, 27 * k)) / s, -272 * k / s)
+    local step, row, col = math.max(20, 27 * k), math.floor((i - 1) / 9), (i - 1) % 9
+    f:SetPoint("CENTER", over, "TOPRIGHT", -(20 * k + col * step) / s, -(272 * k - row * step) / s)
     busy = false
     return true
 end
@@ -93,7 +95,7 @@ local function Buttons()
     Add(_G.CubbyholeButton)
     Add(_G.AddonCompartmentFrame)          -- the little count of addons
     Add(Sun())
-    for _, parent in ipairs({ Map() or false, _G.MinimapBackdrop or false, c or false }) do
+    for _, parent in ipairs({ Map() or false, _G.MinimapBackdrop or false, c or false, over or false }) do
         for _, child in ipairs(parent and parent.GetChildren and { parent:GetChildren() } or {}) do
             local n = child.GetName and child:GetName()
             local w = n and child.GetWidth and child:GetWidth()
@@ -253,3 +255,429 @@ buffs:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, function() pcall(B.GameBuffsUpdate) end) end
 end)
+
+--------------------------------------------------------------------------------
+-- The zone map option: the panel shows the game's zone map (the art of the big map, with what you have explored) with
+-- you in the middle, in place of the minimap. Up close it is the game's own minimap, with its tracking dots: wheel out past
+-- its furthest to get the zone map, wheel in again to come back. Where the game gives no position (dungeons), and with the
+-- option off, the minimap is there as before. The minimap is only made see-through and deaf, never hidden or moved.
+--------------------------------------------------------------------------------
+local view, arrow, shownMap, drawn
+local tiles, dots = {}, {}
+local used = 0
+local gone = false          -- the minimap is see-through because of us
+
+function B.ZoneMapOn() return B.DB().zoneMap == true end
+function B.ZoneZoom() return B.DB().zoneZoom or 2 end
+function B.SetZoneZoom(v) B.DB().zoneZoom = math.max(1, math.min(6, v)) end
+
+local function Back()
+    if view then view:Hide() end
+    if not gone then return end
+    gone = false
+    local mm = Map()
+    if mm then
+        mm:SetAlpha(1)
+        if mm.EnableMouse then mm:EnableMouse(true) end
+        if mm.EnableMouseWheel then mm:EnableMouseWheel(true) end
+    end
+    for f, parent in pairs(lifted) do f:SetParent(parent); lifted[f] = nil end
+end
+
+-- the buttons that live on the minimap would go see-through with it: they stand on the panel's own layer meanwhile
+local function Lift(mm)
+    for f in pairs(slots) do
+        local p, depth = f.GetParent and f:GetParent(), 0
+        while p and p ~= mm and depth < 5 do p, depth = p.GetParent and p:GetParent(), depth + 1 end
+        if p == mm and not lifted[f] then
+            lifted[f] = f:GetParent()
+            f:SetParent(over)
+            B.MinimapPanelSlot(f)
+        end
+    end
+end
+
+local claims = {}
+function B.MapClaim(x, y, w, h)
+    local l, r, t, b = x - w / 2, x + w / 2, y - h / 2, y + h / 2
+    for _, c in ipairs(claims) do
+        if l < c[2] and r > c[1] and t < c[4] and b > c[3] then return false end
+    end
+    claims[#claims + 1] = { l, r, t, b }
+    return true
+end
+-- the words and buttons written over the map keep their room too
+local function Reserve()
+    for i = #claims, 1, -1 do claims[i] = nil end
+    local vl, vt, es = view:GetLeft(), view:GetTop(), view:GetEffectiveScale()
+    if not (vl and vt and es) then return end
+    local function Take(f)
+        local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+        if not (l and r and t and b) then return end
+        local k = ((f.GetEffectiveScale and f:GetEffectiveScale()) or over:GetEffectiveScale()) / es
+        claims[#claims + 1] = { l * k - vl, r * k - vl, vt - t * k, vt - b * k }
+    end
+    Take(zone); Take(clock); Take(spot)
+    for f in pairs(slots) do Take(f) end
+end
+
+-- The icons addons pin on the minimap (Questie's quest marks and the like) are drawn again on the zone map, each at its
+-- own place in the world. The game's own tracking dots cannot be read, so those stay on the minimap only.
+local marks = {}
+local function Sources()
+    local out = {}
+    local q = _G.QuestieLoader
+    if q and q.ImportModule then
+        local ok, pins, hbd = pcall(function() return q:ImportModule("HBDPins"), q:ImportModule("HBD") end)
+        if ok and pins and hbd then out[#out + 1] = { pins = pins, hbd = hbd } end
+    end
+    local stub = _G.LibStub
+    if stub then
+        local pins, hbd = stub("HereBeDragons-Pins-2.0", true), stub("HereBeDragons-2.0", true)
+        if pins and hbd then out[#out + 1] = { pins = pins, hbd = hbd } end
+    end
+    return out
+end
+
+local function Art(icon)
+    local t = icon.texture or icon.Texture or icon.icon
+    if type(t) == "table" and t.GetTexture then return t end
+    for _, r in ipairs(icon.GetRegions and { icon:GetRegions() } or {}) do
+        if r.GetObjectType and r:GetObjectType() == "Texture" and r:GetTexture() then return r end
+    end
+end
+
+local function Marks(map, s, ox, oy, vw, vh)
+    local n = 0
+    for _, src in ipairs(Sources()) do
+        local ok, _, _, here = pcall(src.hbd.GetPlayerWorldPosition, src.hbd)
+        for icon, at in pairs(ok and src.pins.minimapPins or {}) do
+            local art = n < 150 and not icon.hidden and at.instanceID == here and Art(icon)
+            local x, y
+            if art then
+                local fine, mx, my = pcall(src.hbd.GetZoneCoordinatesFromWorld, src.hbd, at.x, at.y, map)
+                if fine and mx then x, y = mx * drawn.w * s - ox, my * drawn.h * s - oy end
+            end
+            local room = icon.GetWidth and tonumber(icon:GetWidth()) or 16
+            room = math.max(8, math.min(18, room))
+            if x and x >= 0 and x <= vw and y >= 0 and y <= vh and B.MapClaim(x, y, room, room) then
+                n = n + 1
+                local m = marks[n]
+                if not m then
+                    m = view:CreateTexture(nil, "OVERLAY", nil, 5)
+                    m:AddMaskTexture(view.mask)
+                    marks[n] = m
+                end
+                local atlas = art.GetAtlas and art:GetAtlas()
+                if atlas then m:SetAtlas(atlas)
+                else
+                    m:SetTexture(art:GetTexture())
+                    if art.GetTexCoord then m:SetTexCoord(art:GetTexCoord()) end
+                end
+                if art.GetVertexColor then m:SetVertexColor(art:GetVertexColor()) end
+                m:SetSize(room, room)
+                m:ClearAllPoints()
+                m:SetPoint("CENTER", view, "TOPLEFT", x, -y)
+                m:Show()
+            end
+        end
+    end
+    for i = n + 1, #marks do marks[i]:Hide() end
+end
+
+-- up close: the minimap itself. A frame that takes the wheel and nothing else (clicks and pointing go to the map).
+local catch
+local IN = 3          -- wheeling in from this far brings the minimap back
+function B.ZoneClose() return B.DB().zoneClose ~= false end
+
+-- browsing: another map than the one you are on (look), and a spot you dragged it to (panX, panY, as parts of the map)
+local look, panX, panY, drag, home
+local touched = 0
+local function Touch() touched = GetTime and GetTime() or 0 end
+function B.ZoneTouched() return touched end
+local function Recentre() look, panX, panY, drag = nil, nil, nil, nil end
+function B.ZoneLooking() return look, panX, panY end
+function B.ZoneRecentre() Recentre(); B.ZoneMapUpdate() end
+function B.ZonePan(x, y) panX, panY = x, y; B.ZoneMapUpdate() end
+local function Info(map) return map and C_Map.GetMapInfo and C_Map.GetMapInfo(map) end
+local function HasArt(map) local l = C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map); return l and l[1] and true or false end
+
+-- one level out: the continent, then the world
+local function Out()
+    local at = Info(look or home)
+    local parent = at and at.parentMapID
+    if not (parent and parent > 0 and HasArt(parent)) then return end
+    look, panX, panY = parent, nil, nil
+    B.SetZoneZoom(1)
+end
+-- one level in: to what is in the middle of the picture, or else towards where you are
+local function In()
+    local child = C_Map.GetMapInfoAtPosition and C_Map.GetMapInfoAtPosition(look, panX or 0.5, panY or 0.5)
+    child = child and child.mapID
+    if not child or child == look then
+        local map, steps = home, 0
+        while map and steps < 6 do
+            local i = Info(map)
+            if i and i.parentMapID == look then child = map; break end
+            map, steps = i and i.parentMapID, steps + 1
+        end
+    end
+    child = child or home
+    look, panX, panY = child ~= home and child or nil, nil, nil
+    B.SetZoneZoom(1)
+end
+
+function B.ZoneWheel(way)
+    local mm = Map()
+    Touch()
+    if B.ZoneClose() then
+        local z = (mm and mm.GetZoom and mm:GetZoom()) or 0
+        if way > 0 then
+            local most = ((mm and mm.GetZoomLevels and mm:GetZoomLevels()) or 6) - 1
+            if mm and mm.SetZoom then mm:SetZoom(math.min(most, z + 1)) end
+        elseif z > 0 then mm:SetZoom(z - 1)
+        else B.DB().zoneClose = false; Recentre(); B.SetZoneZoom(IN) end
+    elseif way > 0 then
+        if B.ZoneZoom() < IN then B.SetZoneZoom(B.ZoneZoom() + 0.5)
+        elseif look then In()
+        else B.DB().zoneClose = true; Recentre(); if mm and mm.SetZoom then mm:SetZoom(0) end end
+    elseif B.ZoneZoom() > 1 then B.SetZoneZoom(B.ZoneZoom() - 0.5)
+    else Out() end
+    B.ZoneMapUpdate()
+end
+local function Catch(mm, on)
+    if not on then if catch then catch:Hide() end return end
+    if not catch then
+        catch = CreateFrame("Frame", "BoxerUIZoneWheel", UIParent)
+        catch:SetFrameStrata("LOW")
+        catch:EnableMouse(false)
+        catch:EnableMouseWheel(true)
+        catch:SetScript("OnMouseWheel", function(_, way) B.ZoneWheel(way) end)
+    end
+    catch:ClearAllPoints(); catch:SetAllPoints(mm)
+    if catch.SetFrameLevel and mm.GetFrameLevel then catch:SetFrameLevel((mm:GetFrameLevel() or 1) + 20) end
+    catch:Show()
+end
+
+local function BuildView()
+    view = CreateFrame("Frame", "BoxerUIZoneMap", UIParent)
+    view:SetFrameStrata("LOW")
+    view.mask = view:CreateMaskTexture()
+    view.mask:SetTexture(MEDIA .. "minimap_fill", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    view.mask:SetAllPoints(view)
+    arrow = view:CreateTexture(nil, "OVERLAY", nil, 7)
+    arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
+    arrow:SetSize(30, 30)
+    view:EnableMouse(true)
+    view:EnableMouseWheel(true)
+    view:SetScript("OnMouseWheel", function(_, way) B.ZoneWheel(way) end)
+    -- drag to look around, right-click to come back to yourself
+    view:RegisterForDrag("LeftButton")
+    view:SetScript("OnDragStart", function() B.ZoneDrag(true) end)
+    view:SetScript("OnDragStop", function() B.ZoneDrag(false) end)
+    view:SetScript("OnMouseUp", function(_, button)
+        if B.ZoneClick then B.ZoneClick(button) elseif button == "RightButton" then B.ZoneRecentre() end
+    end)
+    view:SetScript("OnUpdate", function() if drag then B.ZoneDragStep() end end)
+end
+
+local spanW, spanH, midX, midY = 1, 1, 0.5, 0.5      -- the picture's size on screen, and what part of it is in the middle
+local function Cursor()
+    local x, y = GetCursorPosition()
+    local es = view:GetEffectiveScale()
+    return x / es, y / es
+end
+function B.ZoneDrag(on)
+    if not (on and view) then drag = nil; return end
+    local x, y = Cursor()
+    drag = { x = x, y = y, mx = midX, my = midY }
+end
+function B.ZoneDragStep()
+    if not drag then return end
+    local x, y = Cursor()
+    Touch()
+    panX, panY = drag.mx - (x - drag.x) / spanW, drag.my + (y - drag.y) / spanH
+    B.ZoneMapUpdate()
+end
+
+-- the pieces of one map, each with its place and size on the map's own picture
+local function Pieces(map)
+    local layers = C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+    local layer = layers and layers[1]
+    local files = layer and C_Map.GetMapArtLayerTextures(map, 1)
+    if not files then return nil end
+    local w, h, tw, th = layer.layerWidth, layer.layerHeight, layer.tileWidth, layer.tileHeight
+    local out = { w = w, h = h }
+    local cols = math.ceil(w / tw)
+    for i, file in ipairs(files) do
+        out[#out + 1] = { file = file, x = ((i - 1) % cols) * tw, y = math.floor((i - 1) / cols) * th, w = tw, h = th, r = 1, b = 1, level = 0 }
+    end
+    -- what has been explored is painted over the parchment
+    local found = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures and C_MapExplorationInfo.GetExploredMapTextures(map)
+    for _, o in ipairs(found or {}) do
+        local wide, tall = math.ceil(o.textureWidth / tw), math.ceil(o.textureHeight / th)
+        for j = 1, tall do
+            for i = 1, wide do
+                local pw = i < wide and tw or (o.textureWidth % tw)
+                local ph = j < tall and th or (o.textureHeight % th)
+                if pw == 0 then pw = tw end
+                if ph == 0 then ph = th end
+                -- the file behind an edge piece is the next power of two up
+                local fw, fh = 16, 16
+                while fw < pw do fw = fw * 2 end
+                while fh < ph do fh = fh * 2 end
+                local file = o.fileDataIDs[(j - 1) * wide + i]
+                if file then
+                    out[#out + 1] = { file = file, x = o.offsetX + (i - 1) * tw, y = o.offsetY + (j - 1) * th, w = pw, h = ph,
+                        r = pw / fw, b = ph / fh, level = 1 }
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function Where(map, unit)
+    local pos = C_Map.GetPlayerMapPosition(map, unit)
+    if not pos then return nil end
+    local x, y = pos:GetXY()
+    if not x or (x == 0 and y == 0) then return nil end
+    return x, y
+end
+
+-- the minimap out of sight (or back) while something else stands in its place, its buttons kept
+function B.MinimapBlank(on)
+    local mm = Map()
+    if not on then Back(); return end
+    if not (mm and over) then return end
+    if view then view:Hide() end
+    Lift(mm)
+    mm:SetAlpha(0)
+    if mm.EnableMouse then mm:EnableMouse(false) end
+    if mm.EnableMouseWheel then mm:EnableMouseWheel(false) end
+    gone = true
+end
+
+function B.ZoneMapUpdate()
+    local mm = Map()
+    if B.RoutesDocked then Catch(mm, false); return false end
+    if not (B.ZoneMapOn() and panel and panel:IsShown() and mm and C_Map and C_Map.GetBestMapForUnit) then Back(); Catch(mm, false); return false end
+    local map = C_Map.GetBestMapForUnit("player")
+    local px, py
+    if map then px, py = Where(map, "player") end
+    local inside = map and not px and IsInInstance and IsInInstance()
+    if not (px or inside) then Back(); Catch(mm, false); return false end
+    if map ~= home then home = map; Recentre() end
+    if B.ZoneClose() then Back(); Catch(mm, true); return false end
+    Catch(mm, false)
+    if not view then BuildView() end
+    if look then map = look; px, py = Where(map, "player") end       -- nil on a map you are not on
+    local fresh = map ~= shownMap or not drawn
+    if fresh then
+        drawn = Pieces(map)
+        shownMap = map
+    end
+    if not drawn then Back(); return false end
+
+    view:ClearAllPoints()
+    view:SetAllPoints(mm)
+    local vw, vh = view:GetWidth(), view:GetHeight()
+    local es = view:GetEffectiveScale() / mm:GetEffectiveScale()
+    if not (vw and vh and vw > 0 and es > 0) then return false end
+    local zoom = B.ZoneZoom()
+    local s = math.max(vw / drawn.w, vh / drawn.h) * zoom
+    -- you (or where you dragged to) in the middle, but never past the map's own edge
+    spanW, spanH = drawn.w * s, drawn.h * s
+    local ox = math.max(0, math.min(spanW - vw, (panX or px or 0.5) * spanW - vw / 2))
+    local oy = math.max(0, math.min(spanH - vh, (panY or py or 0.5) * spanH - vh / 2))
+    midX, midY = (ox + vw / 2) / spanW, (oy + vh / 2) / spanH
+
+    used = #drawn
+    for i, p in ipairs(drawn) do
+        local t = tiles[i]
+        if not t then
+            t = view:CreateTexture(nil, "ARTWORK")
+            t:AddMaskTexture(view.mask)
+            tiles[i] = t
+        end
+        if fresh or t.file ~= p.file then
+            t.file = p.file
+            t:SetTexture(p.file)
+            t:SetTexCoord(0, p.r, 0, p.b)
+            if t.SetDrawLayer then t:SetDrawLayer("ARTWORK", p.level) end
+        end
+        t:SetSize(p.w * s, p.h * s)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", view, "TOPLEFT", p.x * s - ox, oy - p.y * s)
+        t:Show()
+    end
+    for i = used + 1, #tiles do tiles[i]:Hide() end
+
+    arrow:ClearAllPoints()
+    local ax, ay = px and px * spanW - ox, py and py * spanH - oy
+    if ax then arrow:SetPoint("CENTER", view, "TOPLEFT", ax, -ay) end
+    arrow:SetShown(ax ~= nil and ax >= 0 and ax <= vw and ay >= 0 and ay <= vh)
+    local facing = GetPlayerFacing and GetPlayerFacing()
+    if facing and arrow.SetRotation then arrow:SetRotation(facing) end
+
+    -- the group, as dots
+    for i = 1, 4 do
+        local x, y
+        if UnitExists and UnitExists("party" .. i) then x, y = Where(map, "party" .. i) end
+        local d = dots[i]
+        if x then
+            local at, up = x * drawn.w * s - ox, y * drawn.h * s - oy
+            if not d then
+                d = view:CreateTexture(nil, "OVERLAY", nil, 6)
+                d:SetColorTexture(0.35, 0.65, 1, 1); d:SetSize(7, 7)
+                dots[i] = d
+            end
+            d:ClearAllPoints()
+            d:SetPoint("CENTER", view, "TOPLEFT", at, -up)
+            d.at, d.up = at, up
+            d:SetShown(at >= 0 and at <= vw and up >= 0 and up <= vh)
+        elseif d then d:Hide() end
+    end
+
+    Reserve()
+    if ax then B.MapClaim(ax, ay, 20, 20) end
+    for i = 1, 4 do
+        local d = dots[i]
+        if d and d:IsShown() and d.at then B.MapClaim(d.at, d.up, 9, 9) end
+    end
+    local info = { view = view, map = map, ox = ox, oy = oy, vw = vw, vh = vh, spanW = spanW, spanH = spanH }
+    if B.MapExtras then B.MapExtras(info) end
+    Marks(map, s, ox, oy, vw, vh)
+    if B.MapExtras then B.MapExtras(info, true) end
+    Lift(mm)
+    mm:SetAlpha(0)
+    if mm.EnableMouse then mm:EnableMouse(false) end
+    if mm.EnableMouseWheel then mm:EnableMouseWheel(false) end
+    gone = true
+    view:Show()
+    return true
+end
+
+function B.SetZoneMap(on)
+    B.DB().zoneMap = on and true or false
+    if on and not B.MapPanelOn() then B.SetMapPanel(true) end
+    drawn = nil
+    if on then B.MinimapPanelUpdate() end
+    B.ZoneMapUpdate()
+end
+
+local zm = CreateFrame("Frame")
+local since, bad = 0, false
+zm:SetScript("OnUpdate", function(_, dt)
+    since = since + (dt or 0)
+    if since < 0.1 then return end
+    since = 0
+    if not (B.ZoneMapOn() or gone) then return end
+    local ok, why = pcall(B.ZoneMapUpdate)
+    if not ok then
+        pcall(Back)
+        if not bad and geterrorhandler then bad = true; geterrorhandler()(why) end
+    end
+end)
+for _, e in ipairs({ "MAP_EXPLORATION_UPDATED", "UI_SCALE_CHANGED" }) do pcall(zm.RegisterEvent, zm, e) end
+zm:SetScript("OnEvent", function() drawn = nil end)

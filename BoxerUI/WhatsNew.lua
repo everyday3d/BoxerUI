@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.10.0", title = "Follow my nose", lines = {
+          "Tick the zone map (Beta) and wheel out from your minimap: zone, continent, world. Drag it, I trot back.",
+          "Right-click it and I sniff out the nearest innkeeper or repairs. Ctrl+click plants a flag.",
+          "In a dungeon the route map sits where your minimap was. Restart the game fully for this one.",
+      } },
     { version = "1.9.0", title = "Good at fetching", lines = {
           "Got Details switched on? It gets the right panel and its own row of buttons. My meter goes and lies down.",
           "Lost a setting? Type it in the box at the top of /boxer and I dig it up.",

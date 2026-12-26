@@ -43,7 +43,7 @@ local DOCKS = {
     { 2521, 57.7, 81.0, "H", "Skywatcher Plateau, Mulgore" },
     { 1412, 34.3, 26.1, "H", "Valanaar, Zephras Isle" },
 }
-B.DOCKS = DOCKS
+B.DOCKS = DOCKS       -- the zone map marks them too
 
 -- when it leaves: ("dock", seconds until it leaves, q) while it is there, ("away", seconds until it arrives, q) otherwise
 function B.TransportTime(mapID, dest, now)

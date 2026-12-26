@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.10.0
+
+Fully restart the game after updating (this version adds a new file).
+
+### New
+- Zone map in the minimap panel (Beta, tick it in /boxer): your minimap up close with its tracking dots; wheel out for the zone, the continent and the world. Drag to look around and it slides back to you.
+- Ctrl+click the zoomed-out map for a waypoint on your compass. Right-click it for the nearest flight master, innkeeper, repair, mailbox and more.
+- On the zone map: quest marks from your addons, flight masters, docks with boat times, rares and townsfolk (most need Questie), and each zone's level on the continent. Marks never sit on top of each other.
+- A warning when you walk into a zone well above your level.
+- The corner map goes see-through while you move or fight; point at it to bring it back.
+- Dungeon routes: in a dungeon, the route map of Forever Dungeon Routes by Checkov23 takes your minimap's place, with its bosses and floors. The CurseForge app installs it along with BoxerUI.
+
 ## 1.9.0
 
 Fully restart the game after updating.
