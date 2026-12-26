@@ -207,6 +207,9 @@ function B.BuildFeatures(page, Tip)
     Single("Button glows", B.GlowsOn, function(v) B.SetGlows(v) end, "Our bars' buttons shine: gold for a proc, teal for your buff running out, orange for an old spell rank, red for a restock item running low.")
     Single("Dungeon window", B.DungeonWindowOn, function(v) B.SetDungeonWindow(v) end, "A small window while you are in a dungeon: time, gold, XP, deaths and each boss's face, ticked as they fall. Drag it where you like.")
     Single("Quest tracker", B.TrackerOn, function(v) B.SetTracker(v) end, "Our own tracker in place of Questie's and the game's. Drag its header to move it, click a quest to open it, Shift-click to drop it. With Questie installed it also says who to hand in to.")
+    if B.LazyHere and B.LazyHere() then
+        Single("Forever Lazy's tracker in place of ours", B.LazyTrackerChosen, function(v) B.SetLazyTracker(v) end, "Switches Forever Lazy's quest tracker on and puts ours away, with the game's and Questie's. Untick to get ours back.")
+    end
     if _G.Polestar then
         Single("Polestar guide in place of our tracker", B.PolestarGuideChosen, function(v) B.SetPolestarGuide(v) end, "Puts our quest tracker away, and the game's and Questie's with it, so Polestar's guide window is the one that leads. Untick to get ours back.")
     end

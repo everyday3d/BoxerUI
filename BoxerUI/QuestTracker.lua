@@ -24,7 +24,12 @@ local LIMIT = 40                             -- quests the log holds
     -- Polestar's guide window in place of ours, if the player chose that and Polestar is there
     function B.PolestarGuideInstead() return DB().polestar == true and _G.Polestar ~= nil end
     function B.PolestarGuideChosen() return DB().polestar == true end
-    function B.TrackerOn() return DB().on == true and not B.PolestarGuideInstead() end
+    -- and Forever Lazy's own tracker the same way, when that addon is there
+    function B.LazyHere() return SlashCmdList ~= nil and SlashCmdList.FOREVERLAZY ~= nil end
+    function B.LazyTrackerChosen() return DB().lazy == true end
+    function B.LazyTrackerInstead() return DB().lazy == true and B.LazyHere() end
+    function B.TrackerOn() return DB().on == true and not B.PolestarGuideInstead() and not B.LazyTrackerInstead() end
+    function B.OtherTracker() return B.PolestarGuideInstead() or B.LazyTrackerInstead() end
     
     --------------------------------------------------------------------------------
     -- What is in the log
@@ -148,11 +153,79 @@ local LIMIT = 40                             -- quests the log holds
         local id = InBags(q.id)
         if id then return id, ItemIcon(id) end
     end
+    --------------------------------------------------------------------------------
+    -- Sorting, the clock on timed quests, and what a quest pays
+    --------------------------------------------------------------------------------
+    local SORTS = { { key = "zone", short = "Zone", label = "By zone" }, { key = "level", short = "Level", label = "By level" },
+        { key = "ready", short = "Done", label = "Closest to done" }, { key = "new", short = "New", label = "Newest first" } }
+    local function Sort()
+        local key = DB().sort
+        for i, s in ipairs(SORTS) do if s.key == key then return s, i end end
+        return SORTS[1], 1
+    end
+    function B.TrackerSort() local s = Sort(); return s.key, s.short, s.label end
+    function B.TrackerNextSort()
+        local _, i = Sort()
+        local s = SORTS[i % #SORTS + 1]
+        DB().sort = s.key ~= "zone" and s.key or nil
+        B.TrackerDraw()
+    end
+
+    -- when each quest was picked up, for "newest first"; kept for each character
+    local function Accepted()
+        local d = DB()
+        local who = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+        d.accepted = d.accepted or {}
+        d.accepted[who] = d.accepted[who] or {}
+        return d.accepted[who]
+    end
+    function B.TrackerAccepted(a, b)
+        local id = b or a                  -- some clients send the log line first and the quest second
+        if type(id) == "number" then Accepted()[id] = time and time() or 0 end
+    end
+
+    -- how far along, 0 to 1; only a finished quest is 1
+    local function Progress(q)
+        if q.done then return 1 end
+        local list = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(q.id)
+        if not list or #list == 0 then return 0 end
+        local sum = 0
+        for _, o in ipairs(list) do
+            local have, need = tonumber(o.numFulfilled), tonumber(o.numRequired)
+            if o.finished then sum = sum + 1 elseif have and need and need > 0 then sum = sum + math.min(1, have / need) end
+        end
+        return math.min(0.999, sum / #list)
+    end
+
+    local function TimeLeft(id)
+        if not (C_QuestLog and C_QuestLog.GetTimeAllowed) then return nil end
+        local ok, total, gone = pcall(C_QuestLog.GetTimeAllowed, id)
+        if ok and tonumber(total) and tonumber(gone) and total > 0 then return math.max(0, math.floor(total - gone)) end
+    end
+    local function Clock(s)
+        local text = s >= 3600 and string.format("%d:%02d:%02d", math.floor(s / 3600), math.floor(s / 60) % 60, s % 60)
+            or string.format("%d:%02d", math.floor(s / 60), s % 60)
+        return (s < 60 and "|cffff4040" or "|cff80d8ff") .. "Time left: " .. text .. "|r"
+    end
+
+    -- the game's own figure, or Questie's; nothing is shown when neither knows
+    local function Reward(id)
+        local xp = GetQuestLogRewardXP and Ask(GetQuestLogRewardXP, id)
+        if not (type(xp) == "number" and xp > 0) and _G.QuestieLoader then
+            local module = Ask(_G.QuestieLoader.ImportModule, _G.QuestieLoader, "QuestXP")
+            if type(module) == "table" and module.GetQuestLogRewardXP then xp = Ask(module.GetQuestLogRewardXP, module, id) end
+        end
+        if type(xp) == "number" and xp > 0 then return math.floor(xp) end
+    end
+
     -- the list as drawn: zone by zone as the log has them, the zone you are in first; finished ones first within a zone
     function B.TrackerList()
         local d, zones, order = DB(), {}, {}
         local db = Questie()
         local here = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText())
+        local sort = Sort()
+        local flat = sort.key ~= "zone" and {} or nil
+        B.trackerTimed = false
         for _, q in ipairs(Log()) do
             if not d.hidden[q.id] then
                 q.done = Complete(q)
@@ -161,6 +234,7 @@ local LIMIT = 40                             -- quests the log holds
                 q.item, q.art = B.TrackerItem(q)
                 q.zone = q.zone or "Other"
                 q.here = q.zone == here
+                q.where = q.zone
                 local z = zones[q.zone]
                 if not z then
                     z = { done = {}, rest = {} }
@@ -174,7 +248,28 @@ local LIMIT = 40                             -- quests the log holds
                 else
                     z.rest[#z.rest + 1] = q
                 end
+                local left = not q.done and TimeLeft(q.id)
+                if left then q.lines[#q.lines + 1] = { text = Clock(left) }; B.trackerTimed = true end
+                local xp = Reward(q.id)
+                if xp then q.lines[#q.lines + 1] = { text = "|cff9fb4c8" .. xp .. " XP|r" } end
+                if flat then flat[#flat + 1] = q end
             end
+        end
+        if flat then
+            -- one list under the sort's own name; equals stay as the log has them
+            local when, value, at = Accepted(), {}, {}
+            for i, q in ipairs(flat) do
+                at[q] = i
+                if sort.key == "level" then value[q] = q.level or 0
+                elseif sort.key == "ready" then value[q] = -Progress(q)
+                else value[q] = -(when[q.id] or 0) end
+                q.zone, q.here = sort.label, false
+            end
+            table.sort(flat, function(a, b)
+                if value[a] ~= value[b] then return value[a] < value[b] end
+                return at[a] < at[b]
+            end)
+            return flat
         end
         local out = {}
         for _, z in ipairs(order) do
@@ -240,7 +335,7 @@ local LIMIT = 40                             -- quests the log holds
             if not (GameTooltip and self.quest) then return end
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:AddLine(self.quest.title, 1, 0.82, 0)
-            if self.quest.zone then GameTooltip:AddLine(self.quest.zone, 0.7, 0.75, 0.8) end
+            if self.quest.where then GameTooltip:AddLine(self.quest.where, 0.7, 0.75, 0.8) end
             GameTooltip:AddLine("Click to open it, Shift-click to stop tracking it.", BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
             GameTooltip:Show()
         end)
@@ -510,6 +605,7 @@ local LIMIT = 40                             -- quests the log holds
     elseif held >= LIMIT - 5 then head.count:SetTextColor(1, 0.7, 0.2)
     else head.count:SetTextColor(1, 1, 1) end
         head.fold:SetText(d.folded and "+" or "-")
+        if head.sort then head.sort.text:SetText(select(2, B.TrackerSort())) end
         Items(list)
         if not Fight() then tab:SetAttribute("pinned", d.pinned and true or false) end
         local y, shown, zones, last = 0, 0, 0, nil
@@ -578,6 +674,18 @@ local function Build()
     head.title:SetPoint("LEFT", 34, 0); head.title:SetText("Quests"); head.title:SetTextColor(TEAL[1], TEAL[2], TEAL[3])
     head.count = head:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); head.count:SetPoint("LEFT", head.title, "RIGHT", 8, 0)
     head.fold = head:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); head.fold:SetPoint("RIGHT", -11, 0)
+    head.sort = CreateFrame("Button", nil, head)
+    head.sort:SetSize(46, 18); head.sort:SetPoint("RIGHT", -26, 0)
+    head.sort.text = head.sort:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); head.sort.text:SetPoint("RIGHT", 0, 0)
+    head.sort:SetScript("OnClick", function() B.TrackerNextSort() end)
+    head.sort:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Sorted " .. string.lower(select(3, B.TrackerSort())), BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
+        GameTooltip:AddLine("Click for the next way.", 0.7, 0.75, 0.8)
+        GameTooltip:Show()
+    end)
+    head.sort:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     head:RegisterForDrag("LeftButton")
     head:SetScript("OnDragStart", function() if not Fight() then frame:StartMoving() end end)
     head:SetScript("OnDragStop", function()
@@ -621,7 +729,8 @@ local function Build()
                          "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
         pcall(ev.RegisterEvent, ev, e)
     end
-    ev:SetScript("OnEvent", function(_, event)
+    ev:SetScript("OnEvent", function(_, event, a, b)
+        if event == "QUEST_ACCEPTED" then B.TrackerAccepted(a, b) end
         if event == "BAG_UPDATE_COOLDOWN" then Cooldowns()
         elseif event == "PLAYER_REGEN_DISABLED" then
             -- the last moment the panel can be touched: finish the slide, and let the game's own code tuck it in the fight
@@ -640,7 +749,7 @@ local function Build()
             dirty = true
         end
     end)
-    local since = 0
+    local since, second = 0, 0
     ev:SetScript("OnUpdate", function(_, dt)
         dt = dt or 0
         Handle()          -- (the game's own code may have tucked it in a fight)
@@ -650,7 +759,8 @@ local function Build()
             if away >= 0.8 then SetOpen(false) end
         end
         Step(dt)
-        since = since + dt
+        since, second = since + dt, second + dt
+        if second >= 1 then second = 0; if B.trackerTimed then dirty = true end end        -- the clock ticks
         if since < 0.3 then return end
         since = 0
         if not B.TrackerOn() then return end
@@ -666,7 +776,7 @@ local attic
 local was = {}
 function B.TrackerStandIn()
     if InCombatLockdown and InCombatLockdown() then return end
-    local on = B.TrackerOn() or B.PolestarGuideInstead()   -- the game's and Questie's stay aside for either
+    local on = B.TrackerOn() or B.OtherTracker()   -- the game's and Questie's stay aside for any of them
     for _, name in ipairs({ "Questie_BaseFrame", "WatchFrame", "ObjectiveTrackerFrame", "QuestWatchFrame", "BoxerUITrackerPanel" }) do
         local f = _G[name]
         if f and f.SetParent and f.GetParent then
@@ -701,12 +811,14 @@ end
 local ticker
 local function KeepAside()
     if ticker or not (C_Timer and C_Timer.NewTicker) then return end
-    ticker = C_Timer.NewTicker(1, function() if B.PolestarGuideInstead() then B.TrackerStandIn() end end)
+    ticker = C_Timer.NewTicker(1, function() if B.OtherTracker() then B.TrackerStandIn() end end)
 end
 
-function B.SetPolestarGuide(on)
-    DB().polestar = on and true or nil
-    if B.PolestarGuideInstead() then KeepAside() end
+-- Forever Lazy is asked through its own command, so it works with the version already installed
+local function Lazy(word) if B.LazyHere() then pcall(SlashCmdList.FOREVERLAZY, "tracker " .. word) end end
+
+local function Follow()
+    if B.OtherTracker() then KeepAside() end
     if Fight() then B.Print("the quest tracker changes when the fight is over"); pending = true; B.TrackerWait(); return end
     if B.TrackerOn() then
         B.SetTracker(true)
@@ -714,6 +826,24 @@ function B.SetPolestarGuide(on)
         if frame then SetOpen(false, true) end
         B.TrackerStandIn()
     end
+end
+
+function B.SetPolestarGuide(on)
+    if on and DB().lazy then
+        if Fight() then B.Print("the quest tracker changes when the fight is over: tick it again then"); return end
+        DB().lazy = nil; Lazy("off")
+    end
+    DB().polestar = on and true or nil
+    Follow()
+end
+
+function B.SetLazyTracker(on)
+    -- Forever Lazy builds item buttons when its tracker comes on, which the game forbids in a fight
+    if Fight() then B.Print("the quest tracker changes when the fight is over: tick it again then"); return end
+    DB().lazy = on and true or nil
+    if on then DB().polestar = nil end
+    Lazy(on and "on" or "off")
+    Follow()
 end
 
 local waiter
@@ -729,7 +859,7 @@ function B.TrackerWait()
 end
 
 function B.TrackerStart()
-    if B.PolestarGuideInstead() then KeepAside(); B.TrackerStandIn(); return end
+    if B.OtherTracker() then KeepAside(); B.TrackerStandIn(); return end
     if not B.TrackerOn() then return end
     if Fight() then pending = true; B.TrackerWait(); return end
     if not frame then Build() end

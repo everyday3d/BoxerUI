@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.12.0", title = "Sort the sticks", lines = {
+          "Poke the button on the Quests header: zone, level, nearly done or newest. Timed quests tick down too.",
+          "I show the XP on each quest when I can sniff it out.",
+          "Like Forever Lazy's tracker better? Tick it in /boxer and I step aside.",
+      } },
     { version = "1.11.0", title = "Mail dog", lines = {
           "I fetch your names at the mailbox. Shift + right-click in your bags and I load the whole stack pile.",
           "Want the minimap down in the lower right panel? Tick it in /boxer. Or let the corner one tuck and hide.",

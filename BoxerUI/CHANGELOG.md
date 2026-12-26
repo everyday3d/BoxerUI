@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.0
+
+### New
+- Quest tracker sorting: a button on the header cycles by zone, by level, closest to done and newest first.
+- Timed quests count down in the tracker, red in the last minute.
+- Each quest shows the XP it pays, when the game or Questie knows it.
+- If Forever Lazy is installed, a tick in /boxer uses its quest tracker in place of ours.
+
 ## 1.11.0
 
 Fully restart the game after updating (this version adds new files).
