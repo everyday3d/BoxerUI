@@ -222,11 +222,37 @@ local function Orient(f, down)
 end
 
 local out = 0            -- 0 slid away past the screen edge, 1 all the way out
+-- While a top bar is folded away, the compass moves up into its room, sliding with it. Only a compass that hangs near
+-- the top middle: one dragged somewhere else stays where it was put.
+local raised = false
+function B.CompassSnap()
+    local bar = _G.ForeverLazyCompass_Bar
+    local mods = ns.mods and ns.mods.TrueNorth
+    local db = mods and mods.addon and mods.addon.GetDB and mods.addon.GetDB()
+    if not (bar and bar.SetPoint and db and db.pos) then return end
+    if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then return end        -- it may be in hand
+    local p = db.pos.compass or { point = "TOP", x = 0, y = -30 }
+    local d = B.InfoDB()
+    local scale = (bar.GetScale and tonumber(bar:GetScale())) or 1
+    local near = type(p.point) == "string" and p.point:find("^TOP") and math.abs(p.x or 0) < 200 and (p.y or 0) * scale > -120
+    local up = B.InfoOn() and not d.bottom and near and out < 1
+    if not up and not raised then return end
+    raised = up and true or false
+    local y = p.y or 0
+    if up then
+        local tucked = -18 / scale          -- just under the handle
+        if tucked > y then y = tucked + (y - tucked) * out end
+    end
+    bar:ClearAllPoints()
+    bar:SetPoint(p.point, UIParent, p.point, p.x, y)
+end
+
 local function Hang()
     local d, off = B.InfoDB(), (1 - out) * (HEIGHT + 2)
     band:ClearAllPoints()
     if d.bottom then band:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, -off)
     else band:SetPoint("TOP", UIParent, "TOP", 0, off) end
+    B.CompassSnap()
 end
 function B.InfoSlide() return out end
 
@@ -246,7 +272,7 @@ end
 local function SetOpen(on)
     open = on and true or false
     if not band then return end
-    if not B.InfoOn() then out = 0; band:Hide(); handle:Hide(); return end
+    if not B.InfoOn() then out = 0; band:Hide(); handle:Hide(); B.CompassSnap(); return end
     if open then
         band:Show(); handle:Hide()
         B.InfoDirty(true)
@@ -444,6 +470,7 @@ function B.StartInfoBar()
     local since, tick, away, gone, idle = 0, 0, 0, 0, 0
     ticker = CreateFrame("Frame")
     ticker:SetScript("OnUpdate", function(_, dt)
+        B.CompassSnap()                     -- the compass's own settings put it back now and then
         if not B.InfoOn() then return end
         dt = dt or 0
         since, tick = since + dt, tick + dt

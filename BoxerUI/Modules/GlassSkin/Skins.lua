@@ -937,6 +937,7 @@ G.Skin("minimap", function()
         ring:Show(); shadow:Show()
         pcall(Strip)
         if host.B.MinimapPanelOn and host.B.MinimapPanelOn() then ring:Hide(); shadow:Hide(); if plate then plate:Hide() end end
+        if host.B.MapLowOn and host.B.MapLowOn() then ring:Hide(); shadow:Hide(); if plate and host.B.MapTabOpen() then plate:Hide() elseif plate then plate:Show() end end
     end)
 end)
 --------------------------------------------------------------------------------

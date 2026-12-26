@@ -368,6 +368,7 @@ function B.RoutesDock()
     local want = B.RoutesOn() and k and panel and panel:IsShown() and mini and mini:IsShown() and true or false
     if want then
         B.RoutesDocked = true
+        if mini.SetClampedToScreen then mini:SetClampedToScreen(false) end
         local _, to = mini:GetPoint(1)
         if to ~= panel or mini.boxerK ~= k then
             mini.boxerK = k
@@ -379,9 +380,74 @@ function B.RoutesDock()
         B.MinimapBlank(true)
     elseif B.RoutesDocked then
         B.RoutesDocked = false
+        if mini and mini.SetClampedToScreen then mini:SetClampedToScreen(true) end
         if mini and not B.RoutesOn() then PutBack(mini) end
         B.MinimapBlank(false)
     end
+end
+
+--------------------------------------------------------------------------------
+-- Tucking the panel away: it slides off the right edge and comes out when the mouse goes to that corner. A small tab stays
+-- at the edge; click it to keep the panel out, click again to let it tuck.
+--------------------------------------------------------------------------------
+local off, away, handle = 0, 0, nil        -- off: how far out of sight, in screen units
+function B.MapTuckOn() return B.DB().mapTuck == true end
+function B.MapTuckOffset() return off end
+function B.SetMapTuck(on)
+    B.DB().mapTuck = on and true or false
+    if on then B.DB().mapPinned = false; if not B.MapPanelOn() then B.SetMapPanel(true) end end
+    away = 0
+end
+
+local function Near(k, out)
+    if not GetCursorPosition then return false end
+    local x, y = GetCursorPosition()
+    local es = UIParent:GetEffectiveScale()
+    x, y = x / es, y / es
+    local wide = out and (324 * k + 30) or 26
+    return x >= UIParent:GetRight() - wide and y >= UIParent:GetTop() - (327 * k + (out and 30 or 0))
+end
+
+local function Handle(panel, k, shown)
+    if not shown then if handle then handle:Hide() end return end
+    if not handle then
+        handle = CreateFrame("Button", "BoxerUIMapTab", UIParent)
+        handle:SetFrameStrata("HIGH")
+        local back = handle:CreateTexture(nil, "BACKGROUND")
+        back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
+        handle.line = handle:CreateTexture(nil, "OVERLAY")
+        handle.line:SetPoint("TOPLEFT"); handle.line:SetPoint("BOTTOMLEFT"); handle.line:SetWidth(2)
+        handle:SetScript("OnClick", function() B.DB().mapPinned = not B.DB().mapPinned; away = 0 end)
+    end
+    local c = BoxerUIAccent
+    handle.line:SetColorTexture(c[1], c[2], c[3], B.DB().mapPinned and 1 or 0.55)
+    handle:SetSize(9, 48)
+    handle:ClearAllPoints()
+    handle:SetPoint("RIGHT", panel, "LEFT", 0, 40 * k)        -- rides on the panel, so tucked it sits at the screen's edge
+    handle:Show()
+end
+
+function B.MapTuckStep(dt)
+    local panel = _G.BoxerUIMinimapPanel
+    local k = B.MinimapPanelScale()
+    local live = panel and k and panel:IsShown() and true or false
+    local tuck = live and B.MapTuckOn()
+    Handle(panel, k, tuck)
+    local want = 0
+    if tuck and not B.DB().mapPinned then
+        local menu = _G.BoxerUIMapMenu
+        if Near(k, off < 324 * k - 1) or (menu and menu.IsShown and menu:IsShown()) then away = 0 else away = away + (dt or 0) end
+        if away > 1.2 then want = 324 * k end
+    end
+    if off == want then return end
+    -- never the panel without its map: if the game will not let the map move in this fight, both stay where they are
+    local box = _G.MinimapCluster and _G.MinimapCluster.MinimapContainer
+    if InCombatLockdown and InCombatLockdown() and box and box.IsProtected and box:IsProtected() then return end
+    local step = (dt or 0) * 1600
+    off = want > off and math.min(want, off + step) or math.max(want, off - step)
+    if not panel then return end
+    panel:ClearAllPoints(); panel:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", off, 0)
+    if B.MinimapCorner then B.MinimapCorner() end
 end
 
 --------------------------------------------------------------------------------
@@ -439,7 +505,7 @@ function B.MapFadeStep(dt)
     local panel, view, mm = _G.BoxerUIMinimapPanel, _G.BoxerUIZoneMap, _G.Minimap
     if not (panel and mm) then return end
     local want = 1
-    if B.MapFadeOn() and B.MapPanelOn() and not (panel.IsMouseOver and panel:IsMouseOver()) then
+    if B.MapFadeOn() and B.MapPanelOn() and not (B.MapLowOn and B.MapLowOn()) and not (panel.IsMouseOver and panel:IsMouseOver()) then
         if UnitAffectingCombat and UnitAffectingCombat("player") then want = 0.35
         elseif GetUnitSpeed and GetUnitSpeed("player") > 0 then want = 0.55 end
     end
@@ -456,6 +522,7 @@ local f = CreateFrame("Frame")
 local since = 0
 f:SetScript("OnUpdate", function(_, dt)
     B.MapFadeStep(dt)
+    B.MapTuckStep(dt)
     since = since + (dt or 0)
     if since < 0.05 then return end
     since = 0
@@ -478,3 +545,465 @@ f:SetScript("OnEvent", function()
     end
 end)
 pcall(f.RegisterEvent, f, "ZONE_CHANGED_NEW_AREA")
+
+--------------------------------------------------------------------------------
+-- The minimap as a tab of the lower right panel, instead of the corner. With the tab chosen the panel stands taller, the
+-- map sits in it under the icons and the meter is put away; the map never fades. Chosen again, the meter is back and the map
+-- is gone. The panel carries the hearthstone button, so it is not resized in a fight.
+--------------------------------------------------------------------------------
+local tabButton, keep, hidden = nil, nil, {}      -- keep: the map as we found it; hidden: meter frames we put away
+function B.MapLowOn() return B.DB().mapLow == true end
+function B.MapTabOpen() return B.MapLowOn() and B.DB().mapTabOpen ~= false end
+function B.SetMapLow(on)
+    B.DB().mapLow = on and true or false
+    if on then
+        B.DB().mapTabOpen = true
+        if B.PanelsOn and not B.PanelsOn() and B.SetPanels then B.SetPanels(true) end
+    end
+    B.MapTabStep()
+end
+
+local function Box() return _G.MinimapCluster and _G.MinimapCluster.MinimapContainer end
+local function Calm() return not (InCombatLockdown and InCombatLockdown()) end
+
+local function Meters()
+    local out = {}
+    for _, n in ipairs({ "Deepster_MeterButtons", "BoxerUI_DetailsButtons" }) do if _G[n] then out[#out + 1] = _G[n] end end
+    if B.meterWindow then out[#out + 1] = B.meterWindow end
+    if B.detailsDocked then
+        if _G.DetailsBaseFrame1 then out[#out + 1] = _G.DetailsBaseFrame1 end
+        if _G.DetailsRowFrame1 then out[#out + 1] = _G.DetailsRowFrame1 end
+    end
+    return out
+end
+local function Strays(list)
+    local mm, c = _G.Minimap, _G.MinimapCluster
+    if not (mm and mm.GetCenter and keep) then return end
+    local x, y, w, h = B.PanelRect("right")
+    local ui = UIParent:GetEffectiveScale()
+    for _, parent in ipairs({ mm, Box() or false, c or false, _G.MinimapBackdrop or false }) do
+        for _, f in ipairs(parent and parent.GetChildren and { parent:GetChildren() } or {}) do
+            if f ~= mm and f ~= Box() and f.GetCenter and f.IsShown and f:IsShown() then
+                local cx, cy = f:GetCenter()
+                local size = f.GetWidth and f:GetWidth()
+                if type(cx) == "number" and type(size) == "number" and size > 0 and size < 100 then
+                    local s = f:GetEffectiveScale() / ui
+                    cx, cy = cx * s, cy * s
+                    if cx >= x and cx <= x + w and cy > y + h - 20 and cy < y + h + 200 then list[#list + 1] = f end
+                end
+            end
+        end
+    end
+end
+local function PutAway()
+    local list = Meters()
+    if Calm() then Strays(list) end
+    -- the hearthstone has no place on the map's tab. It is a secure button: only touched out of a fight
+    local hearth = _G.BoxerUIHearthButton
+    if hearth and Calm() then list[#list + 1] = hearth end
+    for _, f in ipairs(list) do
+        if f.IsShown and f:IsShown() then hidden[f] = true; f:Hide() end
+    end
+end
+local function BringBack() for f in pairs(hidden) do f:Show(); hidden[f] = nil end end
+
+local function Height(side)          -- side is the map's width: the panel keeps its own width, and takes the band's height
+    local p, db = B.PanelDB("right"), B.DB()
+    if side then
+        local want = math.floor(side * 0.39) + 88
+        if p.h == want then return end
+        db.mapRightWas = db.mapRightWas or p.h
+        p.h = want
+    elseif db.mapRightWas then
+        p.h, db.mapRightWas = db.mapRightWas, nil
+    else return end
+    B.PlacePanels()
+end
+
+local function Ring(alpha)
+    for _, n in ipairs({ "MinimapCompassTexture", "MinimapBorder", "MinimapBorderTop", "MinimapNorthTag" }) do
+        local f = _G[n]
+        if f and f.SetAlpha then f:SetAlpha(alpha) end
+    end
+end
+
+local function Restore()
+    local box, mm = Box(), _G.Minimap
+    if not (keep and box and mm) then return end
+    if keep.tall then mm:SetSize(keep.wide, keep.tall) end
+    box:SetScale(keep.scale)
+    box:ClearAllPoints()
+    for _, p in ipairs(keep.points) do box:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+    box:Show()
+    if mm.SetHitRectInsets then mm:SetHitRectInsets(0, 0, 0, 0) end
+    for f in pairs(keep.clamped or {}) do f:SetClampedToScreen(true) end
+    if mm.SetMaskTexture then
+        mm:SetMaskTexture(B.MapPanelOn() and ("Interface\\AddOns\\" .. ADDON .. "\\media\\minimap_fill") or "Textures\\MinimapMask")
+    end
+    if not B.MapPanelOn() then Ring(1) end
+    keep = nil
+end
+
+local function Place(side)
+    local box, mm = Box(), _G.Minimap
+    if not (box and mm and mm.GetCenter and box.GetNumPoints) then return end
+    if not keep then
+        local points = {}
+        for i = 1, box:GetNumPoints() do points[i] = { box:GetPoint(i) } end
+        if #points == 0 then return end
+        keep = { scale = box:GetScale(), points = points }
+        if mm.SetMaskTexture then mm:SetMaskTexture("Interface\\AddOns\\" .. ADDON .. "\\media\\minimap_band") end
+    end
+    box:Show()
+    Ring(0)
+    local wide, tall = mm:GetWidth(), mm.GetHeight and mm:GetHeight()
+    if mm.SetSize and type(wide) == "number" and type(tall) == "number" and math.abs(wide - tall) > 1 then
+        keep.wide, keep.tall = keep.wide or wide, keep.tall or tall
+        mm:SetSize(wide, wide)
+    end
+    for _, f in ipairs({ box, mm }) do
+        if f.IsClampedToScreen and f:IsClampedToScreen() then keep.clamped = keep.clamped or {}; keep.clamped[f] = true; f:SetClampedToScreen(false) end
+    end
+    if mm.SetHitRectInsets and mm.GetHeight then
+        local cut = mm:GetHeight() / 4
+        mm:SetHitRectInsets(0, 0, cut, cut)
+    end
+    local ui = UIParent:GetEffectiveScale()
+    local have = mm:GetWidth() * mm:GetEffectiveScale() / ui
+    if have > 0 and math.abs(side - have) > 1 then box:SetScale(box:GetScale() * side / have) end
+    local x, y, w, h = B.PanelRect("right")
+    local cx, cy = mm:GetCenter()
+    if not (cx and x) then return end
+    local scale = box:GetEffectiveScale()
+    local dx = ((x + w / 2) * ui - cx * mm:GetEffectiveScale()) / scale
+    local dy = ((y + h - 6 - side * 0.327) * ui - cy * mm:GetEffectiveScale()) / scale
+    if math.abs(dx) < 1 and math.abs(dy) < 1 then return end
+    local points = {}
+    for i = 1, box:GetNumPoints() do points[i] = { box:GetPoint(i) } end
+    box:ClearAllPoints()
+    for _, p in ipairs(points) do box:SetPoint(p[1], p[2], p[3], (p[4] or 0) + dx, (p[5] or 0) + dy) end
+end
+
+-- an icon in the panel's own row, dressed like its neighbours and fading with them: lit while the map is up
+local function Tab(panel, on)
+    if not on then if tabButton then tabButton:Hide() end return end
+    local row = panel.boxerStrip or panel
+    if not tabButton then
+        tabButton = CreateFrame("Button", "BoxerUIMapLowTab", row)
+        tabButton:SetSize(26, 26)
+        tabButton:SetFrameStrata("MEDIUM")      -- the row itself lies under the map
+        tabButton.edge = tabButton:CreateTexture(nil, "BACKGROUND")
+        tabButton.edge:SetAllPoints()
+        tabButton.art = tabButton:CreateTexture(nil, "ARTWORK")
+        tabButton.art:SetPoint("TOPLEFT", 2, -2); tabButton.art:SetPoint("BOTTOMRIGHT", -2, 2)
+        tabButton.art:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+        tabButton.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        tabButton:SetScript("OnClick", function()
+            if not Calm() then if B.Print then B.Print("the map and the meter change over when the fight ends") end return end
+            B.DB().mapTabOpen = not B.MapTabOpen()
+            B.MapTabStep()
+        end)
+        tabButton:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(B.MapTabOpen() and "Back to the meter" or "Show the map")
+            GameTooltip:Show()
+        end)
+        tabButton:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    local c, lit = BoxerUIAccent, B.MapTabOpen()
+    tabButton.edge:SetColorTexture(c[1], c[2], c[3], lit and 1 or 0.45)
+    -- left of where the hearthstone, the bags and the menu stand
+    tabButton:ClearAllPoints()
+    tabButton:SetPoint("RIGHT", row, "RIGHT", -100, 0)
+    tabButton:Show()
+end
+
+-- the zone, the time and where you stand go down with the map: written along its lower left, and off the top of the screen
+local words, footer
+-- A solid bar from the panel's foot up to where the map's picture ends. The game draws its own blips (mail, boats, quest
+-- givers) past that edge and they cannot be moved, so they go under it; the words and buttons stand on it.
+local function Footer(panel, open)
+    local mm = _G.Minimap
+    if not (open and keep and mm and mm.GetCenter) then if footer then footer:Hide() end return end
+    local _, _, _, h = B.PanelRect("right")
+    local _, _, w = B.PanelRect("right")
+    local tall = h - math.floor((w - 20) * 0.39) - 8
+    if not footer then
+        footer = CreateFrame("Frame", "BoxerUIMapLowFooter", UIParent)
+        -- just over the map and under everything that stands on it
+        footer:SetFrameStrata(mm.GetFrameStrata and mm:GetFrameStrata() or "LOW")
+        footer:SetFrameLevel((tonumber(mm:GetFrameLevel()) or 1) + 2)
+        footer.fill = footer:CreateTexture(nil, "BACKGROUND")
+        footer.fill:SetAllPoints()
+        footer.line = footer:CreateTexture(nil, "BORDER")
+        footer.line:SetPoint("TOPLEFT"); footer.line:SetPoint("TOPRIGHT"); footer.line:SetHeight(1)
+    end
+    local t, c = BoxerUITint or { 1, 1, 1 }, BoxerUIAccent
+    footer.fill:SetColorTexture(0.039 * t[1], 0.051 * t[2], 0.086 * t[3], 1)
+    footer.line:SetColorTexture(c[1], c[2], c[3], 0.35)
+    footer:ClearAllPoints()
+    footer:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 4)
+    footer:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 4)
+    footer:SetHeight(tall)
+    footer:SetAlpha(panel.GetAlpha and panel:GetAlpha() or 1)
+    footer:Show()
+end
+local function Words(panel, open)
+    local c = _G.MinimapCluster
+    for _, f in pairs({ a = c and c.BorderTop, b = (c and c.ZoneTextButton) or _G.MinimapZoneTextButton, d = _G.TimeManagerClockButton }) do
+        if f.SetAlpha then
+            if open then f:SetAlpha(0) elseif words and words:IsShown() and not B.MapPanelOn() then f:SetAlpha(1) end
+        end
+    end
+    Footer(panel, open)
+    if not open then if words then words:Hide() end return end
+    -- the bar: the zone's name on the left and the time on the right, where you stand underneath, and word of new mail
+    -- beside it. The map's buttons take the lower right.
+    if not words then
+        words = CreateFrame("Frame", "BoxerUIMapLowWords", UIParent)
+        words:SetFrameStrata("HIGH")
+        local function Line(size)
+            local s = words:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            if STANDARD_TEXT_FONT and s.SetFont then s:SetFont(STANDARD_TEXT_FONT, size, "") end
+            if s.SetShadowOffset then s:SetShadowOffset(1, -1) end
+            if s.SetWordWrap then s:SetWordWrap(false) end
+            return s
+        end
+        words.zone, words.spot = Line(15), Line(12)
+        words.zone:SetPoint("TOPLEFT", 0, 0); words.zone:SetPoint("TOPRIGHT", 0, 0); words.zone:SetJustifyH("CENTER")
+        words.spot:SetPoint("BOTTOMLEFT", 0, 0); words.spot:SetPoint("BOTTOMRIGHT", 0, 0); words.spot:SetJustifyH("CENTER")
+    end
+    local c = BoxerUIAccent
+    local _, _, w, h = B.PanelRect("right")
+    words:ClearAllPoints()
+    words:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 15, 44)
+    words:SetSize(w - 30, 34)
+    local name = GetMinimapZoneText and GetMinimapZoneText() or ""
+    for size = 15, 11, -1 do
+        if STANDARD_TEXT_FONT and words.zone.SetFont then words.zone:SetFont(STANDARD_TEXT_FONT, size, "") end
+        words.zone:SetText(name)
+        local long = words.zone.GetUnboundedStringWidth and words.zone:GetUnboundedStringWidth()
+        if type(long) ~= "number" or long <= w - 30 then break end
+    end
+    local at = ""
+    if C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition then
+        local map = C_Map.GetBestMapForUnit("player")
+        local pos = map and C_Map.GetPlayerMapPosition(map, "player")
+        if pos then at = string.format("%.1f, %.1f", pos.x * 100, pos.y * 100) end
+    end
+    local now = date and (date("%I:%M"):gsub("^0", "")) or ""
+    local line = string.format("|cff%s%s|r   %s", c.hex or "4fd1c4", now, at)
+    local count = (B.MailCount and B.MailCount()) or (HasNewMail and HasNewMail() and 1) or 0
+    if count > 0 then
+        line = line .. "   |TInterface\\Icons\\INV_Letter_15:14|t |cff59ff73New mail" .. (count > 1 and (" (" .. count .. ")") or "") .. "|r"
+    end
+    words.spot:SetText(line)
+    words.spot:SetTextColor(0.75, 0.8, 0.85)
+    words:Show()
+end
+
+local rowDown = false
+local ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
+    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "CubbyholeButton" }
+local function IconRow(panel, down)
+    local row = panel and panel.boxerStrip
+    if not (row and Calm()) then return end
+    if down then
+        for _, n in ipairs(ROW) do if _G[n] and _G[n].SetFrameStrata then _G[n]:SetFrameStrata("HIGH") end end
+    end
+    if down == rowDown then return end
+    rowDown = down
+    if not down then
+        for _, n in ipairs(ROW) do if _G[n] and _G[n].SetFrameStrata then _G[n]:SetFrameStrata("MEDIUM") end end
+    end
+    row:ClearAllPoints()
+    if down then
+        row:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 10, 8)
+        row:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 8)
+    else
+        row:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -8)
+        row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -8)
+    end
+    if row.line then row.line:SetShown(not down) end
+end
+
+function B.MapTabStep()
+    local panel = _G.BoxerUIRightPanel
+    local live = B.MapLowOn() and panel and panel:IsShown() and B.PanelRect and true or false
+    if not live then
+        Tab(panel, false)
+        Words(panel, false)
+        IconRow(panel, false)
+        if Calm() then
+            BringBack(); Restore()
+            if B.DB().mapRightWas and B.PanelDB then Height(nil) end
+        end
+        return
+    end
+    if B.DB().mapRightWide then B.PanelDB("right").w, B.DB().mapRightWide = B.DB().mapRightWide, nil; B.PlacePanels() end
+    local _, _, w = B.PanelRect("right")
+    local side = math.floor(w - 20)          -- the map is square: drawn as wide as the panel, its top and bottom masked off
+    if B.MapTabOpen() then
+        if Calm() then Height(side) end
+        PutAway()
+        if B.PanelDB("right").h == math.floor(side * 0.39) + 88 then Place(side) end
+    else
+        if Calm() then Height(nil) end
+        BringBack()
+        local box = Box()
+        if box then
+            if not keep then Place(side) end      -- remember it first, so it can be given back
+            box:Hide()
+        end
+    end
+    Tab(panel, true)
+    Words(panel, B.MapTabOpen())
+    IconRow(panel, B.MapTabOpen())
+    B.DB().mapDiag = nil
+    if B.MapLowButtons then B.MapLowButtons() end
+    local key = tostring(B.MapTabOpen()) .. B.PanelDB("right").h
+    if key ~= B.mapTabWas and Calm() then
+        B.mapTabWas = key
+        if B.TrackerDraw then B.TrackerDraw() end
+    end
+end
+
+local low, waited = CreateFrame("Frame"), 0
+low:SetScript("OnUpdate", function(_, dt)
+    waited = waited + (dt or 0)
+    if waited < 0.2 then return end
+    waited = 0
+    if B.MapLowOn() or keep or next(hidden) or B.DB().mapRightWas then pcall(B.MapTabStep) end
+end)
+
+--------------------------------------------------------------------------------
+-- Asked once, on the first login with this: where the minimap should be. The corner is then offered tucked away.
+--------------------------------------------------------------------------------
+-- where: "corner", "low" (a tab on the lower right panel) or "game" (left as the game has it)
+function B.MapChoose(where, tuck)
+    B.DB().mapAsked = true
+    if where == "corner" then
+        B.SetMapLow(false)
+        B.SetMapPanel(true)
+        B.SetMapTuck(tuck and true or false)
+    else
+        B.DB().mapTuck = false
+        if where == "game" and B.MapPanelOn() then B.SetMapPanel(false) end
+        B.SetMapLow(where == "low")
+    end
+end
+
+local ask
+local function Paint(t, r, g, b, a) t:SetColorTexture(r, g, b, a or 1); return t end
+local function Press(parent, label, w, h)
+    local c = BoxerUIAccent
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, h or 28)
+    b.edge = Paint(b:CreateTexture(nil, "BACKGROUND"), c[1], c[2], c[3], 0.5); b.edge:SetAllPoints()
+    b.back = Paint(b:CreateTexture(nil, "BORDER"), 0.06, 0.11, 0.15); b.back:SetPoint("TOPLEFT", 1, -1); b.back:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    b.text:SetPoint("BOTTOM", 0, 8); b.text:SetText(label)
+    b:SetScript("OnEnter", function() b.edge:SetColorTexture(c[1], c[2], c[3], 1) end)
+    b:SetScript("OnLeave", function() b.edge:SetColorTexture(c[1], c[2], c[3], 0.5) end)
+    return b
+end
+-- a little screen with the map's place lit on it
+local function Picture(b, spot)
+    local c = BoxerUIAccent
+    local screen = Paint(b:CreateTexture(nil, "ARTWORK"), 0.14, 0.18, 0.24); screen:SetSize(136, 82); screen:SetPoint("TOP", 0, -10)
+    local function Box(point, x, y, w, h, bright)
+        local t = Paint(b:CreateTexture(nil, "OVERLAY"), c[1], c[2], c[3], bright and 0.95 or 0.22)
+        t:SetSize(w, h); t:SetPoint(point, screen, point, x, y)
+    end
+    Box("BOTTOMLEFT", 3, 3, 40, 16)
+    Box("BOTTOMRIGHT", -3, 3, 40, spot == "low" and 40 or 16, spot == "low")
+    if spot == "low" then Box("BOTTOMRIGHT", -3, 45, 16, 6, true)
+    else Box("TOPRIGHT", spot == "game" and -8 or 0, spot == "game" and -8 or 0, 34, 34, true) end
+end
+
+function B.MapAsk()
+    if not ask then
+        local c = BoxerUIAccent
+        ask = CreateFrame("Frame", "BoxerUIMapAsk", UIParent)
+        ask:SetSize(520, 250); ask:SetPoint("CENTER", 0, 60)
+        ask:SetFrameStrata("FULLSCREEN_DIALOG"); ask:EnableMouse(true)
+        local edge = Paint(ask:CreateTexture(nil, "BACKGROUND", nil, -8), c[1], c[2], c[3], 0.7); edge:SetAllPoints()
+        local back = Paint(ask:CreateTexture(nil, "BACKGROUND", nil, -7), 0.05, 0.07, 0.11, 0.98); back:SetPoint("TOPLEFT", 1, -1); back:SetPoint("BOTTOMRIGHT", -1, 1)
+        local icon = ask:CreateTexture(nil, "ARTWORK"); icon:SetSize(44, 44); icon:SetPoint("TOPLEFT", 16, -14)
+        icon:SetTexture("Interface\\AddOns\\BoxerUI\\media\\icon")
+        ask.head = ask:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); ask.head:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -4)
+        ask.sub = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); ask.sub:SetPoint("TOPLEFT", ask.head, "BOTTOMLEFT", 0, -6)
+        ask.sub:SetText("Change your mind any time in /boxer.")
+        ask.where, ask.tuck = {}, {}
+        local function Choice(list, i, label, spot, run)
+            local b = Press(ask, label, 156, 126)
+            b:SetPoint("BOTTOMLEFT", 16 + (i - 1) * 166, 44)
+            Picture(b, spot)
+            b:SetScript("OnClick", run)
+            list[#list + 1] = b
+        end
+        local function Done(where, tuck) ask:Hide(); B.MapChoose(where, tuck) end
+        local function Page(tucking)
+            ask.head:SetText(tucking and "Shall I tuck it away?" or "Where do you want your map?")
+            for _, b in ipairs(ask.where) do b:SetShown(not tucking) end
+            for _, b in ipairs(ask.tuck) do b:SetShown(tucking) end
+        end
+        ask.Page = Page
+        Choice(ask.where, 1, "Top right corner", "corner", function() Page(true) end)
+        Choice(ask.where, 2, "Lower right tab", "low", function() Done("low") end)
+        Choice(ask.where, 3, "As the game has it", "game", function() Done("game") end)
+        local yes = Press(ask, "Yes, tuck it away", 240, 126)
+        yes:SetPoint("BOTTOMLEFT", 16, 44)
+        yes.note = yes:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); yes.note:SetPoint("TOPLEFT", 12, -22); yes.note:SetPoint("TOPRIGHT", -12, -22)
+        yes.note:SetText("It slides off the edge. Take the mouse to that corner and I bring it back.")
+        yes:SetScript("OnClick", function() Done("corner", true) end)
+        local no = Press(ask, "No, keep it out", 240, 126)
+        no:SetPoint("BOTTOMRIGHT", -16, 44)
+        no.note = no:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); no.note:SetPoint("TOPLEFT", 12, -22); no.note:SetPoint("TOPRIGHT", -12, -22)
+        no.note:SetText("Always showing in the corner, where you can see it.")
+        no:SetScript("OnClick", function() Done("corner", false) end)
+        ask.tuck = { yes, no }
+        local later = Press(ask, "Not now", 90, 24)
+        later.text:ClearAllPoints(); later.text:SetPoint("CENTER")
+        later:SetPoint("BOTTOMRIGHT", -16, 12)
+        later:SetScript("OnClick", function() B.DB().mapAsked = true; ask:Hide() end)
+        if UISpecialFrames then table.insert(UISpecialFrames, "BoxerUIMapAsk") end
+    end
+    ask.Page(false)
+    ask:Show()
+end
+
+-- waits its turn: after the welcome tour and What's new, and never in a fight
+local function AskWhenClear(tries)
+    if B.DB().mapAsked then return end
+    local news = _G.BoxerUIWhatsNew
+    if B.touring or (news and news.IsShown and news:IsShown()) or (InCombatLockdown and InCombatLockdown()) then
+        if tries < 200 then C_Timer.After(3, function() AskWhenClear(tries + 1) end) end
+        return
+    end
+    B.MapAsk()
+end
+local first = CreateFrame("Frame")
+first:RegisterEvent("PLAYER_LOGIN")
+first:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if C_Timer and C_Timer.After then C_Timer.After(10, function() AskWhenClear(1) end) end
+end)
+
+-- /boxer lag: BoxerUI's own repeating jobs are timed too, so the report can name one
+local timing = CreateFrame("Frame")
+timing:RegisterEvent("PLAYER_LOGIN")
+timing:SetScript("OnEvent", function()
+    local extras = ns.mods and ns.mods.BoxerExtras
+    local timed = extras and extras.addon and extras.addon.Timed
+    if not timed then return end
+    for name, what in pairs({ MapTabStep = "map tab", MapTuckStep = "tucked panel", MapFadeStep = "panel fade",
+        MapHoldMarks = "keeping marks on the map", MinimapPanelUpdate = "minimap panel", MinimapCorner = "minimap corner",
+        TrackerDraw = "quest tracker", GameBuffsUpdate = "game buffs", MailUpdate = "mail helper", BuffCheck = "buff reminder",
+        StanceUpdate = "stance bar", InfoDraw = "info bar", UpdateBars = "action bars", XPRefresh = "XP bar",
+        DockCheck = "boat timers", RankUpdate = "spell ranks", ZoneMapUpdate = "zone map", RefreshPlates = "nameplates" }) do
+        local fn = B[name]
+        if type(fn) == "function" then B[name] = function(...) return timed(what, fn, ...) end end
+    end
+end)

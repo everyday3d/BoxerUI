@@ -38,7 +38,7 @@ end
 local function Put(f, angle)
     local mm = _G.Minimap
     if not (f and f.SetPoint and mm and mm.GetWidth) then return end
-    if B.MinimapPanelOn and B.MinimapPanelOn() then
+    if (B.MinimapPanelOn and B.MinimapPanelOn()) or (B.MapTabOpen and B.MapTabOpen()) then
         if not B.MinimapPanelBusy() then placing = true; B.MinimapPanelSlot(f); placing = false end
         return
     end
@@ -162,10 +162,12 @@ end
 -- game's own movable frame, so Edit Mode is left alone), and only when the map is up in that corner to begin with.
 local ASIDE, UNDER = 18, 16        -- room at the right and under the zone name for the buttons round the rim
 function B.MinimapCorner()
-    if B.DB().mapCorner == false or (InCombatLockdown and InCombatLockdown()) then return false end
+    if B.DB().mapCorner == false or (B.MapLowOn and B.MapLowOn()) then return false end
     local c, mm = _G.MinimapCluster, _G.Minimap
     local box = c and c.MinimapContainer
     if not (box and mm and mm.GetRight and box.GetNumPoints) then return false end
+    -- in a fight only a box the game lets us move (so a tucked panel can still come out)
+    if InCombatLockdown and InCombatLockdown() and (not box.IsProtected or box:IsProtected()) then return false end
     local function Px(f, get) local v = f and f[get] and f[get](f); if type(v) == "number" then return v * f:GetEffectiveScale() end end
     local right, top = Px(mm, "GetRight"), Px(mm, "GetTop")
     local edge, roof = Px(UIParent, "GetRight"), Px(UIParent, "GetTop")
@@ -184,7 +186,8 @@ function B.MinimapCorner()
     local plate = Px(c.BorderTop, "GetBottom") or roof
     local scale, ui = box:GetEffectiveScale(), UIParent:GetEffectiveScale()
     local k = B.MinimapPanelScale and B.MinimapPanelScale()       -- in the panel: the places the panel has for it
-    local dx = (edge - (k and 0 or ASIDE) * ui - right) / scale       -- in the panel the map fills the very corner
+    local tuck = k and B.MapTuckOffset and B.MapTuckOffset() or 0     -- how far the panel is put away to the right
+    local dx = (edge + (tuck - (k and 0 or ASIDE)) * ui - right) / scale       -- in the panel the map fills the very corner
     local dy = ((k and roof or (plate - UNDER * ui)) - top) / scale
     if math.abs(dx) < 1 and math.abs(dy) < 1 then return grown end
     local points = {}

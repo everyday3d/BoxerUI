@@ -24,7 +24,7 @@ end
 
 -- k, or nil while the panel is off (switched off, no map, or the map has been put away from that corner)
 function B.MinimapPanelScale()
-    if not B.MapPanelOn() then return nil end
+    if not B.MapPanelOn() or (B.MapLowOn and B.MapLowOn()) then return nil end
     local mm = Map()
     if not (mm and mm.GetWidth and mm.GetRight and mm.GetTop and mm.GetEffectiveScale and UIParent.GetEffectiveScale) then return nil end
     local w, right, top = mm:GetWidth(), mm:GetRight(), mm:GetTop()
@@ -48,18 +48,50 @@ function B.MinimapPanelBottom()
     return UIParent:GetHeight() - foot
 end
 
+local was = {}                -- button -> its scale, layer and places before the panel
+function B.MinimapPanelRelease()
+    if InCombatLockdown and InCombatLockdown() then return end
+    for f, o in pairs(was) do
+        busy = true
+        if f.SetScale then f:SetScale(o.scale) end
+        if f.SetFrameStrata and o.strata then f:SetFrameStrata(o.strata) end
+        if #o.points > 0 then
+            f:ClearAllPoints()
+            for _, p in ipairs(o.points) do f:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+        end
+        busy = false
+        was[f], slots[f] = nil, nil
+    end
+end
+
 -- one of the minimap's buttons into its place in the row
 function B.MinimapPanelSlot(f)
+    if _G.CubbyholePanel and f.GetParent and f:GetParent() == _G.CubbyholePanel then return false end     -- Cubbyhole's now
+    local low = B.MapTabOpen and B.MapTabOpen()
     local i, k = slots[f], B.MinimapPanelScale()
-    if not (i and k and over) then return false end
+    if low then k = 1 end
+    if not (i and k and (low or over)) then return false end
     local size = f.GetWidth and f:GetWidth()
     if type(size) ~= "number" or size <= 0 then return false end
+    if not was[f] and f.GetNumPoints then
+        local points = {}
+        local count = f:GetNumPoints()
+        for p = 1, type(count) == "number" and count or 0 do points[p] = { f:GetPoint(p) } end
+        was[f] = { scale = f.GetScale and f:GetScale() or 1, strata = f.GetFrameStrata and f:GetFrameStrata(), points = points }
+    end
     local scale = math.max(18, 23 * k) / size * UIParent:GetEffectiveScale() / ((f.GetParent and f:GetParent() and f:GetParent():GetEffectiveScale()) or UIParent:GetEffectiveScale())
     f:SetScale(scale)
     if f.SetFrameStrata then f:SetFrameStrata("MEDIUM") end      -- the map lies under the whole row now
     local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
     busy = true
     f:ClearAllPoints()
+    if low then
+        if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+        local x, y, w = B.PanelRect("right")
+        f:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (x + w - 24 - (i - 1) * 27) / s, (y + 98) / s)
+        busy = false
+        return true
+    end
     local step, row, col = math.max(20, 27 * k), math.floor((i - 1) / 9), (i - 1) % 9
     f:SetPoint("CENTER", over, "TOPRIGHT", -(20 * k + col * step) / s, -(272 * k - row * step) / s)
     busy = false
@@ -163,6 +195,80 @@ local function Quiet()
         if mm and mm[ring] then pcall(mm[ring], mm, 0) end
     end
 end
+-- With the map on the lower right panel: Cubbyhole (the box of addon buttons) lives in that panel's icon row on either tab.
+-- The map's other buttons stand on the map, and are unseen and deaf while the meter has the panel.
+local faded = {}
+-- Cubbyhole's pop-out, while its button stands in that row: full size (not shrunk with the button), over the words and
+-- icons, and opening straight up from the button.
+local flying, flyHooked = false, false
+local function Raise(on)
+    local box, fly = _G.CubbyholeButton, _G.CubbyholePanel
+    if not (box and fly and fly.SetFrameStrata) or (not on and not flying) then return end
+    flying = on
+    fly:SetFrameStrata(on and "DIALOG" or "MEDIUM")
+    fly:SetScale(on and 1 / math.max(0.1, tonumber(box:GetScale()) or 1) or 1)
+    for _, b in ipairs(fly.GetChildren and { fly:GetChildren() } or {}) do
+        if b.SetFrameStrata then b:SetFrameStrata(on and "DIALOG" or "MEDIUM"); b:SetFrameLevel(on and (fly:GetFrameLevel() or 5) + 10 or 15) end
+        -- one we had sized for the row before Cubbyhole took it: full size again, and no longer ours
+        was[b], slots[b] = nil, nil
+        if b.SetScale then b:SetScale(1) end
+        if faded[b] then
+            faded[b] = nil
+            if b.SetAlpha then b:SetAlpha(1) end
+            if b.EnableMouse then b:EnableMouse(true) end
+        end
+    end
+    if on and not flyHooked and hooksecurefunc and fly.SetShown then
+        flyHooked = true
+        hooksecurefunc(fly, "SetShown", function(_, shown)
+            if not (shown and flying) then return end
+            Raise(true)
+            fly:ClearAllPoints()
+            fly:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", 0, 2)
+        end)
+    end
+end
+local function Deaf(f, off)
+    if not f.SetAlpha then return end
+    f:SetAlpha(off and 0 or 1)
+    if f.EnableMouse then f:EnableMouse(not off) end
+    for _, child in ipairs(f.GetChildren and { f:GetChildren() } or {}) do
+        if child.EnableMouse then child:EnableMouse(not off) end
+    end
+    faded[f] = off or nil
+end
+function B.MapLowRestore()
+    Raise(false)
+    for f in pairs(faded) do Deaf(f, false) end
+end
+function B.MapLowButtons()
+    local rp = _G.BoxerUIRightPanel
+    if not rp or (InCombatLockdown and InCombatLockdown()) then return end
+    local open, box = B.MapTabOpen(), _G.CubbyholeButton
+    for f in pairs(slots) do slots[f] = nil end
+    local n = 0
+    for _, f in ipairs(Buttons()) do
+        if f ~= box then
+            if open then
+                if faded[f] then Deaf(f, false) end
+                n = n + 1; slots[f] = n; B.MinimapPanelSlot(f)
+            else Deaf(f, true) end
+        end
+    end
+    if box and box.SetPoint and box.GetWidth then
+        slots[box] = 1
+        B.MinimapPanelSlot(box)          -- remembers where it was, and sizes it
+        slots[box] = nil
+        busy = true
+        box:ClearAllPoints()
+        local row = rp.boxerStrip or rp
+        local s = box:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        box:SetPoint("RIGHT", row, "RIGHT", -134 / s, 0)
+        busy = false
+        Raise(true)
+    end
+end
+
 local elapsed, footWas = 0, nil
 -- the tracker is moved out of the way when the panel comes, goes or changes size
 local function Tell()
@@ -176,9 +282,12 @@ function B.MinimapPanelUpdate()
     local k = B.MinimapPanelScale()
     if not k then
         if panel then panel:Hide() end
+        if B.MapLowOn and B.MapLowOn() and _G.BoxerUIRightPanel then B.MapLowButtons()
+        else B.MapLowRestore(); B.MinimapPanelRelease() end
         Tell()
         return false
     end
+    B.MapLowRestore()
     if not panel then Build() end
     local mm = Map()
     if not shaped and mm.SetMaskTexture then
@@ -189,7 +298,7 @@ function B.MinimapPanelUpdate()
         _G.GetMinimapShape = function() return "SQUARE" end
         shaped = true
     end
-    panel:ClearAllPoints(); panel:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 0, 0)
+    panel:ClearAllPoints(); panel:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", B.MapTuckOffset and B.MapTuckOffset() or 0, 0)
     panel:SetSize(324 * k, 327 * k)
     panel:Show()
     local size = math.max(9, math.min(15, math.floor(14 * k + 0.5)))
@@ -338,6 +447,122 @@ local function Sources()
     end
     return out
 end
+
+-- Marks that point at things far off ride the map's edge, and the addons that pin them know nothing of its margin or its
+-- round corner: they ended up beside the map. Each mark's own placing is followed and pulled back inside.
+local held, moving = {}, false
+local EDGE, ROUND = 9, 0.16       -- room for the mark itself, and the rounded lower left corner as a part of the width
+function B.MapInside(x, y, width, corner, height)
+    local half, high = width / 2 - EDGE, (height or width) / 2 - EDGE
+    x, y = math.max(-half, math.min(half, x)), math.max(-high, math.min(high, y))
+    local r = corner and width * ROUND or 0
+    local cx, cy = -half + r, -half + r
+    if r > 0 and x < cx and y < cy then
+        local far = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+        if far > r then x, y = cx + (x - cx) / far * r, cy + (y - cy) / far * r end
+    end
+    return x, y
+end
+-- where each mark was last put by its own addon: every adjustment starts from there, so none adds up
+local home, shifted = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+-- on the lower right tab the picture is seen higher than the map frame says it is (measured on screen: from 18 under the
+-- panel's top, 0.395 as tall as it is wide). Its middle and its height, in the map's own units.
+local function Picture(mm)
+    local _, y, w, h = B.PanelRect("right")
+    local _, cy = mm:GetCenter()
+    if type(cy) ~= "number" then return end
+    local ui, own = UIParent:GetEffectiveScale(), mm:GetEffectiveScale()
+    local tall = math.floor((w - 20) * 0.395)
+    return ((y + h - 18 - tall / 2) * ui - cy * own) / own, tall * ui / own
+end
+local function Keep(icon, point, rel, relPoint, x, y)
+    local mm = Map()
+    local low = B.MapLowOn and B.MapLowOn()
+    if moving or not mm or rel ~= mm or point ~= "CENTER" or relPoint ~= "CENTER" or type(x) ~= "number" or type(y) ~= "number" then return end
+    home[icon] = home[icon] or {}
+    home[icon].x, home[icon].y = x, y
+    local k = mm:GetEffectiveScale() / icon:GetEffectiveScale()       -- the mark's offsets are in its own units
+    local nx, ny = x, y
+    if low then
+        local up, tall = Picture(mm)
+        if not up then return end
+        nx, ny = B.MapInside(x / k, y / k, mm:GetWidth(), false, tall)
+        nx, ny = nx * k, (ny + up) * k
+    elseif shaped and B.MinimapPanelScale() then
+        nx, ny = B.MapInside(x / k, y / k, mm:GetWidth(), true)
+        nx, ny = nx * k, ny * k
+    elseif not shifted[icon] then
+        return
+    end
+    shifted[icon] = low and true or nil
+    local _, _, _, atX, atY = icon:GetPoint(1)
+    if type(atX) == "number" and math.abs(nx - atX) < 0.5 and math.abs(ny - atY) < 0.5 then return end
+    moving = true
+    icon:SetPoint("CENTER", mm, "CENTER", nx, ny)
+    moving = false
+end
+-- The lower right tab shows a strip of the ground around you: a mark for something outside it is put away, not pinned to
+-- the edge. Indoors the game draws only the building, and nothing says which marks are on it, so they all wait outside.
+local unseen = setmetatable({}, { __mode = "k" })
+local function Unseen(icon, data)
+    local mm = Map()
+    if not (mm and B.MapTabOpen and B.MapTabOpen()) then return false end
+    if IsIndoors and IsIndoors() then return true end
+    if type(data) == "table" and data.onEdge then return true end
+    local at = home[icon]
+    local _, tall = Picture(mm)
+    if not (at and tall) then return false end
+    local k = mm:GetEffectiveScale() / icon:GetEffectiveScale()
+    return math.abs(at.x / k) > mm:GetWidth() / 2 or math.abs(at.y / k) > tall / 2
+end
+local function Sweep()
+    local now = {}
+    for _, src in ipairs(Sources()) do
+        for icon, data in pairs(src.pins.minimapPins or {}) do
+            if icon.SetAlpha and Unseen(icon, data) then now[icon] = true end
+        end
+    end
+    for icon in pairs(now) do
+        if not unseen[icon] then
+            unseen[icon] = { alpha = icon.GetAlpha and icon:GetAlpha() or 1, mouse = icon.IsMouseEnabled and icon:IsMouseEnabled() }
+        end
+        icon:SetAlpha(0)
+        if icon.EnableMouse then icon:EnableMouse(false) end
+    end
+    for icon, was in pairs(unseen) do
+        if not now[icon] then
+            icon:SetAlpha(was.alpha > 0 and was.alpha or 1)
+            if was.mouse and icon.EnableMouse then icon:EnableMouse(true) end
+            unseen[icon] = nil
+        end
+    end
+end
+function B.MapHoldMarks()
+    if not hooksecurefunc then return end
+    local found = {}
+    for _, src in ipairs(Sources()) do
+        for icon in pairs(src.pins.minimapPins or {}) do found[#found + 1] = icon end
+    end
+    local mm = Map()
+    for _, child in ipairs(mm and mm.GetChildren and { mm:GetChildren() } or {}) do
+        local n = child.GetName and child:GetName()
+        if child.boxerKey or (n and (n:find("^LibDBIcon10_") or n == "CubbyholeButton" or n == "GameTimeFrame")) then found[#found + 1] = child end
+    end
+    for _, icon in ipairs(found) do
+        if icon.SetPoint and icon.GetPoint then
+            if not held[icon] then
+                held[icon] = true
+                hooksecurefunc(icon, "SetPoint", function(me, ...) pcall(Keep, me, ...) end)
+            end
+            local count = icon.GetNumPoints and icon:GetNumPoints()
+            local at = home[icon]
+            if at then pcall(Keep, icon, "CENTER", mm, "CENTER", at.x, at.y)
+            elseif type(count) == "number" and count > 0 then pcall(Keep, icon, icon:GetPoint(1)) end
+        end
+    end
+    Sweep()
+end
+if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.5, function() pcall(B.MapHoldMarks) end) end
 
 local function Art(icon)
     local t = icon.texture or icon.Texture or icon.icon

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.11.0
+
+Fully restart the game after updating (this version adds new files).
+
+### New
+- Mail helper: your own characters and trusted contacts in a list beside Send Mail. Click a name to fill it in. Characters Bagtastic already knew are brought across.
+- Attach in one click: Shift + right-click a bag item attaches every stack of it, Ctrl + right-click everything of that kind, Alt + right-click the others of that kind.
+- Sending gold writes the subject for you, and a first letter to a new name asks "Send?" before it goes.
+- Minimap as a tab on the lower right panel: the map, the zone name, time, position and new mail, with the icons underneath.
+- The minimap panel can tuck itself away and pop out when the mouse comes near.
+- A one-time popup asks where you want the minimap.
+- When the info bar tucks away, the compass moves up into its place.
+
+### Changed
+- On the lower right map tab, marks pointing outside the shown map are hidden, and all of them indoors.
+- /boxer lag now times BoxerUI's own jobs, so its report can name a slow one.
+
+### Fixed
+- Addon marks and buttons stay on the minimap instead of spilling beside it.
+
 ## 1.10.0
 
 Fully restart the game after updating (this version adds a new file).

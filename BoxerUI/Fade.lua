@@ -25,7 +25,8 @@ local function Parts(key)
     if key == "right" then
         for _, n in ipairs({ "BoxerUIHearthButton", "BoxerUIBagButton", "BoxerUIMenuButton", "BoxerUI_Button",
             "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton", "BoxerUIFeedButton" }) do list[#list + 1] = _G[n] end
-        if B.meterWindow then list[#list + 1] = B.meterWindow end
+        if B.MapLowOn and B.MapLowOn() and _G.CubbyholeButton then list[#list + 1] = _G.CubbyholeButton end
+        if B.meterWindow and not (B.MapTabOpen and B.MapTabOpen()) then list[#list + 1] = B.meterWindow end
         if B.detailsDocked then
             list[#list + 1] = _G.DetailsBaseFrame1
             list[#list + 1] = _G.DetailsRowFrame1
@@ -121,6 +122,7 @@ ev:SetScript("OnUpdate", function(_, elapsed)
         local p = Panel(key)
         if p and p:IsShown() then
             local want = 1
+            if key == "right" and B.MapTabOpen and B.MapTabOpen() then Wake(key) end
             if on then
                 if key == "left" then
                     if g and g.addon then

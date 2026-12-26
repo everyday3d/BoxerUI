@@ -490,7 +490,13 @@ local LIMIT = 40                             -- quests the log holds
     -- how tall the list may be before it scrolls: it stops short of the bars at the bottom of the screen
     local function Room()
         local tall = UIParent:GetHeight() or 768
-        return math.max(160, math.min(ROOM, tall + Top() - HEAD - row - 210))
+        local low, least = 210, 160
+        -- with the map on the lower right panel that panel stands tall: the list ends above it
+        if B.MapTabOpen and B.MapTabOpen() then
+            local _, y, _, h = B.PanelRect("right")
+            low, least = math.max(low, y + h + 34), 90
+        end
+        return math.max(least, math.min(ROOM, tall + Top() - HEAD - row - low))
     end
     
     function B.TrackerDraw()

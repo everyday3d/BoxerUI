@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.11.0", title = "Mail dog", lines = {
+          "I fetch your names at the mailbox. Shift + right-click in your bags and I load the whole stack pile.",
+          "Want the minimap down in the lower right panel? Tick it in /boxer. Or let the corner one tuck and hide.",
+          "Info bar napping? The compass hops into its spot. Restart the game fully for this one.",
+      } },
     { version = "1.10.0", title = "Follow my nose", lines = {
           "Tick the zone map (Beta) and wheel out from your minimap: zone, continent, world. Drag it, I trot back.",
           "Right-click it and I sniff out the nearest innkeeper or repairs. Ctrl+click plants a flag.",
