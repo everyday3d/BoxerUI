@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.3
+
+### Fixed
+- Dungeon routes: with the minimap on the lower right panel's Map tab, the Forever Dungeon Routes map now sits there instead of floating in the middle of the screen.
+
 ## 1.12.2
 
 ### Fixed

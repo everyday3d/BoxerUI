@@ -362,27 +362,43 @@ local function PutBack(mini)
     mini:SetSize((g and g.width) or 300, (g and g.height) or 220)
 end
 
+-- the corner panel, or the map's tab on the lower right panel when that is where the minimap lives
 function B.RoutesDock()
-    local mini, panel = _G.ForeverDungeonRoutesMini, _G.BoxerUIMinimapPanel
-    local k = B.MinimapPanelScale()
-    local want = B.RoutesOn() and k and panel and panel:IsShown() and mini and mini:IsShown() and true or false
+    local mini = _G.ForeverDungeonRoutesMini
+    local low = B.MapLowOn and B.MapLowOn() or false
+    local panel, k
+    if low then panel = B.MapTabOpen() and _G.BoxerUIRightPanel
+    else k = B.MinimapPanelScale(); panel = k and _G.BoxerUIMinimapPanel end
+    local want = B.RoutesOn() and panel and panel:IsShown() and mini and mini:IsShown() and true or false
     if want then
-        B.RoutesDocked = true
+        B.RoutesDocked, B.RoutesLow = true, low
         if mini.SetClampedToScreen then mini:SetClampedToScreen(false) end
+        local tall
+        if low then local _, _, w = B.PanelRect("right"); tall = math.floor((w - 20) * 0.39) end
+        local size = low and ("low" .. tall) or k
         local _, to = mini:GetPoint(1)
-        if to ~= panel or mini.boxerK ~= k then
-            mini.boxerK = k
+        if to ~= panel or mini.boxerK ~= size then
+            mini.boxerK = size
             mini:ClearAllPoints()
-            -- under the zone's name and clock, over the button row
-            mini:SetPoint("TOPLEFT", panel, "TOPLEFT", 30 * k, -48 * k)
-            mini:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -6 * k, -250 * k)
+            if low then
+                -- over the map's picture, above the zone's name and the buttons
+                mini:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -6)
+                mini:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -8, -(tall + 4))
+            else
+                -- under the zone's name and clock, over the button row
+                mini:SetPoint("TOPLEFT", panel, "TOPLEFT", 30 * k, -48 * k)
+                mini:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -6 * k, -250 * k)
+            end
         end
-        B.MinimapBlank(true)
+        if not low then B.MinimapBlank(true)
+        elseif _G.Minimap then _G.Minimap:SetAlpha(0) end
     elseif B.RoutesDocked then
         B.RoutesDocked = false
         if mini and mini.SetClampedToScreen then mini:SetClampedToScreen(true) end
-        if mini and not B.RoutesOn() then PutBack(mini) end
-        B.MinimapBlank(false)
+        -- off the lower panel too when its tab turns to the meter, so their map is not left lying over it
+        if mini and (B.RoutesLow or not B.RoutesOn()) then PutBack(mini) end
+        if not B.RoutesLow then B.MinimapBlank(false)
+        elseif _G.Minimap then _G.Minimap:SetAlpha(1) end
     end
 end
 

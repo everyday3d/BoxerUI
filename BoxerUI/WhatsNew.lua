@@ -5,6 +5,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.12.3", title = "Back on the trail", lines = {
+          "Keep your map down on the lower right tab? Dungeon routes sit there now, not in the middle of your screen.",
+      } },
     { version = "1.12.2", title = "Right dog, right bone", lines = {
           "Battle.net chats stay with the right friend now, even after a restart. Green dot when they're about.",
           "Chats saved the old way sit under Old chat 1, 2 and so on. Keep 'em or bury 'em.",
