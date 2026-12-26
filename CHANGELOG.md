@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.1
+
+### Fixed
+- A long name on the player or target frame no longer runs into the health number.
+- With the map tab open, right-clicking the map no longer opens the Details bookmarks menu.
+
 ## 1.12.0
 
 ### New

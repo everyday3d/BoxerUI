@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.12.1", title = "Tidy paws", lines = {
+          "Long names stay out of the health number now.",
+          "Right-clicking the map no longer digs up the Details menu.",
+          "Psst... I hear something called Azeroth Aglow will make your light strip play along with the game.",
+      } },
     { version = "1.12.0", title = "Sort the sticks", lines = {
           "Poke the button on the Quests header: zone, level, nearly done or newest. Timed quests tick down too.",
           "I show the XP on each quest when I can sniff it out.",

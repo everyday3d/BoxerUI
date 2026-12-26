@@ -573,6 +573,8 @@ local function Meters()
     if B.detailsDocked then
         if _G.DetailsBaseFrame1 then out[#out + 1] = _G.DetailsBaseFrame1 end
         if _G.DetailsRowFrame1 then out[#out + 1] = _G.DetailsRowFrame1 end
+        -- an unseen button over the whole window, not its child: right-clicking the map opened Details' bookmarks
+        if _G.Details_SwitchButtonFrame1 then out[#out + 1] = _G.Details_SwitchButtonFrame1 end
     end
     return out
 end
@@ -604,6 +606,9 @@ local function PutAway()
     for _, f in ipairs(list) do
         if f.IsShown and f:IsShown() then hidden[f] = true; f:Hide() end
     end
+    -- bookmarks already open: closed for good, not brought back with the meter
+    local marks = _G.DetailsSwitchPanel
+    if B.detailsDocked and marks and marks.IsShown and marks:IsShown() then marks:Hide() end
 end
 local function BringBack() for f in pairs(hidden) do f:Show(); hidden[f] = nil end end
 
