@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.13.0", title = "Heel, tooltip", lines = {
+          "Tooltips on your mouse, or wherever you drag them. Tick it in /boxer.",
+          "Item comparison waits for Shift now. Want it always? I ask once, and /boxer has the tick.",
+          "Restart the game fully for this one.",
+      } },
     { version = "1.12.3", title = "Back on the trail", lines = {
           "Keep your map down on the lower right tab? Dungeon routes sit there now, not in the middle of your screen.",
       } },

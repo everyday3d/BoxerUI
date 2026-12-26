@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0
+
+### New
+- Tooltips: keep them where the game puts them (the default), have them follow your mouse, or drag a box to your own spot. In /boxer.
+- Item comparison: shows only while you hold Shift, at the auction house too. A box asks once which you want, and "Always compare items with what you wear" in /boxer turns it back on. Gear tooltips say when it is turned off.
+
 ## 1.12.3
 
 ### Fixed
