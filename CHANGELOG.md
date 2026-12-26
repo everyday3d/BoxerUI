@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.14.0
+
+### New
+- Flight path alert: if the zone you are in has a flight path you have not learned, a box says so. "Show me" pins it on the compass. It starts working on a continent once you have opened a flight map there. In /boxer.
+
+### Changed
+- Lower right map tab: the panel's buttons sit at the top over the map, so more of the map shows.
+- OpenMap is now installed with BoxerUI by the CurseForge app, along with Forever Dungeon Routes.
+
+### Fixed
+- Lower right map tab: the game's quest-area circle no longer spills out past the panel.
+
 ## 1.13.0
 
 ### New

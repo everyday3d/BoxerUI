@@ -88,7 +88,7 @@ function B.MinimapPanelSlot(f)
     if low then
         if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
         local x, y, w = B.PanelRect("right")
-        f:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (x + w - 24 - (i - 1) * 27) / s, (y + 98) / s)
+        f:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (x + w - 24 - (i - 1) * 27) / s, (y + 64) / s)
         busy = false
         return true
     end
@@ -466,14 +466,14 @@ end
 -- where each mark was last put by its own addon: every adjustment starts from there, so none adds up
 local home, shifted = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 -- on the lower right tab the picture is seen higher than the map frame says it is (measured on screen: from 18 under the
--- panel's top, 0.395 as tall as it is wide). Its middle and its height, in the map's own units.
+-- panel's top). The part clear of the button row and the bar at the foot: its middle and height, in the map's own units.
 local function Picture(mm)
     local _, y, w, h = B.PanelRect("right")
     local _, cy = mm:GetCenter()
     if type(cy) ~= "number" then return end
     local ui, own = UIParent:GetEffectiveScale(), mm:GetEffectiveScale()
-    local tall = math.floor((w - 20) * 0.395)
-    return ((y + h - 18 - tall / 2) * ui - cy * own) / own, tall * ui / own
+    local tall = h - 44 - 50          -- between the button row and the bar at the foot
+    return ((y + h - 44 - tall / 2) * ui - cy * own) / own, tall * ui / own
 end
 local function Keep(icon, point, rel, relPoint, x, y)
     local mm = Map()

@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.14.0", title = "Sniffed one out", lines = {
+          "Missing a flight path where you're standing? I bark. Poke Show me and I pin it on the compass.",
+          "Buttons moved to the top of the lower right map. More ground to sniff.",
+          "Restart the game fully for this one.",
+      } },
     { version = "1.13.0", title = "Heel, tooltip", lines = {
           "Tooltips on your mouse, or wherever you drag them. Tick it in /boxer.",
           "Item comparison waits for Shift now. Want it always? I ask once, and /boxer has the tick.",

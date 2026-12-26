@@ -382,8 +382,8 @@ function B.RoutesDock()
             mini:ClearAllPoints()
             if low then
                 -- over the map's picture, above the zone's name and the buttons
-                mini:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -6)
-                mini:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -8, -(tall + 4))
+                mini:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -42)
+                mini:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 52)
             else
                 -- under the zone's name and clock, over the button row
                 mini:SetPoint("TOPLEFT", panel, "TOPLEFT", 30 * k, -48 * k)
@@ -677,6 +677,10 @@ local function Place(side)
     end
     box:Show()
     Ring(0)
+    -- the game's quest-area circles are not cut by the mask: they spilled far past the strip
+    for _, ring in ipairs({ "SetQuestBlobRingAlpha", "SetTaskBlobRingAlpha", "SetArchBlobRingAlpha" }) do
+        if mm[ring] then pcall(mm[ring], mm, 0) end
+    end
     local wide, tall = mm:GetWidth(), mm.GetHeight and mm:GetHeight()
     if mm.SetSize and type(wide) == "number" and type(tall) == "number" and math.abs(wide - tall) > 1 then
         keep.wide, keep.tall = keep.wide or wide, keep.tall or tall
@@ -747,9 +751,7 @@ local words, footer
 local function Footer(panel, open)
     local mm = _G.Minimap
     if not (open and keep and mm and mm.GetCenter) then if footer then footer:Hide() end return end
-    local _, _, _, h = B.PanelRect("right")
-    local _, _, w = B.PanelRect("right")
-    local tall = h - math.floor((w - 20) * 0.39) - 8
+    local tall = 46          -- just the zone's name and where you stand
     if not footer then
         footer = CreateFrame("Frame", "BoxerUIMapLowFooter", UIParent)
         -- just over the map and under everything that stands on it
@@ -798,7 +800,7 @@ local function Words(panel, open)
     local c = BoxerUIAccent
     local _, _, w, h = B.PanelRect("right")
     words:ClearAllPoints()
-    words:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 15, 44)
+    words:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 15, 10)
     words:SetSize(w - 30, 34)
     local name = GetMinimapZoneText and GetMinimapZoneText() or ""
     for size = 15, 11, -1 do
@@ -838,14 +840,10 @@ local function IconRow(panel, down)
     if not down then
         for _, n in ipairs(ROW) do if _G[n] and _G[n].SetFrameStrata then _G[n]:SetFrameStrata("MEDIUM") end end
     end
+    -- the row keeps its place at the top, over the map, so the map gets the room under it
     row:ClearAllPoints()
-    if down then
-        row:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 10, 8)
-        row:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 8)
-    else
-        row:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -8)
-        row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -8)
-    end
+    row:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -8)
+    row:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -8)
     if row.line then row.line:SetShown(not down) end
 end
 
