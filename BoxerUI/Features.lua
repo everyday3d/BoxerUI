@@ -167,6 +167,7 @@ function PAGES.panels(page, top, Tip)
     local r = Title(page, top, 0, "Bottom panels")
     r = Option(page, r, "Bottom panels", "The two glass panels along the bottom, where chat and the damage meter sit.", B.PanelsOn, function(v) B.SetPanels(v) end)
     r = Option(page, r, "Info bar", "A thin bar at the top or bottom of the screen. Right-click it to choose what it shows.", B.InfoOn, function(v) B.SetInfoBar(v) end)
+    if B.SetBones then r = Option(page, r, "Bone Stash", "Errors are buried instead of thrown at your screen. A small counter shows when there are some: click to read them, right-click to empty, or type /bones.", B.BonesOn, function(v) B.SetBones(v) end) end
     r = Title(page, r, 12, "Lower right panel")
     r = Option(page, r, "Tuck the lower right panel away", "The meter and map panel slides off the right edge. Take the mouse to that corner and it comes out. Click the small tab to pin it open. It is always out in a fight.", B.RightTuckOn, function(v) B.SetRightTuck(v) end)
     r = Option(page, r, "Dim the lower right panel", "The meter and map panel goes faint, still easy to make out, until the mouse is on it or a fight starts. Click the small tab to keep it bright. Turning this on turns tucking it away off.", B.RightDimOn, function(v) B.SetRightDim(v) end)

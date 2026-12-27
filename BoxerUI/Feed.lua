@@ -1,6 +1,6 @@
 BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
 -- Mages: feed the party. When a trade with a group member opens, conjured water (mana users) or food (warriors and rogues)
--- goes in: as many stacks as the mage has chosen. The mage still presses Trade. A strip button opens the trade with the target.
+-- goes in: as many stacks as the mage has chosen. The mage still presses Trade. The strip button turns it off and on.
 local ADDON, ns = ...
 local B = ns.B
 
@@ -102,6 +102,36 @@ function B.FeedTrade()
     if #stacks < B.FeedCount() then B.Print("only " .. #stacks .. " stack(s) to give") end
 end
 
+-- Tell the party when it goes on or off: at once, on the click. Never a stream of lines: a change within a few seconds of
+-- the last message waits its turn, and says nothing if it ended up as the party last heard it.
+local GAP = 6
+local said, saidAt, waiting          -- what the party last heard, when, and whether a message is on its way
+
+local function Say()
+    waiting = false
+    local on = On()
+    if on == said then return end
+    local inside = LE_PARTY_CATEGORY_INSTANCE and IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
+    if not (inside or (IsInGroup and IsInGroup())) then said = on; return end
+    local now = GetTime()
+    if saidAt and now - saidAt < GAP then
+        waiting = true
+        C_Timer.After(GAP - (now - saidAt), Say)
+        return
+    end
+    said, saidAt = on, now
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    pcall(send, on and "Snack bar is OPEN! Trade me: fresh water for the casters, warm bread for the bruisers." or "Snack bar is CLOSED! Lick your bowls, the oven is off.",
+        inside and "INSTANCE_CHAT" or "PARTY")
+end
+
+-- called with how it was before the click
+function B.FeedTell(was)
+    if said == nil then said = was end
+    if waiting or not (C_Timer and C_Timer.After) then return end
+    Say()
+end
+
 function B.BuildFeedButton()
     if _G.BoxerUIFeedButton or not Mage() then return end
     local b = CreateFrame("Button", "BoxerUIFeedButton", UIParent)
@@ -120,12 +150,14 @@ function B.BuildFeedButton()
     end
     b:RegisterForClicks("AnyUp")
     b:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then            -- 1, 2 ... 6 stacks, then off, then 1 again
-            local d = B.DB()
-            if not On() then d.feed, d.feedStacks = true, 1
-            elseif B.FeedCount() >= 6 then d.feed = false
-            else d.feedStacks = B.FeedCount() + 1 end
+        local shift = IsShiftKeyDown and IsShiftKeyDown()
+        if button == "RightButton" or not shift then
+            local d, was = B.DB(), On()
+            if button ~= "RightButton" then d.feed = not On()        -- click: off and on
+            elseif not On() then d.feed = true                       -- right click: 1, 2 ... 6 stacks, then 1 again
+            else d.feedStacks = B.FeedCount() % 6 + 1 end
             Look()
+            B.FeedTell(was)
             if GameTooltip:IsOwned(b) then b:GetScript("OnEnter")(b) end
             return
         end
@@ -137,19 +169,20 @@ function B.BuildFeedButton()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
         GameTooltip:SetText("Feed the party", 1, 1, 1)
-        GameTooltip:AddLine("Click to trade your target. Water goes in for mana users, food for warriors and rogues. You press Trade.",
+        GameTooltip:AddLine("When you trade someone in your group, water goes in for mana users and food for warriors and rogues. You press Trade.",
             0.8, 0.85, 0.9, true)
         GameTooltip:AddLine(On() and ("Giving " .. B.FeedCount() .. (B.FeedCount() == 1 and " stack." or " stacks.")) or "Off: trades are not filled.",
             0.4, 1, 0.5, true)
-        GameTooltip:AddLine("Right click or scroll to change how many (1 to 6, then off).", 1, 0.82, 0.3, true)
+        GameTooltip:AddLine("Click: off or on. Right click or scroll: how many (1 to 6). Shift + click: trade your target.", 1, 0.82, 0.3, true)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b:EnableMouseWheel(true)
     b:SetScript("OnMouseWheel", function(self, delta)
-        local d = B.DB()
+        local d, was = B.DB(), On()
         d.feed, d.feedStacks = true, math.max(1, math.min(6, B.FeedCount() + (delta > 0 and 1 or -1)))
         Look()
+        B.FeedTell(was)
         if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
     end)
     Look()

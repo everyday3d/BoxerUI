@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.18.0
+
+### New
+- Bone Stash: errors are saved quietly instead of popping up. A small counter opens the list, and so does /bones. Switch it off on the Bottom panels page. It stands aside if you run BugGrabber or the separate Bone Stash.
+
+### Changed
+- On your frame and the party frames, right-click now opens the menu and Ctrl + right-click dispels. Shift + right-click is still your second removal.
+- Feed the party: click turns it off and on, right-click changes how many stacks, Shift + click trades your target. Your party gets a short message when it goes on or off.
+
+### Fixed
+- The unit menu could not be opened on party frames or your own frame once right-click dispelled.
+
+Fully quit and restart the game after updating.
+
 ## 1.17.0
 
 ### New

@@ -26,6 +26,10 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 
 **Extras in the bottom of the basket:** a cooldown line, floating combat text, an info bar, a boat and zeppelin timer (I hear it before you do), and slim nameplates (experimental, still a puppy).
 
+**Buried errors.** Errors don't pop up in your face. I bury them and keep count; click the counter or type `/bones`.
+
+**Snack bar.** Mages: one click on the food bowl switches Feed the party on or off, and I tell the party.
+
 **Shake it off.** If your class can clear a curse, poison, disease or magic, a button sits by each packmate and by you. Right-click and it's gone. Set a key too, if you like.
 
 **Nap time.** In a sleeping bag I curl up and count your three cups.

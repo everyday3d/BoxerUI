@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.18.0", title = "Buried it", lines = {
+          "Errors popping up? I bury them now. A tiny counter tells you there is something to dig up (/bones).",
+          "Right-click a friend for the menu, Ctrl + right-click to shake off a curse. Click the food bowl to switch feeding off and on, and I let the pack know.",
+          "Restart the game all the way for this one, please.",
+      } },
     { version = "1.17.0", title = "Drop it here", lines = {
           "The loot window moves now! Grab it by the title and drag it where you want your treats.",
           "I took the go-home rock off the strip. It still sits beside your bars. No more grumbling in fights either.",
