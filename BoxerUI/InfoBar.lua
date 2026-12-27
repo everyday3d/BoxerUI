@@ -448,7 +448,7 @@ function B.StartInfoBar()
     if band then return end
     band = CreateFrame("Frame", "BoxerUIInfoBar", UIParent, "BackdropTemplate")
     band:SetHeight(HEIGHT)
-    band:SetFrameStrata("HIGH")
+    band:SetFrameStrata("MEDIUM"); band:SetFrameLevel(40)          -- the game's windows open over it, not under
     Shape(band, HEIGHT, "")
     band:EnableMouse(true)
     band.empty = band:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -458,7 +458,7 @@ function B.StartInfoBar()
     band:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then B.InfoMenu() end end)
     handle = CreateFrame("Frame", "BoxerUIInfoHandle", UIParent, "BackdropTemplate")
     handle:SetHeight(10)
-    handle:SetFrameStrata("HIGH")      -- above the action bars, or at the bottom it cannot be reached
+    handle:SetFrameStrata("MEDIUM"); handle:SetFrameLevel(40)      -- still above the action bars, or at the bottom it cannot be reached
     Shape(handle, 10, "_s")
     handle:EnableMouse(true)
     handle:SetScript("OnEnter", function() SetOpen(true) end)

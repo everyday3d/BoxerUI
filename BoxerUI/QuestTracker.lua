@@ -231,6 +231,17 @@ local LIMIT = 40                             -- quests the log holds
                 q.done = Complete(q)
                 q.lines = Objectives(q)
                 if (not q.level or q.level <= 0) and db then q.level = Ask(db.QueryQuestSingle, q.id, "questLevel") end
+                -- what the quest asks, in its own words ("speak with..."), over whatever it counts
+                if not q.done and db then
+                    local told = Ask(db.QueryQuestSingle, q.id, "objectivesText")
+                    local at = 0
+                    for _, text in ipairs(type(told) == "table" and told or {}) do
+                        if type(text) == "string" and text ~= "" then
+                            at = at + 1
+                            table.insert(q.lines, at, { text = text })
+                        end
+                    end
+                end
                 q.item, q.art = B.TrackerItem(q)
                 q.zone = q.zone or "Other"
                 q.here = q.zone == here
@@ -336,6 +347,16 @@ local LIMIT = 40                             -- quests the log holds
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:AddLine(self.quest.title, 1, 0.82, 0)
             if self.quest.where then GameTooltip:AddLine(self.quest.where, 0.7, 0.75, 0.8) end
+            if not self.quest.done then          -- what it takes: the quest's own words, then how far along each part is
+                local db = Questie()
+                local told = db and Ask(db.QueryQuestSingle, self.quest.id, "objectivesText")
+                for _, line in ipairs(type(told) == "table" and told or {}) do
+                    if type(line) == "string" and line ~= "" then GameTooltip:AddLine(line, 1, 1, 1, true) end
+                end
+                for _, o in ipairs(Objectives(self.quest)) do
+                    GameTooltip:AddLine((o.done and "|cff7ce38b" or "|cffd7dde4") .. "- " .. o.text .. "|r")
+                end
+            end
             GameTooltip:AddLine("Click to open it, Shift-click to stop tracking it.", BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3])
             GameTooltip:Show()
         end)

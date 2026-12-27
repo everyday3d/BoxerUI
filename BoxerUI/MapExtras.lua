@@ -452,7 +452,7 @@ local function Handle(panel, k, shown)
     if not shown then if handle then handle:Hide() end return end
     if not handle then
         handle = CreateFrame("Button", "BoxerUIMapTab", UIParent)
-        handle:SetFrameStrata("HIGH")
+        B.UnderWindows(handle)
         local back = handle:CreateTexture(nil, "BACKGROUND")
         back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
         handle.line = handle:CreateTexture(nil, "OVERLAY")
@@ -536,7 +536,7 @@ local function Grip(panel, shown)
     if not shown then if grip then grip:Hide() end return end
     if not grip then
         grip = CreateFrame("Button", "BoxerUIRightTuckTab", UIParent)
-        grip:SetFrameStrata("HIGH")
+        B.UnderWindows(grip)
         local back = grip:CreateTexture(nil, "BACKGROUND")
         back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
         grip.line = grip:CreateTexture(nil, "OVERLAY")
@@ -910,7 +910,7 @@ local function Words(panel, open)
     -- beside it. The map's buttons take the lower right.
     if not words then
         words = CreateFrame("Frame", "BoxerUIMapLowWords", UIParent)
-        words:SetFrameStrata("HIGH")
+        B.UnderWindows(words)
         local function Line(size)
             local s = words:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             if STANDARD_TEXT_FONT and s.SetFont then s:SetFont(STANDARD_TEXT_FONT, size, "") end
@@ -951,6 +951,14 @@ local function Words(panel, open)
     words:Show()
 end
 
+-- over the map and the meter, but never over one of the game's windows: the same layer as those, not the one above.
+-- A window that opens comes to the front of that layer by itself
+function B.UnderWindows(f)
+    if not f then return end
+    if f.SetFrameStrata then f:SetFrameStrata("MEDIUM") end
+    if f.SetFrameLevel then f:SetFrameLevel(40) end
+end
+
 local rowDown = false
 local ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
     "BoxerUIDurabilityButton", "BoxerUIFeedButton", "CubbyholeButton" }
@@ -958,7 +966,7 @@ local function IconRow(panel, down)
     local row = panel and panel.boxerStrip
     if not (row and Calm()) then return end
     if down then
-        for _, n in ipairs(ROW) do if _G[n] and _G[n].SetFrameStrata then _G[n]:SetFrameStrata("HIGH") end end
+        for _, n in ipairs(ROW) do if _G[n] and _G[n].SetFrameStrata then _G[n]:SetFrameStrata("MEDIUM"); B.UnderWindows(_G[n]) end end
     end
     if down == rowDown then return end
     rowDown = down

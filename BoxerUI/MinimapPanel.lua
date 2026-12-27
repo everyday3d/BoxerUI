@@ -54,7 +54,7 @@ function B.MinimapPanelRelease()
     for f, o in pairs(was) do
         busy = true
         if f.SetScale then f:SetScale(o.scale) end
-        if f.SetFrameStrata and o.strata then f:SetFrameStrata(o.strata) end
+        if f.SetFrameStrata and o.strata then f:SetFrameStrata(o.strata) end; if f.SetFrameLevel and o.level then f:SetFrameLevel(o.level) end
         if #o.points > 0 then
             f:ClearAllPoints()
             for _, p in ipairs(o.points) do f:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
@@ -77,7 +77,7 @@ function B.MinimapPanelSlot(f)
         local points = {}
         local count = f:GetNumPoints()
         for p = 1, type(count) == "number" and count or 0 do points[p] = { f:GetPoint(p) } end
-        was[f] = { scale = f.GetScale and f:GetScale() or 1, strata = f.GetFrameStrata and f:GetFrameStrata(), points = points }
+        was[f] = { scale = f.GetScale and f:GetScale() or 1, strata = f.GetFrameStrata and f:GetFrameStrata(), level = f.GetFrameLevel and f:GetFrameLevel(), points = points }
     end
     local scale = math.max(18, 23 * k) / size * UIParent:GetEffectiveScale() / ((f.GetParent and f:GetParent() and f:GetParent():GetEffectiveScale()) or UIParent:GetEffectiveScale())
     f:SetScale(scale)
@@ -86,7 +86,7 @@ function B.MinimapPanelSlot(f)
     busy = true
     f:ClearAllPoints()
     if low then
-        if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+        if B.UnderWindows then B.UnderWindows(f) end
         local x, y, w = B.PanelRect("right")
         f:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (x + w - 24 - (i - 1) * 27) / s, (y + 64) / s)
         busy = false

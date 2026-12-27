@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.15.1", title = "Shake it off", lines = {
+          "Curse on a packmate? Right-click the button and I shake it right off. Works for poison, disease and magic too.",
+          "Sleeping bag? I curl up and count your three cups. Quest words show in the tracker. Dock timer got a new collar.",
+          "Talents and friends open ON TOP of my bars now. Restart the game fully for this one.",
+      } },
     { version = "1.15.0", title = "New coat", lines = {
           "Whole new coat on my window. Switches instead of tick boxes, on every options page.",
           "New tricks, off till you flip them: take quests, sniff out the best reward, bark when your gear is chewed up.",

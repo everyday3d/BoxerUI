@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.15.1
+
+### New
+- Dispel buttons for classes that can remove a curse, poison, disease or magic: beside each party member and your own frame. Right-click a square or a button to take it off, Shift + right-click for your second removal.
+- A key for dispelling can be set in the party frame options, with a "mouse over only" switch.
+- A sleeping bag bar: a napping boxer and three cups that fill one a minute, for all three stacks of Well-Rested.
+- The quest tracker shows a quest's written objectives under its name.
+
+### Changed
+- The boat and zeppelin timer has a new look.
+- The cooldown line leaves out cooldowns over fifteen minutes. A switch brings them back.
+
+### Fixed
+- The map panel buttons, its tuck tabs and the top info bar no longer draw over the game's windows, such as talents.
+
+Fully quit and restart the game after updating.
+
 ## 1.15.0
 
 ### New

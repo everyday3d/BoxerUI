@@ -111,12 +111,33 @@ function B.DockNear()
 end
 
 local win, closedFor
+local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\"
+
+-- the colours of the theme in use, put on again each time so a change of theme shows at once
+local function Colours()
+    local c, t = BoxerUIAccent, BoxerUITint
+    win:SetBackdropColor(0.04 * t[1], 0.05 * t[2], 0.08 * t[3], 0.96)
+    win:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+    win.bar:SetColorTexture(c[1], c[2], c[3], 0.16)
+    win.rule:SetColorTexture(c[1], c[2], c[3], 0.55)
+    win.mark:SetVertexColor(c[1], c[2], c[3], 0.09)
+end
+
 local function Build()
     win = CreateFrame("Frame", "BoxerUIDockTimer", UIParent, "BackdropTemplate")
     win:SetFrameStrata("MEDIUM")
-    win:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    win:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.92)
-    win:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
+    win:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    win.bar = win:CreateTexture(nil, "BORDER")
+    win.bar:SetPoint("TOPLEFT", 4, -4); win.bar:SetPoint("TOPRIGHT", -4, -4); win.bar:SetHeight(22)
+    win.rule = win:CreateTexture(nil, "ARTWORK")
+    win.rule:SetPoint("TOPLEFT", 4, -26); win.rule:SetPoint("TOPRIGHT", -4, -26); win.rule:SetHeight(1)
+    win.mark = win:CreateTexture(nil, "BORDER")
+    win.mark:SetTexture(MEDIA .. "watermark"); win.mark:SetSize(36, 36); win.mark:SetPoint("BOTTOMRIGHT", -8, 6)
+    local dog = CreateFrame("Frame", nil, win)          -- the boxer peeks over the corner, as on our other popups
+    dog:SetSize(42, 42); dog:SetPoint("CENTER", win, "TOPLEFT", 5, -4)
+    local face = dog:CreateTexture(nil, "OVERLAY")
+    face:SetAllPoints(); face:SetTexture(MEDIA .. "tile_home")
+    Colours()
     win:SetMovable(true); win:EnableMouse(true); win:SetClampedToScreen(true)
     win:RegisterForDrag("LeftButton")
     win:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -128,10 +149,10 @@ local function Build()
     local pt = B.TransportDB().point
     if pt then win:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4]) else win:SetPoint("TOP", UIParent, "TOP", 0, -140) end
     win.title = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    win.title:SetPoint("TOPLEFT", 10, -8)
+    win.title:SetPoint("TOPLEFT", 32, -9)
     win.lines = {}
     local close = CreateFrame("Button", nil, win)
-    close:SetSize(16, 16); close:SetPoint("TOPRIGHT", -4, -4)
+    close:SetSize(18, 18); close:SetPoint("TOPRIGHT", -6, -6)
     close.x = close:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     close.x:SetPoint("CENTER"); close.x:SetText("x")
     close:SetScript("OnClick", function() closedFor = win.dock; win:Hide() end)
@@ -173,7 +194,7 @@ local function Paint(dock)
             n = n + 1
             local line = win.lines[n]
             if not line then line = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); line:SetJustifyH("LEFT"); win.lines[n] = line end
-            line:ClearAllPoints(); line:SetPoint("TOPLEFT", 10, -10 - 14 * n - 6)
+            line:ClearAllPoints(); line:SetPoint("TOPLEFT", 14, -18 - 16 * n)
             local where = Short(dock[i])
             if state == "dock" then
                 line:SetText(string.format("To %s: |cff8cf299here now|r, leaves in %s (about %ds)", where, Clock(secs), q or 0))
@@ -184,7 +205,8 @@ local function Paint(dock)
         end
     end
     for i = n + 1, #win.lines do win.lines[i]:Hide() end
-    win:SetSize(330, 22 + n * 14 + 14)
+    Colours()
+    win:SetSize(340, 40 + n * 16)
 end
 
 function B.DockCheck()

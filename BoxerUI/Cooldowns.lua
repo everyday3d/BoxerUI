@@ -9,6 +9,8 @@ local B = ns.B
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local MIN_LONG = 2.5        -- a cooldown shorter than this is the global cooldown or close to it: not shown
+local MAX_SHORT = 900       -- longer than fifteen minutes: left off the line unless asked for, it would sit there for ages
+local function TooLong(duration) return duration > MAX_SHORT and B.CooldownsDB().long ~= true end
 
 function B.CooldownsDB()
     local db = B.DB()
@@ -172,7 +174,9 @@ local function Refresh()
     for _, s in ipairs(known) do
         local start, duration = Read(s)
         local r = running[s.key]
-        if start and duration and duration > MIN_LONG and start > 0 and start + duration > now then
+        if start and duration and TooLong(duration) then
+            if r then r.icon:Hide(); pool[#pool + 1] = r.icon; running[s.key] = nil end
+        elseif start and duration and duration > MIN_LONG and start > 0 and start + duration > now then
             local finish = start + duration
             if not r then
                 running[s.key] = { spell = s, icon = Icon(s), finish = finish }
@@ -193,7 +197,7 @@ function B.CooldownCast(spellID)
     if not (lane and Num(spellID) and GetSpellBaseCooldown) then return end
     local ok, ms = pcall(GetSpellBaseCooldown, spellID)
     local base = ok and Num(ms) and ms / 1000
-    if not base or base <= MIN_LONG then return end
+    if not base or base <= MIN_LONG or TooLong(base) then return end
     for _, s in ipairs(known) do
         local same = s.id == spellID
         if not same and C_Spell and C_Spell.GetSpellName then
@@ -296,8 +300,9 @@ function B.CooldownsSet(key, value)
     if key == "width" then d.width = math.max(160, math.min(900, tonumber(value) or d.width))
     elseif key == "size" then d.size = math.max(16, math.min(56, tonumber(value) or d.size))
     elseif key == "sound" then d.sound = value and true or false
-    elseif key == "dock" then d.dock = value and true or false end
-    if lane then Layout() end
+    elseif key == "dock" then d.dock = value and true or false
+    elseif key == "long" then d.long = value and true or false end
+    if lane then Layout(); Refresh() end
 end
 
 function B.CooldownsStart()
