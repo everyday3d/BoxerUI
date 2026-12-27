@@ -5,6 +5,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.16.0", title = "Sit, stay, sail", lines = {
+          "Near a dock? The boat timer hops up onto the bottom panel where the zone name sits. Walk off and it floats again.",
+          "I dug up some chat tricks I buried: whisper sound, window copy, resizing, class colors and sticky channels.",
+      } },
     { version = "1.15.1", title = "Shake it off", lines = {
           "Curse on a packmate? Right-click the button and I shake it right off. Works for poison, disease and magic too.",
           "Sleeping bag? I curl up and count your three cups. Quest words show in the tracker. Dock timer got a new collar.",

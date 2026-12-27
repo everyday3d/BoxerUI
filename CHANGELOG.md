@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.0
+
+### Changed
+- The boat and zeppelin timer sits where the zone name is on the bottom panel when the panel is set into it or folded out, while you are near a dock. Otherwise it floats as before.
+
+### Fixed
+- Chat: the whisper sound, copying a chat window, resizing chat windows, class-colored names, sticky channels and solid tabs work again.
+
 ## 1.15.1
 
 ### New

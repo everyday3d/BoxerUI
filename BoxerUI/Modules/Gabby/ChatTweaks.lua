@@ -376,7 +376,108 @@ function addon.ChatLineTweaks(line)
     local _, changed = EventFilter(nil, outgoing and "CHAT_MSG_WHISPER_INFORM" or "CHAT_MSG_SAY", body, author)
     if type(changed) == "string" then return pre .. mid .. changed end
     return line
-end-- a tab is a frame with parts (its textures, its text, small child frames), and it sits inside frames that hold the tabs: any of them
+end
+
+local whisper = CreateFrame("Frame")
+pcall(whisper.RegisterEvent, whisper, "CHAT_MSG_WHISPER")
+pcall(whisper.RegisterEvent, whisper, "CHAT_MSG_BN_WHISPER")
+whisper:SetScript("OnEvent", function()
+    -- Heyo (the whisper messenger) has its own chime: when it is on, it does the sound, not two of us
+    local heyo = _G.HeyoSoundIsOn and _G.HeyoSoundIsOn()
+    if On("chatWhisperSound") and not heyo then pcall(PlaySound, (_G.SOUNDKIT and _G.SOUNDKIT.TELL_MESSAGE) or 3081, "Master") end
+end)
+
+--------------------------------------------------------------------------------
+-- Copy the text of a window
+--------------------------------------------------------------------------------
+function addon.ChatCopy(frame)
+    frame = frame or _G.SELECTED_CHAT_FRAME or _G.ChatFrame1
+    if not frame then return end
+    local lines = {}
+    local n = frame.GetNumMessages and frame:GetNumMessages() or 0
+    for i = math.max(1, n - 400), n do
+        local ok, text = pcall(frame.GetMessageInfo, frame, i)
+        if ok and type(text) == "string" and not Secret(text) then lines[#lines + 1] = text end
+    end
+    local id = frame.GetID and frame:GetID()
+    local name = id and GetChatWindowInfo and GetChatWindowInfo(id) or "chat"
+    if #lines == 0 then lines[1] = "nothing to copy in this window yet" end
+    if addon.ReportWindow then addon.ReportWindow("Chat: " .. tostring(name), lines) end
+end
+
+--------------------------------------------------------------------------------
+-- How the windows behave
+--------------------------------------------------------------------------------
+local copyButtons = {}
+local function CopyButton(frame)
+    if copyButtons[frame] then return copyButtons[frame] end
+    local b = CreateFrame("Button", nil, frame)
+    b:SetSize(18, 18)
+    b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
+    b:SetFrameLevel((frame:GetFrameLevel() or 1) + 5)
+    b.tex = b:CreateTexture(nil, "ARTWORK")
+    b.tex:SetAllPoints(); b.tex:SetTexture("Interface\\Buttons\\UI-GuildButton-PublicNote-Up")
+    b:SetAlpha(0.25)
+    b:SetScript("OnEnter", function(self)
+        self:SetAlpha(1)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:AddLine(L("Copy this chat window")); GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function(self) self:SetAlpha(0.25); GameTooltip:Hide() end)
+    b:SetScript("OnClick", function() addon.ChatCopy(frame) end)
+    copyButtons[frame] = b
+    return b
+end
+
+-- a grip in the bottom-right corner to drag a window bigger or smaller, locked or not
+local grips = {}
+local function Grip(frame)
+    if grips[frame] then return grips[frame] end
+    local g = CreateFrame("Button", nil, frame)
+    g:SetSize(16, 16)
+    g:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    g:SetFrameLevel((frame:GetFrameLevel() or 1) + 6)
+    g:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    g:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    g:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    g:SetAlpha(0.3)
+    g:SetScript("OnEnter", function(self) self:SetAlpha(1) end)
+    g:SetScript("OnLeave", function(self) self:SetAlpha(0.3) end)
+    g:SetScript("OnMouseDown", function() if frame.StartSizing then frame:StartSizing("BOTTOMRIGHT") end end)
+    g:SetScript("OnMouseUp", function()
+        frame:StopMovingOrSizing()
+        if FCF_SavePositionAndDimensions then pcall(FCF_SavePositionAndDimensions, frame) end
+        if FCF_DockUpdate then pcall(FCF_DockUpdate) end
+    end)
+    grips[frame] = g
+    return g
+end
+
+local hiddenButtons = {}
+local function HideForever(obj)
+    if not obj or hiddenButtons[obj] then return end
+    hiddenButtons[obj] = true
+    obj:Hide()
+    if hooksecurefunc and obj.Show then pcall(hooksecurefunc, obj, "Show", function(self) self:Hide() end) end
+end
+
+local STICKY = { "SAY", "YELL", "EMOTE", "PARTY", "RAID", "RAID_WARNING", "GUILD", "OFFICER", "WHISPER", "BN_WHISPER", "CHANNEL", "INSTANCE_CHAT" }
+local COLOUR = { "SAY", "EMOTE", "YELL", "GUILD", "OFFICER", "GUILD_ACHIEVEMENT", "ACHIEVEMENT", "WHISPER", "WHISPER_INFORM", "PARTY",
+                 "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "BATTLEGROUND", "BATTLEGROUND_LEADER", "INSTANCE_CHAT",
+                 "INSTANCE_CHAT_LEADER" }
+
+-- Tabs that never fade: whatever dims a tab (the game's own fade, another addon), it is put back to full at once.
+local solidHooked = {}
+local function KeepSolid(obj)
+    if not obj or solidHooked[obj] or not hooksecurefunc or not obj.SetAlpha then return end
+    solidHooked[obj] = true
+    local busy = false
+    pcall(hooksecurefunc, obj, "SetAlpha", function(self, a)
+        local db = DB()
+        if busy or not (db and db.chatTabsSolid == true) then return end
+        if (tonumber(a) or 1) < 1 then busy = true; pcall(self.SetAlpha, self, 1); busy = false end
+    end)
+end
+-- a tab is a frame with parts (its textures, its text, small child frames), and it sits inside frames that hold the tabs: any of them
 -- can be the one that fades, so all of them are kept at full strength
 local function SolidTree(obj, depth)
     if not obj or depth > 3 then return end

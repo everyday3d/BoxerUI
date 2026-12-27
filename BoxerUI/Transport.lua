@@ -197,9 +197,9 @@ local function Paint(dock)
             line:ClearAllPoints(); line:SetPoint("TOPLEFT", 14, -18 - 16 * n)
             local where = Short(dock[i])
             if state == "dock" then
-                line:SetText(string.format("To %s: |cff8cf299here now|r, leaves in %s (about %ds)", where, Clock(secs), q or 0))
+                line:SetText(string.format("To %s: |cff8cf299here now|r, leaves in %s (give or take %ds)", where, Clock(secs), q or 0))
             else
-                line:SetText(string.format("To %s: arrives in %s (about %ds)", where, Clock(secs), q or 0))
+                line:SetText(string.format("To %s: arrives in %s (give or take %ds)", where, Clock(secs), q or 0))
             end
             line:Show()
         end
@@ -209,11 +209,30 @@ local function Paint(dock)
     win:SetSize(340, 40 + n * 16)
 end
 
+-- the same news cut short, for the spot where the zone's name stands under the lower right map: one line a route, the
+-- soonest first. Nothing when there is no dock here, the timer is off, or that spot is not on screen (then the window floats)
+function B.DockLines()
+    if not (B.TransportOn() and B.ZoneSpot and B.ZoneSpot()) then return end
+    local dock = B.DockNear()
+    if not dock then return end
+    local list = {}
+    for i = 5, #dock do
+        local state, secs = B.TransportTime(dock[1], dock[i])
+        if state then
+            local words = state == "dock" and "%s: |cff8cf299here|r, leaves %s" or "%s: arrives %s"
+            list[#list + 1] = { secs = secs, text = string.format(words, Short(dock[i]), Clock(secs)) }
+        end
+    end
+    table.sort(list, function(a, b) return a.secs < b.secs end)
+    if list[1] then return list[1].text, list[2] and list[2].text end
+end
+
 function B.DockCheck()
     if not B.TransportOn() then if win then win:Hide() end; return end
     if not win then Build() end
     local dock = B.DockNear()
     if not dock then closedFor = nil; win:Hide(); return end
+    if B.ZoneSpot and B.ZoneSpot() then win:Hide(); return end          -- shown where the zone's name stands instead
     if closedFor == dock then return end
     Paint(dock)
     win:Show()

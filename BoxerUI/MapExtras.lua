@@ -928,6 +928,10 @@ local function Words(panel, open)
     words:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 15, 10)
     words:SetSize(w - 30, 34)
     local name = GetMinimapZoneText and GetMinimapZoneText() or ""
+    -- at a dock the boat times take the zone's place (Transport.lua)
+    local boat, second
+    if B.DockLines then boat, second = B.DockLines() end
+    name = boat or name
     for size = 15, 11, -1 do
         if STANDARD_TEXT_FONT and words.zone.SetFont then words.zone:SetFont(STANDARD_TEXT_FONT, size, "") end
         words.zone:SetText(name)
@@ -946,9 +950,14 @@ local function Words(panel, open)
     if count > 0 then
         line = line .. "   |TInterface\\Icons\\INV_Letter_15:14|t |cff59ff73New mail" .. (count > 1 and (" (" .. count .. ")") or "") .. "|r"
     end
-    words.spot:SetText(line)
+    words.spot:SetText(second or line)                  -- a dock with two routes: the second one under the first
     words.spot:SetTextColor(0.75, 0.8, 0.85)
     words:Show()
+end
+
+-- is the zone's name up down here, and in sight (not tucked off the edge of the screen)?
+function B.ZoneSpot()
+    return words and words.IsShown and words:IsShown() and (B.RightTuckOffset() or 0) < 5 and true or false
 end
 
 -- over the map and the meter, but never over one of the game's windows: the same layer as those, not the one above.
