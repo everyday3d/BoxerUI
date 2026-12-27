@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.17.0
+
+### New
+- The loot window can be moved: drag it by its title. Right-click the title to put it back, Ctrl + mouse wheel there to resize it.
+
+### Changed
+- The hearthstone icon is gone from the strip on the right panel. Your hearthstone is still on the button beside your action bars.
+
+### Fixed
+- "Action blocked" errors when the right panel was redrawn during a fight.
+
 ## 1.16.0
 
 ### Changed

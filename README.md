@@ -12,7 +12,9 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 
 **A damage meter with tabs.** Damage, Healing, Total, /sec, Fight, All, Reset. Right-click Damage or Healing and I'll dig up damage taken, interrupts, dispels and deaths. Who bit hardest? I know. I was watching.
 
-**A row of treats.** Heyo, BoxerUI settings, friends online, your hearthstone (green tick when it's ready to go HOME, my favorite word), your bags and the game menu. When your gear gets ratty, a little warning trots over. Drag them into any order.
+**Drop it here.** Grab the loot window (or most other game windows) by the title and drag it where you like.
+
+**A row of treats.** Heyo, BoxerUI settings, friends online, your bags and the game menu. When your gear gets ratty, a little warning trots over. Drag them into any order.
 
 **My own action bars.** Your spells, your key bindings, your forms and stances, and a quick keybind mode. Sit. Stay. Press 1.
 

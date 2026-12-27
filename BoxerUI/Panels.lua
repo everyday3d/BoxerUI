@@ -131,12 +131,17 @@ function B.PlacePanels()
     for key, f in pairs(frames) do
         local p = B.PanelDB(key)
         local x, y, w, h = B.PanelRect(key)
-        f:SetSize(w, h)
         local tall = h > TALL_AT
         f.art:SetTexture(BoxerUIArt and BoxerUIArt(tall and "boxer_panel_tall" or "boxer_panel") or (tall and ART_TALL or ART))
-        f:ClearAllPoints()
-        f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
-        f:SetShown(p.show and true or false)
+        -- a panel with a secure button hung on it (anything secure) is locked by the game in a fight: it waits
+        if InCombatLockdown and InCombatLockdown() and f.IsProtected and f:IsProtected() then
+            B.panelsLater = true
+        else
+            f:SetSize(w, h)
+            f:ClearAllPoints()
+            f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+            f:SetShown(p.show and true or false)
+        end
     end
 end
 
@@ -476,6 +481,7 @@ pin:SetScript("OnUpdate", function(_, elapsed)
     waited = waited + (elapsed or 0)
     if waited < 1 then return end
     waited = 0
+    if B.panelsLater and not (InCombatLockdown and InCombatLockdown()) then B.panelsLater = false; pcall(B.PlacePanels) end
     pcall(B.PinTracker)
     pcall(B.PinDetails)
     pcall(B.DetailsButtons)

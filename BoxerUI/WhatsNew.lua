@@ -5,6 +5,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.17.0", title = "Drop it here", lines = {
+          "The loot window moves now! Grab it by the title and drag it where you want your treats.",
+          "I took the go-home rock off the strip. It still sits beside your bars. No more grumbling in fights either.",
+      } },
     { version = "1.16.0", title = "Sit, stay, sail", lines = {
           "Near a dock? The boat timer hops up onto the bottom panel where the zone name sits. Walk off and it floats again.",
           "I dug up some chat tricks I buried: whisper sound, window copy, resizing, class colors and sticky channels.",

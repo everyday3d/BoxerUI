@@ -497,7 +497,7 @@ end
 --------------------------------------------------------------------------------
 local roff, raway, grip = 0, 0, nil
 local ON_ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
-    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "BoxerUIHearthButton", "CubbyholeButton" }
+    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "CubbyholeButton" }
 function B.RightTuckOn() return B.DB().rightTuck == true end
 function B.RightTuckOffset() return roff end
 function B.SetRightTuck(on)
@@ -741,9 +741,6 @@ end
 local function PutAway()
     local list = Meters()
     if Calm() then Strays(list) end
-    -- the hearthstone has no place on the map's tab. It is a secure button: only touched out of a fight
-    local hearth = _G.BoxerUIHearthButton
-    if hearth and Calm() then list[#list + 1] = hearth end
     for _, f in ipairs(list) do
         if f.IsShown and f:IsShown() then hidden[f] = true; f:Hide() end
     end

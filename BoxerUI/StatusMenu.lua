@@ -922,81 +922,6 @@ function B.PlaceBags()
     for _, name in ipairs(BAG_PARTS) do PutAway(_G[name]) end
     B.LayoutStrip()
 end
--- The hearthstone, in the strip: click to use it. A green tick when it is ready, the time left when it is not.
-function B.BuildHearthButton()
-    if _G.BoxerUIHearthButton then return end
-    local ID = 6948
-    local b = CreateFrame("Button", "BoxerUIHearthButton", UIParent, "SecureActionButtonTemplate")
-    b:SetSize(26, 26)
-    b:SetFrameStrata("MEDIUM")
-    b.edge = b:CreateTexture(nil, "BORDER")
-    b.edge:SetPoint("TOPLEFT", -1, 1); b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-    b.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints()
-    b.icon:SetTexture(134414)                     -- the hearthstone
-    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    -- the tick: a dark disc behind, the green tick, and a second one added on top so it glows
-    b.tickBack = b:CreateTexture(nil, "OVERLAY", nil, 1)
-    b.tickBack:SetSize(17, 17); b.tickBack:SetPoint("BOTTOMRIGHT", 5, -5)
-    b.tickBack:SetColorTexture(0.02 * BoxerUITint[1], 0.1 * BoxerUITint[2], 0.04 * BoxerUITint[3], 0.9)
-    b.tick = b:CreateTexture(nil, "OVERLAY", nil, 2)
-    b.tick:SetSize(22, 22); b.tick:SetPoint("CENTER", b.tickBack, "CENTER")
-    b.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
-    b.tick:SetVertexColor(0.45, 1, 0.55)
-    b.tickGlow = b:CreateTexture(nil, "OVERLAY", nil, 3)
-    b.tickGlow:SetSize(22, 22); b.tickGlow:SetPoint("CENTER", b.tickBack, "CENTER")
-    b.tickGlow:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
-    b.tickGlow:SetBlendMode("ADD"); b.tickGlow:SetVertexColor(0.3, 1, 0.4)
-    b.shade = b:CreateTexture(nil, "OVERLAY")
-    b.shade:SetAllPoints(); b.shade:SetColorTexture(0, 0, 0, 0.55)
-    b.time = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.time:SetPoint("CENTER", 0, 0)
-    b:RegisterForClicks("AnyUp", "AnyDown")
-    b:SetAttribute("type", "item")
-    b:SetAttribute("item", "item:" .. ID)
-    local function Left()
-        local start, dur
-        if C_Container and C_Container.GetItemCooldown then start, dur = C_Container.GetItemCooldown(ID)
-        elseif _G.GetItemCooldown then start, dur = GetItemCooldown(ID) end
-        if type(start) ~= "number" or type(dur) ~= "number" or dur <= 1.5 or start <= 0 then return 0 end
-        return math.max(0, start + dur - GetTime())
-    end
-    local function Have()
-        local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(ID)) or (_G.GetItemCount and GetItemCount(ID)) or 0
-        return n and n > 0
-    end
-    local function Fmt(s)
-        if s >= 3600 then return string.format("%dh", math.ceil(s / 3600)) end
-        if s >= 60 then return string.format("%dm", math.ceil(s / 60)) end
-        return string.format("%d", math.ceil(s))
-    end
-    local function Update()
-        local have = Have()
-        local left = have and Left() or 0
-        b.left, b.have = left, have
-        local function Tick(on) b.tick:SetShown(on); b.tickGlow:SetShown(on); b.tickBack:SetShown(on) end
-        if not have then Tick(false); b.shade:Show(); b.time:SetText("")
-        elseif left > 0 then Tick(false); b.shade:Show(); b.time:SetText(Fmt(left))
-        else Tick(true); b.shade:Hide(); b.time:SetText("") end
-    end
-    b:RegisterEvent("SPELL_UPDATE_COOLDOWN"); b:RegisterEvent("BAG_UPDATE_COOLDOWN"); b:RegisterEvent("BAG_UPDATE_DELAYED")
-    b:RegisterEvent("PLAYER_ENTERING_WORLD")
-    b:SetScript("OnEvent", Update)
-    local acc = 0
-    b:SetScript("OnUpdate", function(_, e) acc = acc + e; if acc >= 1 then acc = 0; Update() end end)
-    b:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-        GameTooltip:SetText("Hearthstone", 1, 1, 1)
-        if not self.have then GameTooltip:AddLine("You do not have one in your bags.", 1, 0.5, 0.5, true)
-        elseif (self.left or 0) > 0 then GameTooltip:AddLine("Ready in " .. Fmt(self.left) .. ".", 1, 0.82, 0.3)
-        else GameTooltip:AddLine("Ready. Click to go home.", 0.4, 1, 0.5) end
-        GameTooltip:AddLine("Drag to move it along the strip.", 0.8, 0.85, 0.9, true)
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    Update()
-end
 -- strip extras: BoxerUI settings (Tucker), a durability warning and friends online
 do
     local WARN = 50      -- under this percent the durability icon's tip says to repair
@@ -1197,7 +1122,6 @@ local STRIP = {
     { key = "settings", frame = function() return _G.BoxerUISettingsButton end },
     { key = "friends", frame = function() return _G.BoxerUIFriendsButton end },
     { key = "durability", frame = function() return _G.BoxerUIDurabilityButton end },
-    { key = "hearth", frame = function() return _G.BoxerUIHearthButton end },
     { key = "feed", frame = function() return _G.BoxerUIFeedButton end },
     { key = "bags", frame = function() return _G.BoxerUIBagButton end },
     { key = "menu", frame = function() return _G.BoxerUIMenuButton end },
@@ -1235,14 +1159,13 @@ local function StripX(key, f, w)
         local from = heyo and heyo.stripX and (heyo.stripX + 36) or 4
         return from + after[key] * 34
     end
-    if key == "hearth" then return w - 4 - fw - 6 - 26 - 6 - 26 end      -- the hearthstone: just left of the bags
     return w - 4 - fw - 6 - 26          -- bags: just left of the menu icon
 end
 function B.LayoutStrip()
     local s = StripFrame()
     for _, e in ipairs(STRIP) do
         local f = e.frame()
-        -- the hearthstone is a locked (secure) button: in a fight it cannot be moved, so it waits
+        -- a locked (secure) button cannot be moved in a fight, so it waits
         local locked = f and f.IsProtected and f:IsProtected() and InCombatLockdown and InCombatLockdown()
         if locked then B.stripLater = true end
         if f and e.key == "heyo" and not locked then
@@ -1382,7 +1305,6 @@ boot:SetScript("OnEvent", function(self)
         pcall(BuildMenu)
         pcall(B.PlaceStance)
         pcall(B.BuildBagButton)
-        pcall(B.BuildHearthButton)
         pcall(B.BuildStripExtras)
         pcall(B.LayoutStrip)
         pcall(B.PlaceBags)

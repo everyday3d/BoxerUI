@@ -11,7 +11,7 @@ local WINDOWS = {
     "MerchantFrame", "MailFrame", "OpenMailFrame", "BankFrame", "GuildBankFrame", "TradeFrame",
     "AuctionFrame", "AuctionHouseFrame", "ClassTrainerFrame", "ProfessionsFrame", "ProfessionsBookFrame",
     "TradeSkillFrame", "CraftFrame", "TaxiFrame", "FlightMapFrame", "InspectFrame", "DressUpFrame",
-    "MacroFrame", "AddonList", "HelpFrame", "SettingsPanel",
+    "MacroFrame", "AddonList", "HelpFrame", "SettingsPanel", "LootFrame",
 }
 B.MovableWindows = WINDOWS
 
@@ -64,7 +64,8 @@ end
 local function Lift(name)
     local w = hooked[name]
     local me = _G.PillboxUF_playerFrame
-    if not (w and me and B.MoveOn()) or w.dragging or Locked(w.f) or Placed(name) then return end
+    -- the loot window can be set to open at the mouse: that is where it belongs until you drag it yourself
+    if name == "LootFrame" or not (w and me and B.MoveOn()) or w.dragging or Locked(w.f) or Placed(name) then return end
     local f = w.f
     if not (f:IsShown() and me:IsShown()) then return end
     local s, ms = f:GetEffectiveScale(), me:GetEffectiveScale()
