@@ -11,8 +11,7 @@ local panel = CreateFrame("Frame", "Gabby_Options", UIParent)
 panel.name = "Gabby"
 panel:Hide()
 
-local controls, built, note, content = {}, false, nil, nil
-local y = -8
+local controls, built, note, page, col = {}, false, nil, nil, 1
 
 local function DB() return addon.GetDB() end
 local function OffFlag(v) if v then return nil end return false end   -- a choice that is on unless it was switched off
@@ -26,36 +25,19 @@ function addon.OptionsRefresh()
         or "Everything here is saved at once. The tweaks start off; \"Turn on the usual set\" picks the ones most people want.")
 end
 
-local function Heading(text)
-    y = y - 10
-    local h = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    h:SetPoint("TOPLEFT", 8, y)
-    h:SetText(text)
-    y = y - 24
-end
+local function Heading(text) page:Heading(col, text) end
 
 local function Check(text, get, set)
-    local box = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
-    box:SetPoint("TOPLEFT", 8, y)
-    box:SetSize(24, 24)
-    local fs = box:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    fs:SetPoint("LEFT", box, "RIGHT", 2, 0)
-    fs:SetText(text)
-    box:SetScript("OnClick", function(self)
+    local box = page:Switch(col, text, nil, function(self)
         if not addon.chatQuiet then set(self:GetChecked() and true or false) end
         addon.OptionsRefresh()
     end)
     controls[#controls + 1] = { refresh = function() box:SetChecked(get() and true or false) end }
-    y = y - 25
 end
 
 local function Button(text, width, fn)
-    local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    b:SetPoint("TOPLEFT", 12, y)
-    b:SetSize(width, 22)
-    b:SetText(text)
-    b:SetScript("OnClick", function() if not addon.chatQuiet then fn(b) end; addon.OptionsRefresh() end)
-    y = y - 28
+    local b
+    b = page:Button(col, text, width, function() if not addon.chatQuiet then fn(b) end; addon.OptionsRefresh() end)
     return b
 end
 
@@ -63,9 +45,10 @@ local sliders = 0
 local function Slider(text, lo, hi, step, format, get, set)
     sliders = sliders + 1
     local name = "Gabby_Slider" .. sliders
-    local s = CreateFrame("Slider", name, content, "OptionsSliderTemplate")
-    s:SetPoint("TOPLEFT", 16, y - 14)
-    s:SetWidth(220)
+    local x, y = page:Take(col, 50)
+    local s = CreateFrame("Slider", name, page.body, "OptionsSliderTemplate")
+    s:SetPoint("TOPLEFT", x + 10, y - 18)
+    s:SetWidth(280)
     s:SetMinMaxValues(lo, hi)
     s:SetValueStep(step)
     if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
@@ -86,23 +69,26 @@ local function Slider(text, lo, hi, step, format, get, set)
         if label then label:SetText(text .. ": " .. string.format(format, v)) end
         setting = false
     end }
-    y = y - 48
+end
+
+-- a box to type words in
+local function Input(name, key)
+    local x, y = page:Take(col, 26)
+    local eb = CreateFrame("EditBox", name, page.body, "InputBoxTemplate")
+    eb:SetPoint("TOPLEFT", x + 16, y - 2)
+    eb:SetSize(280, 20)
+    eb:SetAutoFocus(false)
+    eb:SetScript("OnEnterPressed", function(s) DB()[key] = s:GetText(); s:ClearFocus() end)
+    eb:SetScript("OnEditFocusLost", function(s) DB()[key] = s:GetText() end)
+    controls[#controls + 1] = { refresh = function() eb:SetText(DB()[key] or "") end }
 end
 
 local function Build()
     if built then return end
     built = true
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Gabby")
-    note = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    note:SetPoint("TOPLEFT", 16, -40)
-    local scroll = CreateFrame("ScrollFrame", "Gabby_OptionsScroll", panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 8, -62)
-    scroll:SetPoint("BOTTOMRIGHT", -28, 8)
-    content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(520, 1)
-    scroll:SetScrollChild(content)
+    page = EverydayKit.Page(panel, "Gabby")
+    note = page.note
+    col = 1
 
     Heading("Chat window")
     Check("Use Gabby: my own chat window", function() return DB().chat == true end,
@@ -139,12 +125,7 @@ local function Build()
         Changed()
     end)
     Button("Put the tabs back to the usual ones", 240, function() if addon.ChatResetTabs then addon.ChatResetTabs() end end)
-    do
-        local note = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        note:SetPoint("TOPLEFT", 12, y)
-        note:SetText("Tabs: + adds one, right-click a tab to change it, pop it out or remove it. Find and Copy sit above the window.")
-        y = y - 22
-    end
+    page:Text(col, "Tabs: + adds one, right-click a tab to change it, pop it out or remove it. Find and Copy sit above the window.")
     Heading("Colours (one colour for a kind of message; empty = the game's own)")
     local function PickColour(key)
         local own = DB().cbColours and DB().cbColours[key] or { 1, 1, 1 }
@@ -162,7 +143,7 @@ local function Build()
         end
     end
     for _, src in ipairs(addon.ChatSources and addon.ChatSources() or {}) do
-        Button("Colour: " .. src.name, 260, function() PickColour(src.key) end)
+        Button("Colour: " .. src.name, 150, function() PickColour(src.key) end)
     end
     Button("Use the game's colours again", 220, function() DB().cbColours = nil end)
 
@@ -172,22 +153,11 @@ local function Build()
     Check("Block gold sellers (gold, prices, websites, power-levelling ads)", function() return DB().spamGold ~= false end, function(v) DB().spamGold = OffFlag(v) end)
     Check("Block the same message said again within a minute (public chat)", function() return DB().spamRepeats ~= false end, function(v) DB().spamRepeats = OffFlag(v) end)
     Check("Block my own words (separate them with commas):", function() return DB().spamWordsOn == true end, function(v) DB().spamWordsOn = v and true or nil end)
-    do
-        local eb = CreateFrame("EditBox", "Gabby_SpamWords", content, "InputBoxTemplate")
-        eb:SetPoint("TOPLEFT", 40, y)
-        eb:SetSize(300, 20)
-        eb:SetAutoFocus(false)
-        eb:SetScript("OnEnterPressed", function(s) DB().spamWords = s:GetText(); s:ClearFocus() end)
-        eb:SetScript("OnEditFocusLost", function(s) DB().spamWords = s:GetText() end)
-        controls[#controls + 1] = { refresh = function() eb:SetText(DB().spamWords or "") end }
-        y = y - 30
-    end
+    Input("Gabby_SpamWords", "spamWords")
     Button("Show what was blocked", 180, function() if addon.SpamReport then addon.SpamReport() end end)
-    local note2 = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    note2:SetPoint("TOPLEFT", 12, y)
-    note2:SetText("Beta: tell me about anything wrongly blocked. Friends, guild, group and you are never filtered.")
-    y = y - 22
+    page:Text(col, "Beta: tell me about anything wrongly blocked. Friends, guild, group and you are never filtered.")
     end
+    col = 2
     Heading("Chat tweaks (all off until you turn them on)")
     Button("Turn on the usual set", 170, function() if addon.ChatPreset then addon.ChatPreset() end end)
     local function Tweak(text, key) Check(text, function() return DB()[key] == true end, function(v) DB()[key] = v and true or false; Applied() end) end
@@ -203,16 +173,7 @@ local function Build()
     Tweak("Short channel names ([Guild] becomes [G], [1. General] becomes [1])", "chatShortChannels")
     Tweak("No brackets around channel names", "chatNoBrackets")
     Tweak("Highlight your name and these words (with a sound):", "chatWordsOn")
-    do
-        local eb = CreateFrame("EditBox", "Gabby_Words", content, "InputBoxTemplate")
-        eb:SetPoint("TOPLEFT", 40, y)
-        eb:SetSize(300, 20)
-        eb:SetAutoFocus(false)
-        eb:SetScript("OnEnterPressed", function(s) DB().chatWords = s:GetText(); s:ClearFocus() end)
-        eb:SetScript("OnEditFocusLost", function(s) DB().chatWords = s:GetText() end)
-        controls[#controls + 1] = { refresh = function() eb:SetText(DB().chatWords or "") end }
-        y = y - 30
-    end
+    Input("Gabby_Words", "chatWords")
     Tweak("Click a web link to copy it, and a copy button on each window", "chatLinks")
     Check("A yellow ! in front of quest links in chat", function() return DB().chatQuestIcon ~= false end,
         function(v) DB().chatQuestIcon = v and true or false end)
@@ -235,8 +196,7 @@ local function Build()
     end)
     Tweak("Outline the chat font", "chatFontOutline")
     Button("Copy the chat window I'm using", 220, function() if addon.ChatCopy then addon.ChatCopy() end end)
-    if addon.UpdateRow then addon.UpdateRow(content, 16, y - 10, 440) end
-    content:SetHeight(-y + 90)
+    page:Finish(addon.UpdateRow)
 end
 
 panel:SetScript("OnShow", function() Build(); addon.OptionsRefresh() end)

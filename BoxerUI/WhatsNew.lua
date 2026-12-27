@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.15.0", title = "New coat", lines = {
+          "Whole new coat on my window. Switches instead of tick boxes, on every options page.",
+          "New tricks, off till you flip them: take quests, sniff out the best reward, bark when your gear is chewed up.",
+          "Restart the game fully for this one.",
+      } },
     { version = "1.14.1", title = "Dug up and reburied", lines = {
           "Dungeon routes stay put when you peek at the meter. No more map flopped in the middle of the yard.",
           "Small map buttons scoot out from under the routes. The flight path box leaves when you do.",
@@ -282,6 +287,48 @@ local function Button(parent, label, w, primary)
         self.text:SetAlpha(on and 1 or 0.35)
     end
     return b
+end
+
+-- The same notes inside the BoxerUI window's right pane, with Back at the top. Gives back the function that shows a release:
+-- a number (1 is this one), or a newer one as another player's copy told it.
+function B.WhatsNewPage(page, back, refit)
+    local at, coming = 1, nil
+    local function Btn(label, w, run)
+        local b = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+        b:SetSize(w, 24); b:SetText(label); b:SetScript("OnClick", run)
+        return b
+    end
+    local version = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    version:SetPoint("TOPLEFT", 6, -42); version:SetTextColor(teal[1], teal[2], teal[3])
+    local body = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    body:SetPoint("TOPLEFT", 6, -70); body:SetWidth(660); body:SetJustifyH("LEFT"); body:SetSpacing(3)
+    local older, newer
+    local function Draw()
+        local n = coming or NOTES[at]
+        if not n then return end
+        local word = coming and ("not installed yet, told by " .. coming.from .. "'s copy") or (at == 1 and "latest" or nil)
+        version:SetText("v" .. n.version .. (n.title and ("  " .. n.title) or "") .. (word and ("  (" .. word .. ")") or ""))
+        local text = {}
+        for _, line in ipairs(n.lines) do text[#text + 1] = "-  " .. line end
+        body:SetText(table.concat(text, "\n\n"))
+        older:SetEnabled(coming ~= nil or at < #NOTES)
+        newer:SetEnabled(not coming and at > 1)
+        if refit then refit() end
+    end
+    local home = Btn("< Back", 90, back)
+    home:SetPoint("TOPLEFT", 2, -4)
+    newer = Btn("Newer >", 100, function() if at > 1 then at = at - 1; Draw() end end)
+    newer:SetPoint("TOPRIGHT", -6, -4)
+    older = Btn("< Older", 100, function()
+        if coming then coming, at = nil, 1 elseif at < #NOTES then at = at + 1 end
+        Draw()
+    end)
+    older:SetPoint("RIGHT", newer, "LEFT", -6, 0)
+    return function(which)
+        coming = type(which) == "table" and which or nil
+        at = tonumber(which) or 1
+        Draw()
+    end
 end
 
 function B.WhatsNew(which)

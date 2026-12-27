@@ -682,23 +682,14 @@ local boxes = {}
 local function Build()
     if built then return end
     built = true
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Extras")
-    local note = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    note:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-    note:SetText("Small helpers. Fishing keys are in the game's Key Bindings window, under Fishing.")
+    local page = EverydayKit.Page(panel, "Extras")
+    if page.note then page.note:SetText("Small helpers. Fishing keys are in the game's Key Bindings window, under Fishing.") end
     for i, e in ipairs(B.EXTRAS) do
-        local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        box:SetSize(24, 24)
-        box:SetPoint("TOPLEFT", 16, -56 - (i - 1) * 26)
-        local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        label:SetPoint("LEFT", box, "RIGHT", 4, 0)
-        label:SetText(e[1])
-        box:SetScript("OnClick", function(self) B.ExtraSet(e[2], self:GetChecked() and true or false) end)
-        if B.Tip then B.Tip(box, e[1], e[5] or ("Ticked: on. Unticked: off. (" .. e[2] .. ")")) end
+        local box = page:Switch((i - 1) % 2 + 1, e[1], nil, function(self) B.ExtraSet(e[2], self:GetChecked() and true or false) end)
+        if B.Tip then B.Tip(box, e[1], e[5] or ("On or off. (" .. e[2] .. ")")) end
         boxes[e[2]] = box
     end
+    page:Finish()
 end
 panel:SetScript("OnShow", function()
     Build()

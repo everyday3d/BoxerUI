@@ -299,7 +299,228 @@ ev:SetScript("OnEvent", function(_, event, arg)
     elseif event == "DUEL_REQUESTED" then B.DeclineDuel(arg) end
 end)
 
+--------------------------------------------------------------------------------
+-- Small helpers, each with its own switch and all off to start with. Holding Shift does things by hand.
+--------------------------------------------------------------------------------
+function B.AcceptOn() return On("autoAccept") end
+function B.SkipTalkOn() return On("skipTalk") end
+function B.FarZoomOn() return On("farZoom") end
+function B.HideErrorsOn() return On("hideErrors") end
+function B.TargetLineOn() return On("tipTarget") end
+function B.BestRewardOn() return On("bestReward") end
+function B.SetAccept(on) Set("autoAccept", on, "Accepting quests") end
+function B.SetSkipTalk(on) Set("skipTalk", on, "Skipping the talk") end
+function B.SetTargetLine(on) Set("tipTarget", on, "Targets in tooltips") end
+function B.SetBestReward(on) Set("bestReward", on, "Best reward coin") end
+
+local function Held() return IsShiftKeyDown and IsShiftKeyDown() end
+local function Secret(v) return issecretvalue and issecretvalue(v) end
+
+-- a quest ready to hand in comes first: taking new ones waits, so nothing clicks over the hand-in
+local function Waiting()
+    local G = C_GossipInfo
+    for _, q in ipairs(G and G.GetActiveQuests and G.GetActiveQuests() or {}) do
+        if q.isComplete then return true end
+    end
+    return false
+end
+
+function B.AcceptEvent(event)
+    if not B.AcceptOn() or Held() then return end
+    if event == "QUEST_DETAIL" then
+        if QuestGetAutoAccept and QuestGetAutoAccept() then
+            if CloseQuest then CloseQuest() end
+        elseif AcceptQuest then AcceptQuest() end
+    elseif event == "GOSSIP_SHOW" then
+        local G = C_GossipInfo
+        if not (G and G.GetAvailableQuests) or Waiting() then return end
+        local q = G.GetAvailableQuests()[1]
+        if q and q.questID then G.SelectAvailableQuest(q.questID) end
+    elseif event == "QUEST_GREETING" then
+        for i = 1, (GetNumActiveQuests and GetNumActiveQuests() or 0) do
+            local _, done = GetActiveTitle(i)
+            if done then return end
+        end
+        if GetNumAvailableQuests and GetNumAvailableQuests() > 0 then SelectAvailableQuest(1) end
+    end
+end
+
+-- the game's own pictures on a talk line: banker, battlemaster, flight master, trainer, vendor. Not the innkeeper's "make
+-- this your home", which should never happen by itself.
+local SERVICE = { [132050] = true, [132051] = true, [132057] = true, [132058] = true, [132060] = true }
+function B.SkipTalk()
+    local G = C_GossipInfo
+    if not (B.SkipTalkOn() and G and G.GetOptions) or Held() then return end
+    if #(G.GetAvailableQuests() or {}) > 0 or #(G.GetActiveQuests() or {}) > 0 then return end
+    local options = G.GetOptions()
+    local only = options and #options == 1 and options[1]
+    if only and only.gossipOptionID and SERVICE[only.icon] then G.SelectOption(only.gossipOptionID) end
+end
+
+local FAR = "4"
+function B.SetFarZoom(on)
+    Set("farZoom", on, "Farther camera zoom")
+    if not (GetCVar and SetCVar) then return end
+    local db = B.DB()
+    if on then
+        db.zoomWas = db.zoomWas or GetCVar("cameraDistanceMaxZoomFactor")
+        pcall(SetCVar, "cameraDistanceMaxZoomFactor", FAR)
+    elseif db.zoomWas then
+        pcall(SetCVar, "cameraDistanceMaxZoomFactor", db.zoomWas)
+        db.zoomWas = nil
+    end
+end
+
+-- the red lines in the middle of the screen ("Not enough mana"). Only those: our own messages there still show.
+local function Errors(hide)
+    local f = _G.UIErrorsFrame
+    if not f then return end
+    if hide then f:UnregisterEvent("UI_ERROR_MESSAGE") else f:RegisterEvent("UI_ERROR_MESSAGE") end
+end
+function B.SetHideErrors(on) Set("hideErrors", on, "Hiding error messages"); Errors(on) end
+
+-- "Targeting: name" under a player or creature in the tooltip
+function B.TargetLine(tip)
+    if not B.TargetLineOn() or not tip.GetUnit then return end
+    local _, unit = tip:GetUnit()
+    if not unit or Secret(unit) then return end
+    local at = unit .. "target"
+    if not UnitExists(at) then return end
+    if UnitIsUnit(at, "player") then tip:AddLine("Targeting: |cffff5555YOU|r", 1, 0.82, 0.3)
+    else
+        local name = UnitName(at)
+        if not name or Secret(name) then return end
+        local _, class = UnitClass(at)
+        local c = UnitIsPlayer(at) and class and not Secret(class) and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+        tip:AddLine("Targeting: " .. (c and c.colorStr and ("|c" .. c.colorStr .. name .. "|r") or name), 1, 0.82, 0.3)
+    end
+    tip:Show()
+end
+
+-- which of the reward choices a vendor pays most for: its number, or nil while the game still has to look one up
+function B.BestReward()
+    local n = GetNumQuestChoices and GetNumQuestChoices() or 0
+    if n < 2 then return nil end
+    local best, most = nil, 0
+    for i = 1, n do
+        local link = GetQuestItemLink("choice", i)
+        local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        local price = link and select(11, get(link))
+        if not price then return nil, true end
+        local count = select(3, GetQuestItemInfo("choice", i)) or 1
+        if price * math.max(1, count) > most then best, most = i, price * math.max(1, count) end
+    end
+    return best
+end
+
+local coin
+local function RewardButton(i)
+    local frame = _G.QuestInfoRewardsFrame
+    for _, b in ipairs(frame and frame.RewardButtons or {}) do
+        if b.type == "choice" and b:GetID() == i and b:IsShown() then return b end
+    end
+end
+function B.MarkReward(again)
+    if coin then coin:Hide() end
+    if not B.BestRewardOn() then return end
+    local i, later = B.BestReward()
+    if later and not again and C_Timer then C_Timer.After(0.6, function() B.MarkReward(true) end) end
+    local b = i and RewardButton(i)
+    if not b then return end
+    if not coin then
+        coin = CreateFrame("Frame", "BoxerUIBestReward", b)
+        coin:SetSize(18, 18)
+        local art = coin:CreateTexture(nil, "OVERLAY")
+        art:SetAllPoints(); art:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+    end
+    coin:SetParent(b)
+    coin:ClearAllPoints(); coin:SetPoint("TOPRIGHT", b, "TOPRIGHT", -2, -2)
+    coin:SetFrameLevel((b:GetFrameLevel() or 1) + 5)
+    coin:Show()
+end
+
+-- A popup when gear is down to 20%: once, and again only after it has been repaired and worn down again. Never in a fight;
+-- it waits for the end of it.
+local LOW = 0.2
+function B.WearOn() return On("wearWarn") end
+function B.WorstWear()
+    local worst
+    for slot = 1, 18 do
+        local cur, max = nil, nil
+        if GetInventoryItemDurability then cur, max = GetInventoryItemDurability(slot) end
+        if cur and max and not Secret(cur) and not Secret(max) and max > 0 then
+            if not worst or cur / max < worst then worst = cur / max end
+        end
+    end
+    return worst
+end
+
+local wear, warned
+local function WearBox()
+    if wear then return wear end
+    wear = CreateFrame("Frame", "BoxerUIWearWarn", UIParent, "BackdropTemplate")
+    wear:SetSize(330, 74)
+    wear:SetPoint("TOP", UIParent, "TOP", 0, -150)
+    wear:EnableMouse(true)
+    if B.Dress then B.Dress(wear) else Glass(wear) end
+    local art = wear:CreateTexture(nil, "ARTWORK")
+    art:SetSize(40, 40); art:SetPoint("LEFT", 14, 0); art:SetTexture("Interface\\Icons\\Trade_BlackSmithing")
+    local head = wear:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    head:SetPoint("TOPLEFT", 66, -16); head:SetText("Time to repair")
+    wear.says = wear:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    wear.says:SetPoint("TOPLEFT", 66, -42)
+    local close = Small(wear, "x")
+    close:SetPoint("TOPRIGHT", -8, -8)
+    close:SetScript("OnClick", function() wear:Hide() end)
+    wear:Hide()
+    return wear
+end
+
+function B.WearCheck()
+    if not B.WearOn() then if wear then wear:Hide() end return end
+    local worst = B.WorstWear()
+    if not worst or worst > LOW then
+        warned = false
+        if wear then wear:Hide() end
+        return
+    end
+    local text = string.format("Your most worn piece is down to %d%%.", math.floor(worst * 100 + 0.5))
+    if wear and wear:IsShown() then wear.says:SetText(text) return end
+    if warned or (InCombatLockdown and InCombatLockdown()) then return end
+    warned = true
+    local box = WearBox()
+    box.says:SetText(text)
+    box:Show()
+end
+function B.SetWear(on) Set("wearWarn", on, "Durability warning"); warned = false; B.WearCheck() end
+
+local more = CreateFrame("Frame")
+B.helperEvents = more
+more:SetScript("OnEvent", function(_, event)
+    if event == "QUEST_COMPLETE" then
+        if C_Timer then C_Timer.After(0.1, function() B.MarkReward() end) else B.MarkReward() end
+    elseif event == "QUEST_DETAIL" or event == "QUEST_FINISHED" or event == "QUEST_PROGRESS" then
+        if coin then coin:Hide() end
+        if event == "QUEST_DETAIL" then B.AcceptEvent(event) end
+    elseif event == "GOSSIP_SHOW" then B.AcceptEvent(event); B.SkipTalk()
+    elseif event == "QUEST_GREETING" then B.AcceptEvent(event)
+    elseif event == "UPDATE_INVENTORY_DURABILITY" or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" then B.WearCheck() end
+end)
+
+local hooked
+local function HelpersStart()
+    for _, e in ipairs({ "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_FINISHED", "QUEST_PROGRESS", "GOSSIP_SHOW", "QUEST_GREETING",
+        "UPDATE_INVENTORY_DURABILITY", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
+        pcall(more.RegisterEvent, more, e)
+    end
+    if B.HideErrorsOn() then Errors(true) end
+    if not hooked and GameTooltip and GameTooltip.HookScript then
+        hooked = pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tip) pcall(B.TargetLine, tip) end)
+    end
+end
+
 function B.ChoresStart()
+    HelpersStart()
     pcall(ev.RegisterEvent, ev, "MERCHANT_SHOW")
     pcall(ev.RegisterEvent, ev, "MERCHANT_UPDATE")
     pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")

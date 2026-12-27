@@ -23,57 +23,29 @@ end
 local function Build()
     if built then return end
     built = true
-    local function Text(font, x, y, words)
-        local fs = panel:CreateFontString(nil, "ARTWORK", font)
-        fs:SetPoint("TOPLEFT", x, y)
-        fs:SetText(words)
-        return fs
+    local page = EverydayKit.Page(panel, "Cubbyhole")
+    page.note:SetText("One button that holds every addon's minimap button. /cubby opens it.")
+    local function Tick(col, name, desc, click)
+        return page:Switch(col, name, desc, function(self) click(self:GetChecked() and true or false); Refresh() end)
     end
-    local function Tick(template, x, y, words, click)
-        local box = CreateFrame("CheckButton", nil, panel, template)
-        box:SetPoint("TOPLEFT", x, y)
-        local fs = box:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        fs:SetPoint("LEFT", box, "RIGHT", 4, 0)
-        fs:SetText(words)
-        box:SetScript("OnClick", function(self) click(self:GetChecked() and true or false); Refresh() end)
-        return box
+    page:Heading(1, "The button")
+    checks.lock = Tick(1, "Lock the button in place", "Stops it being dragged.", function(v) addon.GetDB().lock = v or nil end)
+    checks.close = Tick(1, "Close the box when the mouse leaves it", "No need to click it shut.", function(v) addon.GetDB().close = v or nil end)
+    local function Step(by)
+        local db = addon.GetDB()
+        db.row = math.max(1, math.min(12, (db.row or 5) + by))
+        addon.Seat()
+        Refresh()
     end
-    Text("GameFontNormalLarge", 16, -16, "Cubbyhole")
-    Text("GameFontHighlightSmall", 16, -40, "One button that holds every addon's minimap button. /cubby opens it.")
-    checks.lock = Tick("UICheckButtonTemplate", 16, -58, "Lock the button in place", function(v) addon.GetDB().lock = v or nil end)
-    checks.close = Tick("UICheckButtonTemplate", 16, -84, "Close the box when the mouse leaves it", function(v) addon.GetDB().close = v or nil end)
+    rowText = page:Line(1, "", { { "-", 30, function() Step(-1) end }, { "+", 30, function() Step(1) end } })
+    page:Button(1, "Put the button back by the minimap", 310, function() addon.Reset() end)
+    page:Text(1, "Want the whole package? BoxerUI has this box built in.")
 
-    rowText = Text("GameFontHighlight", 20, -122, "")
-    local function Step(words, x, by)
-        local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-        b:SetPoint("TOPLEFT", x, -117)
-        b:SetSize(28, 22)
-        b:SetText(words)
-        b:SetScript("OnClick", function()
-            local db = addon.GetDB()
-            db.row = math.max(1, math.min(12, (db.row or 5) + by))
-            addon.Seat()
-            Refresh()
-        end)
-    end
-    Step("-", 190, -1)
-    Step("+", 222, 1)
-
-    Text("GameFontNormal", 16, -152, "Skin")
-    local y = -170
+    page:Heading(2, "Skin")
     for _, s in ipairs(addon.SKINS) do
-        skins[s.key] = Tick("UIRadioButtonTemplate", 20, y, s.name, function() addon.SetSkin(s.key) end)
-        y = y - 20
+        skins[s.key] = Tick(2, s.name, nil, function() addon.SetSkin(s.key) end)
     end
-
-    local reset = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    reset:SetPoint("TOPLEFT", 16, y - 10)
-    reset:SetSize(240, 24)
-    reset:SetText("Put the button back by the minimap")
-    reset:SetScript("OnClick", function() addon.Reset() end)
-
-    Text("GameFontHighlightSmall", 16, y - 48, "Want the whole package? BoxerUI has this box built in.")
-    if addon.UpdateRow then addon.UpdateRow(panel, 16, y - 74, 440) end
+    page:Finish(addon.UpdateRow)
 end
 
 panel:SetScript("OnShow", function() Build(); Refresh() end)

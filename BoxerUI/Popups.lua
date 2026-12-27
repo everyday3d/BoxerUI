@@ -189,25 +189,45 @@ function B.GlassButton(b)
     over:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 0.22)
 end
 
--- a tick is a small glass square, and a paw print when it is on
-function B.PawTick(c)
-    local back = c:CreateTexture(nil, "BACKGROUND")
-    back:SetPoint("TOPLEFT", 4, -4); back:SetPoint("BOTTOMRIGHT", -4, 4)
-    back:SetColorTexture(0.05 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.12 * BoxerUITint[3], 1)
-    c.boxerBack = back
-    for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledCheckedTexture" }) do
+-- a tick box is shown as a switch: a glass pill with a round knob, teal and to the right when on. Underneath it is still
+-- an ordinary tick box. Returns the function that draws it, for when it is set behind our back.
+local ROUND = "Interface\\AddOns\\" .. ADDON .. "\\media\\gabby\\chat_round"
+function B.SwitchSkin(c, wide, tall)
+    wide, tall = wide or 30, tall or 16
+    for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetCheckedTexture", "GetDisabledCheckedTexture" }) do
         local t = c[getter] and c[getter](c)
         if t and t.SetAlpha then t:SetAlpha(0) end
     end
-    Box(c, 0.6)
-    if c.SetCheckedTexture then
-        c:SetCheckedTexture(MEDIA .. "paw")
-        local t = c.GetCheckedTexture and c:GetCheckedTexture()
-        if t and t.SetVertexColor then
-            t:SetVertexColor(TEAL[1], TEAL[2], TEAL[3], 1)
-            t:ClearAllPoints(); t:SetPoint("TOPLEFT", 3, -3); t:SetPoint("BOTTOMRIGHT", -3, 3)
+    local half = tall / 2
+    local function Piece(l, r)
+        local x = c:CreateTexture(nil, "BACKGROUND")
+        x:SetTexture(ROUND); x:SetTexCoord(l, r, 0, 1)
+        return x
+    end
+    local left, mid, right = Piece(0, 0.5), Piece(0.5, 0.5), Piece(0.5, 1)
+    left:SetSize(half, tall); left:SetPoint("LEFT", c, "CENTER", -wide / 2, 0)
+    right:SetSize(half, tall); right:SetPoint("RIGHT", c, "CENTER", wide / 2, 0)
+    mid:SetPoint("TOPLEFT", left, "TOPRIGHT"); mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+    local knob = c:CreateTexture(nil, "ARTWORK")
+    knob:SetTexture(ROUND); knob:SetSize(tall - 4, tall - 4)
+    local function Draw()
+        local on = c:GetChecked() and true or false
+        for _, x in ipairs({ left, mid, right }) do
+            if on then x:SetVertexColor(TEAL[1], TEAL[2], TEAL[3], 0.85) else x:SetVertexColor(0.2, 0.23, 0.3, 1) end
+        end
+        knob:ClearAllPoints()
+        if on then knob:SetPoint("CENTER", c, "CENTER", wide / 2 - half, 0); knob:SetVertexColor(1, 1, 1, 1)
+        else knob:SetPoint("CENTER", c, "CENTER", half - wide / 2, 0); knob:SetVertexColor(0.6, 0.65, 0.72, 1) end
+        if c.IsEnabled and c.SetAlpha then c:SetAlpha(c:IsEnabled() == false and 0.4 or 1) end
+    end
+    if hooksecurefunc then
+        for _, method in ipairs({ "SetChecked", "SetEnabled" }) do
+            if c[method] then hooksecurefunc(c, method, Draw) end
         end
     end
+    if c.HookScript then c:HookScript("OnClick", Draw); c:HookScript("OnShow", Draw) end
+    Draw()
+    return Draw
 end
 
 -- every button and tick on a page, however deep; tiles, the close button and our own cards keep their look
@@ -220,7 +240,7 @@ function B.Polish(frame, depth)
             if not child.boxerSkinned and not child.tile then
                 if kind == "CheckButton" then
                     child.boxerSkinned = true
-                    pcall(B.PawTick, child)
+                    pcall(B.SwitchSkin, child)
                 elseif kind == "Button" and child.GetText and child:GetText() and child:GetText() ~= "" then
                     child.boxerSkinned = true
                     pcall(B.GlassButton, child)

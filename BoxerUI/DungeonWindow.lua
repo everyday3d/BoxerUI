@@ -75,8 +75,9 @@ local function Build()
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", function(f) f:StartMoving() end)
+    frame:SetScript("OnDragStart", function(f) if not f.docked then f:StartMoving() end end)
     frame:SetScript("OnDragStop", function(f)
+        if f.docked then return end
         f:StopMovingOrSizing()
         local point, _, rel, x, y = f:GetPoint(1)
         if point then B.DB().dungeonAt = { point, rel, x, y } end
@@ -87,7 +88,7 @@ local function Build()
     local close = CreateFrame("Button", nil, frame)
     close:SetSize(18, 18); close:SetPoint("TOPRIGHT", -5, -5)
     close.x = Text(close, "GameFontHighlight", "CENTER", 0, 0); close.x:SetText("x")
-    close:SetScript("OnClick", function() closedFor = frame.run; frame:Hide() end)
+    close:SetScript("OnClick", function() closedFor = frame.run; frame:Hide(); Home() end)
     frame.stats = {}
     for i, label in ipairs({ "Time", "Gold", "XP", "Deaths" }) do
         local x = 10 + (i - 1) * 53
@@ -147,11 +148,22 @@ local function Stop()
     if ticker then ticker:Cancel(); ticker = nil end
 end
 
+-- in the quest drawer when ours is on; on its own otherwise
+local function Home()
+    if B.TrackerHost and B.TrackerHost(frame) then
+        frame.docked = true
+    elseif frame.docked and not (InCombatLockdown and InCombatLockdown()) then
+        frame.docked = false
+        frame:SetParent(UIParent); frame:SetFrameStrata("MEDIUM"); frame:SetClampedToScreen(true); frame:SetWidth(W)
+        Place()
+    end
+end
+
 -- draw it, or put it away when the run is not on
 function B.DungeonWindow()
     local run = B.RunCurrent and B.RunCurrent()
     if not (run and B.DungeonWindowOn()) then
-        if frame then frame:Hide() end
+        if frame then frame:Hide(); Home() end
         Stop()
         return
     end
@@ -160,7 +172,7 @@ function B.DungeonWindow()
         frame.run = run
         frame.bosses = B.BossesFor(run.name)
     end
-    if closedFor == run then frame:Hide(); return end
+    if closedFor == run then frame:Hide(); Home(); return end
     frame.title:SetText(run.name)
     frame.stats[1]:SetText(Clock(time() - run.start))
     frame.stats[2]:SetText(Money(run.gold))
@@ -181,6 +193,8 @@ function B.DungeonWindow()
     frame.count:SetText(#frame.bosses > 0 and (down .. " / " .. #frame.bosses .. " bosses down") or (#run.bosses .. " bosses down"))
     frame:SetHeight(rows > 0 and (76 + rows * (TILE + 3) + 6) or 76)
     frame:Show()
+    Home()
+    if frame.docked and frame.peeked ~= run and B.TrackerPeek then frame.peeked = run; B.TrackerPeek() end
     if not ticker and C_Timer and C_Timer.NewTicker then ticker = C_Timer.NewTicker(1, B.DungeonWindow) end
 end
 

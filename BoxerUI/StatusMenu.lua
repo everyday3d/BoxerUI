@@ -165,6 +165,7 @@ function B.XPPlace()
     if B.PanelRect and B.PanelsOn and B.PanelsOn() then
         local lx, ly, lw = B.PanelRect("left")
         local rx = B.PanelRect("right")
+        if rx and B.RightTuckOffset then rx = rx - B.RightTuckOffset() end       -- the bar keeps its place
         if lx and rx and rx > lx + lw + 40 then
             bar:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", lx + lw + 6, 1)
             bar:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", rx - 6, 1)

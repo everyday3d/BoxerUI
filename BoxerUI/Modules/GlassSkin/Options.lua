@@ -11,36 +11,16 @@ local panel = CreateFrame("Frame", "GlassSkin_Options", UIParent)
 panel.name = "GlassSkin"
 panel:Hide()
 
-local function Label(parent, text, size, x, y, colour)
-    local fs = parent:CreateFontString(nil, "ARTWORK", size == "large" and "GameFontNormalLarge" or (size == "small" and "GameFontHighlightSmall" or "GameFontHighlight"))
-    fs:SetPoint("TOPLEFT", x, y)
-    fs:SetJustifyH("LEFT")
-    fs:SetText(text)
-    if colour then fs:SetTextColor(colour[1], colour[2], colour[3]) end
-    return fs
-end
-
-local function Check(parent, text, x, y, get, set)
-    local c = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    c:SetPoint("TOPLEFT", x, y)
-    local label = c.Text or c.text
-    if not label then label = c:CreateFontString(nil, "ARTWORK", "GameFontHighlight"); label:SetPoint("LEFT", c, "RIGHT", 2, 0) end
-    label:SetText(text)
-    c:SetChecked(get())
-    c:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
-    return c
-end
-
 local built
 panel:SetScript("OnShow", function()
     if built then return end
     built = true
     local db = G.db or G.InitDB()
-    Label(panel, "GlassSkin", "large", 16, -16)
-    Label(panel, "The game's own windows in frosted glass.", nil, 16, -42)
+    local page = EverydayKit.Page(panel, "GlassSkin")
+    page.note:SetText("The game's own windows in frosted glass.")
 
     -- accent colour: seven swatches, or the class colour
-    Label(panel, "Accent colour", nil, 16, -78, { 0.5, 0.88, 0.83 })
+    page:Heading(1, "Accent colour")
     local swatches = {}
     local function Mark()
         for i, s in ipairs(swatches) do
@@ -48,10 +28,12 @@ panel:SetScript("OnShow", function()
             s.ring:SetShown(on)
         end
     end
+    local x, y = page:Take(1, 34)
     for i, c in ipairs(G.ACCENTS) do
-        local s = CreateFrame("Button", nil, panel)
+        local s = CreateFrame("Button", nil, page.body)
+        s.tile = true
         s:SetSize(26, 26)
-        s:SetPoint("TOPLEFT", 18 + (i - 1) * 34, -100)
+        s:SetPoint("TOPLEFT", x + 4 + (i - 1) * 34, y - 4)
         s.ring = s:CreateTexture(nil, "BACKGROUND")
         s.ring:SetTexture(G.MEDIA .. "panel"); s.ring:SetPoint("TOPLEFT", -3, 3); s.ring:SetPoint("BOTTOMRIGHT", 3, -3)
         s.ring:SetVertexColor(1, 1, 1, 0.9)
@@ -65,26 +47,27 @@ panel:SetScript("OnShow", function()
         end)
         swatches[i] = s
     end
-    panel.classBox = Check(panel, "Use my class colour", 14, -134, function() return db.classColour == true end,
-        function(on) db.classColour = on; Mark(); G.Repaint() end)
+    panel.classBox = page:Switch(1, "Use my class colour", "Instead of the colour picked above.", function(self)
+        db.classColour = self:GetChecked() and true or false; Mark(); G.Repaint()
+    end)
+    panel.classBox:SetChecked(db.classColour == true)
     Mark()
 
-    -- which windows are in glass
-    Label(panel, "Windows in glass", nil, 16, -178, { 0.5, 0.88, 0.83 })
-    for i, w in ipairs(G.WINDOWS) do
-        Check(panel, w.name, 14, -198 - (i - 1) * 24, function() return db.windows[w.key] ~= false end,
-            function(on) db.windows[w.key] = on; panel.reload:Show() end)
-    end
-    local y = -198 - #G.WINDOWS * 24 - 8
-    panel.reload = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    panel.reload:SetSize(220, 24); panel.reload:SetPoint("TOPLEFT", 18, y)
-    panel.reload:SetText("Reload to change the windows")
-    panel.reload:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
+    page:Text(1, "Turning a window back to the game's own look needs a reload.")
+    panel.reload = page:Button(1, "Reload to change the windows", 220, function() if ReloadUI then ReloadUI() end end)
     panel.reload:Hide()
-    Label(panel, "Turning a window back to the game's own look needs a reload.", "small", 18, y - 30, { 0.7, 0.74, 0.8 })
-    Label(panel, "If a panel sits wrong on a window, /glass fit can move it. /glass help lists the commands.", "small", 18, y - 48, { 0.7, 0.74, 0.8 })
-end)
+    page:Text(1, "If a panel sits wrong on a window, /glass fit can move it. /glass help lists the commands.")
 
+    -- which windows are in glass
+    page:Heading(2, "Windows in glass")
+    for _, w in ipairs(G.WINDOWS) do
+        local box = page:Switch(2, w.name, nil, function(self)
+            db.windows[w.key] = self:GetChecked() and true or false; panel.reload:Show()
+        end)
+        box:SetChecked(db.windows[w.key] ~= false)
+    end
+    page:Finish()
+end)
 local category
 if Settings and Settings.RegisterCanvasLayoutCategory then
     category = Settings.RegisterCanvasLayoutCategory(panel, "GlassSkin")

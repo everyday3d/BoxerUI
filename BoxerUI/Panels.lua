@@ -106,6 +106,7 @@ function B.PanelRect(key)
         if type(right) == "number" and right * s > p.w then x = right * s - p.w end
         return x, math.max(MARGIN, bottom - GAP - p.h), p.w, p.h
     end
+    if key == "right" then x = x + (B.RightTuckOffset and B.RightTuckOffset() or 0) end     -- tucked away
     return x, MARGIN, p.w, p.h
 end
 

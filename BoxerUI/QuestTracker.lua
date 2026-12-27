@@ -380,6 +380,10 @@ local LIMIT = 40                             -- quests the log holds
     local PAD = 6
     local LEFT = 16                        -- the content starts past the part that stays showing when tucked
     local PW = LEFT + WIDTH + 8            -- the panel's width
+    -- the dungeon window, while you're in one, rides at the top of the drawer and slides and tucks with it
+    local guest, took = nil, 0
+    local function Extra() return (guest and guest:IsShown()) and (guest:GetHeight() or 0) + 4 or 0 end
+
     local function ItemButton(i)
         local b = items[i]
         if b then return b end
@@ -424,6 +428,7 @@ local LIMIT = 40                             -- quests the log holds
             if q.item and not seen[q.item] and n < MAXITEMS then
                 n, seen[q.item] = n + 1, true
                 local b = ItemButton(n)
+                b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT + (n - 1) * (ITEM + 3), -(HEAD + 4 + Extra()))
                 b.id, b.quest = q.item, q.title
                 b.icon:SetTexture(q.art)
                 b:SetAttribute("type", "item")
@@ -433,7 +438,7 @@ local LIMIT = 40                             -- quests the log holds
         end
         for i = n + 1, #items do items[i].id = nil; items[i]:Hide() end
         row = n > 0 and ITEM + 6 or 0
-        scroller:ClearAllPoints(); scroller:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT, -(HEAD + 4 + row))
+        scroller:ClearAllPoints(); scroller:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT, -(HEAD + 4 + Extra() + row))
         Cooldowns()
     end
     -- The drawer: one shape off the right edge of the screen, in the info bar's style. A flare leaves the edge, runs level,
@@ -535,6 +540,21 @@ local LIMIT = 40                             -- quests the log holds
         Handle()
     end
     function B.TrackerOpen() return open end
+    -- takes the window in (true), or says it cannot: no drawer of ours, or a fight before it got there
+    function B.TrackerHost(f)
+        if not (frame and B.TrackerOn()) then guest = nil; return false end
+        if guest ~= f then
+            if Fight() then return false end
+            guest = f
+            f:SetParent(frame); f:SetFrameStrata("LOW"); f:SetClampedToScreen(false)
+            f:ClearAllPoints(); f:SetPoint("TOPLEFT", frame, "TOPLEFT", LEFT, -(HEAD + 4))
+            f:SetWidth(WIDTH)
+        end
+        if Extra() ~= took then dirty = true end
+        return true
+    end
+    -- out for a few seconds, to show what has just arrived
+    function B.TrackerPeek() SetOpen(true); away = -4 end
     
     local function Step(dt)
         if not frame or Fight() then return end
@@ -573,7 +593,7 @@ local LIMIT = 40                             -- quests the log holds
         if scroller.SetVerticalScroll then scroller:SetVerticalScroll(scroll) end
         if content > view and view > 0 then
             thumb:ClearAllPoints()
-            thumb:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -3, -(HEAD + 4 + row + view * scroll / content))
+            thumb:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -3, -(HEAD + 4 + Extra() + row + view * scroll / content))
             thumb:SetHeight(math.max(16, view * view / content))
             thumb:Show()
         else
@@ -591,7 +611,7 @@ local LIMIT = 40                             -- quests the log holds
             local _, y, _, h = B.PanelRect("right")
             low, least = math.max(low, y + h + 34), 90
         end
-        return math.max(least, math.min(ROOM, tall + Top() - HEAD - row - low))
+        return math.max(least, math.min(ROOM, tall + Top() - HEAD - row - Extra() - low))
     end
     
     function B.TrackerDraw()
@@ -650,7 +670,8 @@ local LIMIT = 40                             -- quests the log holds
     body:SetSize(WIDTH, math.max(1, content))
     scroller:SetSize(WIDTH, math.max(1, view))
     if not Fight() then
-        tall = HEAD + 4 + row + view + 10
+        took = Extra()
+        tall = HEAD + 4 + took + row + view + 10
         frame:SetSize(PW, tall)
         Place()
         Handle()

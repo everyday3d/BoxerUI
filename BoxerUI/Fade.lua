@@ -8,15 +8,22 @@
 local ADDON, ns = ...
 local B = ns.B
 
-local QUIET = 20            -- seconds of nothing before a panel goes
+-- seconds of nothing before a panel goes faint or away: typed on the options page
+local DIM = 0.35            -- the dimmed right panel: how faint
 local shade = { left = 1, right = 1, tracker = 1 }
 local woke = { left = 0, right = 0, tracker = 0 }
 
 function B.FadeOn() return B.DB().panelFade ~= false end
+function B.FadeWait() return tonumber(B.DB().fadeWait) or 10 end
+function B.SetFadeWait(v)
+    v = tonumber(v)
+    if v then B.DB().fadeWait = math.max(1, math.min(600, math.floor(v + 0.5))) end
+end
 
 local function Now() return GetTime and GetTime() or 0 end
 local function Wake(key) woke[key] = Now() end
 
+B.PanelWake = Wake
 local function Panel(key) return _G["BoxerUI" .. key:sub(1, 1):upper() .. key:sub(2) .. "Panel"] end
 
 -- the frames that sit on a panel but are not its children
@@ -30,6 +37,14 @@ local function Parts(key)
         if B.detailsDocked then
             list[#list + 1] = _G.DetailsBaseFrame1
             list[#list + 1] = _G.DetailsRowFrame1
+        end
+        -- dimming the map tab: the map and its words go faint with the panel
+        if B.MapTabOpen and B.MapTabOpen() then
+            local view = _G.BoxerUIZoneMap
+            list[#list + 1] = _G.BoxerUIMapLowWords
+            if B.RoutesDocked then list[#list + 1] = _G.ForeverDungeonRoutesMini
+            elseif view and view.IsShown and view:IsShown() then list[#list + 1] = view
+            else list[#list + 1] = _G.Minimap end
         end
     elseif key == "tracker" then
         list[#list + 1] = _G.Questie_BaseFrame
@@ -103,7 +118,7 @@ ev:SetScript("OnEvent", function(_, event)
     if event:find("QUEST") or event == "SUPER_TRACKING_CHANGED" then Wake("tracker") else Wake("right") end
 end)
 
-local tick = 0
+local tick, faint = 0, false
 ev:SetScript("OnUpdate", function(_, elapsed)
     tick = tick + elapsed
     if tick < 0.03 then return end
@@ -118,12 +133,21 @@ ev:SetScript("OnUpdate", function(_, elapsed)
         if g and g.addon and g.addon.ChatWake then g.addon.ChatWake() end
     end
     local on = B.FadeOn() and not touring
+    -- a map dimmed on the panel and then taken off it gets its full colour back
+    if faint and not (B.MapTabOpen and B.MapTabOpen()) then
+        faint = false
+        if _G.Minimap then _G.Minimap:SetAlpha(1) end
+    end
     for key in pairs(shade) do
         local p = Panel(key)
         if p and p:IsShown() then
             local want = 1
-            if key == "right" and B.MapTabOpen and B.MapTabOpen() then Wake(key) end
-            if on then
+            local dim = key == "right" and not touring and B.RightDimOn and B.RightDimOn()
+            if key == "right" and not dim and B.MapTabOpen and B.MapTabOpen() then Wake(key) end
+            if dim then
+                if Over(key) or B.DB().rightPinned or (_G.UnitAffectingCombat and UnitAffectingCombat("player")) then Wake(key) end
+                want = (Now() - woke[key] > B.FadeWait()) and DIM or 1
+            elseif on then
                 if key == "left" then
                     if g and g.addon then
                         -- the mouse anywhere over the panel wakes the chat (its own box is a little smaller than the panel)
@@ -132,23 +156,28 @@ ev:SetScript("OnUpdate", function(_, elapsed)
                         want = B.chatShade or 1
                     else
                         if Over(key) or (InCombatLockdown and InCombatLockdown()) then Wake(key) end
-                        want = (Now() - woke[key] > QUIET) and 0 or 1
+                        want = (Now() - woke[key] > B.FadeWait()) and 0 or 1
                     end
                 elseif key == "tracker" then
                     -- no quests here: gone, until the mouse is over it; with quests: the usual quiet-time fade
                     if Over(key) then Wake(key); want = 1
                     elseif zoneQuests == 0 then want = 0
-                    else want = (Now() - woke[key] > QUIET) and 0 or 1 end
+                    else want = (Now() - woke[key] > B.FadeWait()) and 0 or 1 end
                 else
                     if Over(key) or (InCombatLockdown and InCombatLockdown()) and key == "right" then Wake(key) end
                     if key == "right" and B.DB and (_G.UnitAffectingCombat and UnitAffectingCombat("player")) then Wake(key) end
-                    want = (Now() - woke[key] > QUIET) and 0 or 1
+                    want = (Now() - woke[key] > B.FadeWait()) and 0 or 1
                 end
             end
-            if shade[key] ~= want then
+            local moving = shade[key] ~= want
+            if moving then
                 shade[key] = shade[key] + (want - shade[key]) * math.min(1, dt * (want > shade[key] and 14 or 3))
                 if math.abs(shade[key] - want) < 0.02 then shade[key] = want end
+            end
+            -- dimmed, it is put on again and again: the meter and the map are redrawn at full strength behind our back
+            if moving or (dim and shade[key] < 1) then
                 Apply(key, shade[key])
+                if dim and B.MapTabOpen and B.MapTabOpen() then faint = true end
             end
         end
     end

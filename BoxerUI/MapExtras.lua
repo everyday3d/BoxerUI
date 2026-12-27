@@ -491,6 +491,106 @@ function B.MapTuckStep(dt)
 end
 
 --------------------------------------------------------------------------------
+-- The lower right panel (meter or map tab) tucks off the right edge the same way. Everything on it is placed from the
+-- panel or from B.PanelRect("right"), which carries the offset. In a fight it is out and stays out: the hearthstone on it
+-- is a locked button, so nothing it hangs from may move then.
+--------------------------------------------------------------------------------
+local roff, raway, grip = 0, 0, nil
+local ON_ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
+    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "BoxerUIHearthButton", "CubbyholeButton" }
+function B.RightTuckOn() return B.DB().rightTuck == true end
+function B.RightTuckOffset() return roff end
+function B.SetRightTuck(on)
+    B.DB().rightTuck = on and true or false
+    if on then B.DB().rightPinned = false; B.DB().rightDim = false end
+    raway = 0
+end
+-- or it stays where it is and only goes faint (Fade.lua does that); the same tab pins it bright
+function B.RightDimOn() return B.DB().rightDim == true end
+function B.SetRightDim(on)
+    B.DB().rightDim = on and true or false
+    if on then B.DB().rightPinned = false; B.DB().rightTuck = false end
+end
+
+-- the mouse on the panel where it is, or at the edge it went into
+local function AtRight(w, h)
+    if not GetCursorPosition then return false end
+    local x, y = GetCursorPosition()
+    local es = UIParent:GetEffectiveScale()
+    x, y = x / es, y / es
+    local out = roff < w / 2
+    return x >= UIParent:GetRight() - (out and w + 24 or 14) and y <= h + (out and 50 or 8)
+end
+
+local function Move(panel)
+    local x, y = B.PanelRect("right")
+    local function Free(f) if f and f.SetClampedToScreen then f:SetClampedToScreen(false) end end
+    for _, n in ipairs(ON_ROW) do Free(_G[n]) end
+    panel:ClearAllPoints(); panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+    if B.meterWindow and B.PlaceMeter then Free(B.meterWindow); B.PlaceMeter(B.meterWindow) end
+    if B.detailsDocked and B.PinDetails then Free(_G.DetailsBaseFrame1); Free(_G.DetailsRowFrame1); pcall(B.PinDetails) end
+    if B.MapLowOn and B.MapLowOn() and B.MapTabStep then pcall(B.MapTabStep) end
+end
+
+local function Grip(panel, shown)
+    if not shown then if grip then grip:Hide() end return end
+    if not grip then
+        grip = CreateFrame("Button", "BoxerUIRightTuckTab", UIParent)
+        grip:SetFrameStrata("HIGH")
+        local back = grip:CreateTexture(nil, "BACKGROUND")
+        back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
+        grip.line = grip:CreateTexture(nil, "OVERLAY")
+        grip.line:SetPoint("TOPLEFT"); grip.line:SetPoint("BOTTOMLEFT"); grip.line:SetWidth(2)
+        grip:SetScript("OnClick", function() B.DB().rightPinned = not B.DB().rightPinned; raway = 0 end)
+        grip:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:AddLine(B.DB().rightPinned and "Pinned open. Click to let it tuck away." or "Click to pin it open.")
+            GameTooltip:Show()
+        end)
+        grip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    local c = BoxerUIAccent
+    grip.line:SetColorTexture(c[1], c[2], c[3], B.DB().rightPinned and 1 or 0.55)
+    grip:SetSize(9, 48)
+    grip:ClearAllPoints()
+    grip:SetPoint("RIGHT", panel, "LEFT", 0, 0)
+    grip:Show()
+end
+
+function B.RightTuckStep(dt)
+    local panel = _G.BoxerUIRightPanel
+    local live = panel and panel.IsShown and panel:IsShown() and B.PanelRect and true or false
+    local tuck = live and B.RightTuckOn()
+    Grip(panel, tuck or (live and B.RightDimOn()))
+    if not live or (not tuck and roff == 0) then return end
+    if InCombatLockdown and InCombatLockdown() then return end
+    local _, _, w, h = B.PanelRect("right")
+    local far = w + 20          -- past the edge, glow and all
+    local want = 0
+    if tuck and not B.DB().rightPinned and not B.touring then
+        if AtRight(w, h) then
+            raway = 0
+            if B.PanelWake then B.PanelWake("right") end
+        else raway = raway + (dt or 0) end
+        if raway > 1.2 then want = far end
+    end
+    if roff == want then return end
+    local step = (dt or 0) * 1600
+    roff = want > roff and math.min(want, roff + step) or math.max(want, roff - step)
+    Move(panel)
+end
+
+-- a fight is starting: the last moment it can be moved
+local bell = CreateFrame("Frame")
+if bell.RegisterEvent then bell:RegisterEvent("PLAYER_REGEN_DISABLED") end
+bell:SetScript("OnEvent", function()
+    local panel = _G.BoxerUIRightPanel
+    raway = 0
+    if roff ~= 0 and panel then roff = 0; Move(panel) end
+end)
+
+--------------------------------------------------------------------------------
 -- Pointing, sliding back, fading
 --------------------------------------------------------------------------------
 local tipped
@@ -563,6 +663,7 @@ local since = 0
 f:SetScript("OnUpdate", function(_, dt)
     B.MapFadeStep(dt)
     B.MapTuckStep(dt)
+    B.RightTuckStep(dt)
     since = since + (dt or 0)
     if since < 0.05 then return end
     since = 0

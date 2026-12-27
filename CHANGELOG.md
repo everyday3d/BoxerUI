@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.15.0
+
+### New
+- The BoxerUI window has a new look, with a switch for each setting.
+- Point at a tile on the home screen and it says what it does.
+- What's new opens inside the window, with a back button.
+- New switches, all off until you turn them on: accept quests (hold Shift to skip), mark the most valuable quest reward with a coin, show who a unit is targeting in its tooltip, zoom the camera farther out, hide the red error text, warn me when my gear needs repair, and skip small talk with vendors and trainers.
+- In a dungeon the little run window docks into the quest tracker drawer.
+- The lower right panel can tuck away or dim when the mouse is not on it, after as many seconds as you type.
+
+### Changed
+- Every options page has the same new look.
+- The flight path alert only shows for the zone you are in.
+
+Fully quit and restart the game after updating.
+
 ## 1.14.1
 
 ### Changed

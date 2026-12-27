@@ -23,7 +23,25 @@ local function Mine()
     return db.flights[who]
 end
 
-local function Zone() return C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") end
+-- the zone itself, never the continent: just after a loading screen the game can answer with the whole continent, and
+-- that lists every flight path there is
+local function Zone()
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    for _ = 1, 8 do
+        local info = map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+        if not info or (info.mapType or 0) < 3 then return nil end
+        if info.mapType == 3 then return map, info.name end
+        map = info.parentMapID
+    end
+end
+
+-- a zone's map is a rectangle that takes in some of its neighbours: the flight path's own name says where it is
+-- ("Morgan's Vigil, Burning Steppes"; a city by its own name, "Stormwind, Elwynn")
+local function InZone(name, zone)
+    local place, land = name:match("^(.-), (.+)$")
+    if not (place and zone) then return true end
+    return zone:find(land, 1, true) == 1 or zone:find(place, 1, true) == 1
+end
 
 local function Continent(map)
     for _ = 1, 8 do
@@ -42,11 +60,12 @@ local function Here(map)
     if not (ok and type(list) == "table") then return out end
     local side = UnitFactionGroup and UnitFactionGroup("player")
     local theirs = side == "Alliance" and 1 or side == "Horde" and 2 or nil       -- the game: 0 both, 1 Horde, 2 Alliance
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
     for _, n in ipairs(list) do
         local x, y
         if n.position then x, y = n.position:GetXY() end
         if n.name and x and x > 0 and x < 1 and y > 0 and y < 1 and n.faction ~= theirs
-            and not n.name:find("^Transport") and not n.name:find("^Quest") then
+            and not n.name:find("^Transport") and not n.name:find("^Quest") and InZone(n.name, info and info.name) then
             out[#out + 1] = { name = n.name, x = x, y = y }
         end
     end
@@ -143,8 +162,17 @@ function B.FlightCheck()
     f:Show()
 end
 
+-- only once you have stayed: passing through a corner of a zone says nothing
+local function Settle(was, tries)
+    C_Timer.After(6, function()
+        local now = Zone()
+        if now and now == was then B.FlightCheck()
+        elseif tries > 0 then Settle(now, tries - 1) end
+    end)
+end
+
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "TAXIMAP_OPENED", "UI_INFO_MESSAGE", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
+for _, e in ipairs({ "TAXIMAP_OPENED", "UI_INFO_MESSAGE", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_GAINED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, _, message)
@@ -154,6 +182,6 @@ ev:SetScript("OnEvent", function(_, event, _, message)
     else
         -- a box about the zone you just left goes at once, in a dungeon or on a flight path too
         if box and box:IsShown() and box.map ~= Zone() then box:Hide() end
-        if C_Timer and C_Timer.After then C_Timer.After(4, B.FlightCheck) end
+        if C_Timer and C_Timer.After then Settle(Zone(), 2) end
     end
 end)

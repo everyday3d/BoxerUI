@@ -896,59 +896,35 @@ local built
 panel:SetScript("OnShow", function()
     if built then return end
     built = true
-    Text(panel, "GameFontNormalLarge", 16, -16, "Brag Book")
-    Text(panel, "GameFontHighlightSmall", 16, -40, "Tick what the book shows. Everything is counted either way.")
-    Text(panel, "GameFontHighlightSmall", 16, -56, "")
-    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    b:SetPoint("TOPLEFT", 16, -74)
-    b:SetSize(220, 22)
-    b:SetText("Open my Brag Book")
-    b:SetScript("OnClick", function() addon.Toggle() end)
-
-    Text(panel, "GameFontHighlightSmall", 16, -107, "Window style")
+    local page = EverydayKit.Page(panel, "Brag Book")
+    if page.note then page.note:SetText("Choose what the book shows. Everything is counted either way.") end
+    page:Button(1, "Open my Brag Book", 310, function() addon.Toggle() end)
+    local dot
+    dot = page:Switch(1, "Minimap button", nil, function(self) addon.SetMini(self:GetChecked() and true or false) end)
+    dot:SetChecked(addon.MiniShown())
+    page:Heading(2, "Window style")
     local picks = {}
     for i, style in ipairs(addon.STYLES) do
-        local pick = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        pick:SetPoint("TOPLEFT", 120 + (i - 1) * 130, -102)
-        pick:SetSize(22, 22)
-        Text(panel, "GameFontHighlightSmall", 146 + (i - 1) * 130, -107, style[2])
-        pick:SetChecked(addon.Style() == style[1])
-        pick:SetScript("OnClick", function()
+        picks[i] = page:Switch(2, style[2], nil, function()
             addon.SetStyle(style[1])
             for j, other in ipairs(picks) do other:SetChecked(j == i) end
         end)
-        picks[i] = pick
+        picks[i]:SetChecked(addon.Style() == style[1])
     end
-
-    local dot = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    dot:SetPoint("TOPLEFT", 400, -74)
-    dot:SetSize(22, 22)
-    Text(panel, "GameFontHighlightSmall", 426, -79, "Minimap button")
-    dot:SetChecked(addon.MiniShown())
-    dot:SetScript("OnClick", function(self) addon.SetMini(self:GetChecked() and true or false) end)
-
-    local list = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    list:SetPoint("TOPLEFT", 8, -130)
-    list:SetPoint("BOTTOMRIGHT", -30, 8)
-    local holder = CreateFrame("Frame", nil, list)
-    list:SetScrollChild(holder)
-    local y = 0
-    for _, page in ipairs(addon.PAGES) do
-        Text(holder, "GameFontNormal", 8, y - 4, page[1], ACCENT[1], ACCENT[2], ACCENT[3])
-        y = y - 24
-        for i, row in ipairs(page[2]) do
-            local column = (i - 1) % 2
-            local box = CreateFrame("CheckButton", nil, holder, "UICheckButtonTemplate")
-            box:SetPoint("TOPLEFT", 8 + column * 250, y)
-            box:SetSize(22, 22)
-            Text(holder, "GameFontHighlightSmall", 32 + column * 250, y - 5, row[2])
+    -- both columns start level under the top part
+    local level = math.min(page.y[1], page.y[2])
+    page.y[1], page.y[2] = level, level
+    for _, group in ipairs(addon.PAGES) do
+        local top = math.min(page.y[1], page.y[2])
+        page.y[1], page.y[2] = top, top
+        page:Heading(1, group[1])
+        page.y[2] = page.y[1]
+        for i, row in ipairs(group[2]) do
+            local box = page:Switch((i - 1) % 2 + 1, row[2], nil, function(self) addon.SetShown(row[1], self:GetChecked() and true or false) end)
             box:SetChecked(addon.Shown(row))
-            box:SetScript("OnClick", function(self) addon.SetShown(row[1], self:GetChecked() and true or false) end)
-            if column == 1 or i == #page[2] then y = y - 24 end
         end
-        y = y - 6
     end
-    holder:SetSize(520, -y)
+    page:Finish()
 end)
 if Settings and Settings.RegisterCanvasLayoutCategory then
     category = Settings.RegisterCanvasLayoutCategory(panel, "Brag Book")

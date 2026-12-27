@@ -45,7 +45,7 @@ local RIGHT = {
     { "questieButtons", "Questie's TomTom buttons make a pin" },
 }
 
-local boxes, built = {}, false
+local boxes, built, page = {}, false, nil
 
 local function Changed(key)
     if key == "useQuestie" and addon.Quests then addon.Quests.Reset() end
@@ -53,40 +53,18 @@ local function Changed(key)
     addon.RefreshOptions()
 end
 
-local function Column(rows, x)
-    local y = -50
+local function Column(rows, col)
     for _, row in ipairs(rows) do
         if not row[2] then
-            local fs = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-            fs:SetPoint("TOPLEFT", x, y - 6)
-            fs:SetText(row[1])
-            y = y - 28
+            page:Heading(col, row[1])
         else
             local key = row[1]
-            local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-            box:SetPoint("TOPLEFT", x, y)
-            box:SetSize(24, 24)
-            local fs = box:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-            fs:SetPoint("LEFT", box, "RIGHT", 2, 0)
-            fs:SetText(row[2])
-            box:SetScript("OnClick", function(self)
+            boxes[key] = page:Switch(col, row[2], nil, function(self)
                 addon.GetDB()[key] = self:GetChecked() and true or false
                 Changed(key)
             end)
-            boxes[key] = box
-            y = y - 26
         end
     end
-    return y
-end
-
-local function Button(text, x, y, width, fn)
-    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    b:SetPoint("TOPLEFT", x, y)
-    b:SetSize(width, 22)
-    b:SetText(text)
-    b:SetScript("OnClick", fn)
-    return b
 end
 
 function addon.OptionsRefresh()
@@ -100,51 +78,39 @@ function addon.OptionsRefresh()
     if panel.units then panel.units:SetText("Distances in " .. (db.units == "m" and "metres" or db.units == "steps" and "steps" or "yards")) end
 end
 
+local function Size(delta)
+    local db = addon.GetDB()
+    db.compassScale = math.max(0.6, math.min(2, math.floor(((db.compassScale or 1) + delta) * 10 + 0.5) / 10))
+    addon.RefreshOptions()
+end
+
 local function Build()
     if built then return end
     built = true
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("TrueNorth")
-    local y = Column(LEFT, 16)
-    local right = Column(RIGHT, 330)
-    panel.trinket = Button("Mount trinket", 330, right - 8, 260, function() addon.MountTrinketMenu(addon.OptionsRefresh) end)
-    right = right - 30
-    panel.trinket2 = Button("Second mount trinket", 330, right - 8, 260, function() addon.MountTrinketMenuTwo(addon.OptionsRefresh) end)
-    right = right - 30
-    Button("Riding set: every slot", 330, right - 8, 260, function() addon.RideWindow() end)
-    right = right - 30
-    panel.size = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    panel.size:SetPoint("TOPLEFT", 20, y - 12)
-    local function Size(delta)
-        local db = addon.GetDB()
-        db.compassScale = math.max(0.6, math.min(2, math.floor(((db.compassScale or 1) + delta) * 10 + 0.5) / 10))
-        addon.RefreshOptions()
-    end
-    Button("Smaller", 110, y - 8, 80, function() Size(-0.1) end)
-    Button("Bigger", 196, y - 8, 80, function() Size(0.1) end)
-
-    panel.units = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    panel.units:SetPoint("TOPLEFT", 20, y - 44)
-    Button("Change", 196, y - 40, 80, function()
+    page = EverydayKit.Page(panel, "TrueNorth")
+    page.note:SetText("A compass across the top of your screen.")
+    Column(LEFT, 1)
+    panel.size = page:Line(1, "", { { "Smaller", 70, function() Size(-0.1) end }, { "Bigger", 70, function() Size(0.1) end } })
+    panel.units = page:Line(1, "", { { "Change", 80, function()
         local db = addon.GetDB()
         db.units = db.units == "yd" and "m" or db.units == "m" and "steps" or "yd"
         addon.RefreshOptions()
-    end)
-
-    panel.skin = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    panel.skin:SetPoint("TOPLEFT", 20, y - 76)
-    Button("Change", 196, y - 72, 80, function()
+    end } })
+    panel.skin = page:Line(1, "", { { "Change", 80, function()
         addon.CompassNextSkin()
         addon.RefreshOptions()
-    end)
-
-    Button("Put the bar back at the top", 16, y - 108, 200, function()
+    end } })
+    page:Button(1, "Put the bar back at the top", 200, function()
         addon.GetDB().pos.compass = nil
         addon.ApplyLayout()
     end)
-    Button("Remove all my pins", 330, right - 12, 160, function() addon.Pins.Clear(); addon.Print("all pins removed.") end)
-    if addon.UpdateRow then addon.UpdateRow(panel, 16, y - 150, 440) end
+
+    Column(RIGHT, 2)
+    panel.trinket = page:Button(2, "Mount trinket", 310, function() addon.MountTrinketMenu(addon.OptionsRefresh) end)
+    panel.trinket2 = page:Button(2, "Second mount trinket", 310, function() addon.MountTrinketMenuTwo(addon.OptionsRefresh) end)
+    page:Button(2, "Riding set: every slot", 310, function() addon.RideWindow() end)
+    page:Button(2, "Remove all my pins", 160, function() addon.Pins.Clear(); addon.Print("all pins removed.") end)
+    page:Finish(addon.UpdateRow)
 end
 
 panel:SetScript("OnShow", function() Build(); addon.OptionsRefresh() end)
