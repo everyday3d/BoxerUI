@@ -486,7 +486,9 @@ function B.Refresh()
                 r.state:SetText("only for " .. B.CLASS_ONLY[r.m.key][2])
                 r.open:SetText("Not for you"); r.open:SetEnabled(false)
             else r.tick:SetEnabled(true) end
-            if r.m.key == "deepster" and B.detailsCarries then r.state:SetText("Details has the job") end
+            if r.m.key == "deepster" and B.detailsCarries then
+                r.state:SetText(B.ModuleStandalone("Details") and "Details has the job" or "Details is unticked")
+            end
         end
         if r.name.SetTextColor then if on then r.name:SetTextColor(0.55, 0.95, 0.6) else r.name:SetTextColor(0.7, 0.35, 0.35) end end
     end

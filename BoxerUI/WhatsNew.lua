@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.14.1", title = "Dug up and reburied", lines = {
+          "Dungeon routes stay put when you peek at the meter. No more map flopped in the middle of the yard.",
+          "Small map buttons scoot out from under the routes. The flight path box leaves when you do.",
+          "Got Details? My meter lies down, even if Details is unticked. Fresh quest scents too.",
+      } },
     { version = "1.14.0", title = "Sniffed one out", lines = {
           "Missing a flight path where you're standing? I bark. Poke Show me and I pin it on the compass.",
           "Buttons moved to the top of the lower right map. More ground to sniff.",

@@ -151,5 +151,9 @@ ev:SetScript("OnEvent", function(_, event, _, message)
     if event == "TAXIMAP_OPENED" then B.FlightScan()
     elseif event == "UI_INFO_MESSAGE" then
         if ERR_NEWTAXIPATH and message == ERR_NEWTAXIPATH then B.FlightLearned() end
-    elseif C_Timer and C_Timer.After then C_Timer.After(4, B.FlightCheck) end
+    else
+        -- a box about the zone you just left goes at once, in a dungeon or on a flight path too
+        if box and box:IsShown() and box.map ~= Zone() then box:Hide() end
+        if C_Timer and C_Timer.After then C_Timer.After(4, B.FlightCheck) end
+    end
 end)

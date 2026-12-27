@@ -247,9 +247,10 @@ function B.MapLowButtons()
     local open, box = B.MapTabOpen(), _G.CubbyholeButton
     for f in pairs(slots) do slots[f] = nil end
     local n = 0
+    local bare = open and not B.RoutesDocked       -- a dungeon's route map has the place: the small map buttons step aside
     for _, f in ipairs(Buttons()) do
         if f ~= box then
-            if open then
+            if bare then
                 if faded[f] then Deaf(f, false) end
                 n = n + 1; slots[f] = n; B.MinimapPanelSlot(f)
             else Deaf(f, true) end

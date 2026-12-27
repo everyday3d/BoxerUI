@@ -370,7 +370,31 @@ function B.RoutesDock()
     if low then panel = B.MapTabOpen() and _G.BoxerUIRightPanel
     else k = B.MinimapPanelScale(); panel = k and _G.BoxerUIMinimapPanel end
     local want = B.RoutesOn() and panel and panel:IsShown() and mini and mini:IsShown() and true or false
-    if want then
+    -- the meter has the lower panel: their map waits off the screen with the minimap, not in the middle of it. It is moved
+    -- and not hidden, so showing and closing it stays theirs
+    local away = low and not B.MapTabOpen() and B.RoutesOn() and mini and mini:IsShown() and true or false
+    if B.RoutesParked and not (want or away) then
+        B.RoutesParked = false
+        if mini then
+            if mini.SetClampedToScreen then mini:SetClampedToScreen(true) end
+            PutBack(mini)
+        end
+    end
+    if away then
+        if B.RoutesDocked then
+            B.RoutesDocked = false
+            if _G.Minimap then _G.Minimap:SetAlpha(1) end
+        end
+        B.RoutesParked = true
+        local _, to = mini:GetPoint(1)
+        if to ~= UIParent or mini.boxerK ~= "away" then
+            mini.boxerK = "away"
+            if mini.SetClampedToScreen then mini:SetClampedToScreen(false) end
+            mini:ClearAllPoints()
+            mini:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 2000, -2000)
+        end
+    elseif want then
+        B.RoutesParked = false
         B.RoutesDocked, B.RoutesLow = true, low
         if mini.SetClampedToScreen then mini:SetClampedToScreen(false) end
         local tall
@@ -395,7 +419,7 @@ function B.RoutesDock()
     elseif B.RoutesDocked then
         B.RoutesDocked = false
         if mini and mini.SetClampedToScreen then mini:SetClampedToScreen(true) end
-        -- off the lower panel too when its tab turns to the meter, so their map is not left lying over it
+        -- off the lower panel back to where you had it
         if mini and (B.RoutesLow or not B.RoutesOn()) then PutBack(mini) end
         if not B.RoutesLow then B.MinimapBlank(false)
         elseif _G.Minimap then _G.Minimap:SetAlpha(1) end

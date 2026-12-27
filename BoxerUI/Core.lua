@@ -107,10 +107,17 @@ end
 function B.ModuleSkip(name, key)
     if not B.EmbedOn(key) then return true end
     if B.ModuleStandalone(name) then B.standalone[key] = true; return true end
-    -- Details! has priority over our meter: with it switched on, ours stays out (Panels.lua docks Details in its place)
-    if key == "deepster" and (rawget(_G, "Details") or B.ModuleStandalone("Details")) then B.detailsCarries = true; return true end
+    -- Details! has priority over our meter: with it installed, ticked or not, ours stays out (Panels.lua docks Details
+    -- in its place when it is on)
+    if key == "deepster" and B.DetailsInstalled() then B.detailsCarries = true; return true end
     B.embedded[key] = true
     return false
+end
+function B.DetailsInstalled()
+    if rawget(_G, "Details") then return true end
+    local api = C_AddOns
+    if api and api.DoesAddOnExist then return api.DoesAddOnExist("Details") and true or false end
+    return B.ModuleStandalone("Details")
 end
 function B.SetEmbedded(key, on)
     if on and not B.ClassOK(key) then B.Print("that part is only for " .. B.CLASS_ONLY[key][2]); return end

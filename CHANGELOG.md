@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.1
+
+### Changed
+- With Details! installed, ticked or not, the built-in damage meter stays out of the way.
+- Quest data rebuilt from QuestieDB 1.1.17.
+
+### Fixed
+- Lower right map tab in a dungeon: turning to the damage meter no longer throws the dungeon route map into the middle of the screen.
+- The small map buttons no longer sit under the dungeon route map.
+- The flight path box closes as soon as you leave its zone.
+
 ## 1.14.0
 
 ### New
