@@ -389,11 +389,29 @@ local strip
 local RESET = "|cffff7777Reset|r"
 local function Win() return _G.Details and _G.Details.GetWindow and _G.Details:GetWindow(1) end
 -- attribute 1 is damage and 2 healing; the second list of each is the per-second one
+-- On this client Details reads the game's own damage meter. There its old "which fight" call does nothing at all: the
+-- window wants a session type instead (0 is everything, 1 this fight). Fight and All still go by 0 and -1 here.
+local function Sessions(win)
+    local api = _G.Details
+    if not (win and win.SetSegmentType and win.GetSegmentType) then return false end
+    return not api.IsUsingBlizzardAPI or api:IsUsingBlizzardAPI(win) and true or false
+end
+local function Segment(win)
+    if not Sessions(win) then return win:GetSegment() end
+    local t = win:GetSegmentType()
+    return t == 1 and 0 or t == 0 and -1 or nil      -- nil: an older fight picked in Details' own menu
+end
 local function Show(segment, attribute, sub)
     local win = Win()
     if not (win and win.SetDisplay) then return end
     local a, s = win:GetDisplay()
-    win:SetDisplay(segment or win:GetSegment(), attribute or a, sub or s)
+    if Sessions(win) then
+        if segment then win:SetSegmentType(segment == -1 and 0 or 1, true, true) end
+        win:SetDisplay(nil, attribute or a, sub or s)
+        if win.RefreshWindow then win:RefreshWindow(true) end
+    else
+        win:SetDisplay(segment or win:GetSegment(), attribute or a, sub or s)
+    end
     B.DetailsButtons()
 end
 local function Rate() local _, s = Win():GetDisplay(); return s == 2 and 2 or 1 end
@@ -451,7 +469,10 @@ function B.DetailsButtons()
             x = x + wide + 2
             b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             b:SetScript("OnClick", function(self, button)
-                if button == "RightButton" and spec.more then More(self) else pcall(spec.run, self) end
+                if button == "RightButton" and spec.more then More(self) return end
+                local ok, err = pcall(spec.run, self)
+                -- never swallowed: a button that fails says why in the error log
+                if not ok and geterrorhandler then geterrorhandler()(err) end
             end)
             b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(spec.tip); GameTooltip:Show() end)
             b:SetScript("OnLeave", function(self)
@@ -469,7 +490,7 @@ function B.DetailsButtons()
         end
     end
     local a, s = win:GetDisplay()
-    local seg = win:GetSegment()
+    local seg = Segment(win)
     for _, b in ipairs(strip.tabs) do
         if b.spec.on and b.spec.on(a, s, seg) then Tint(b.rim, 0.35, 0.96, 0.86); Tint(b.fill, 0.07, 0.34, 0.33)
         else Tint(b.rim, 0.13, 0.42, 0.40); Tint(b.fill, 0.05, 0.10, 0.13, 0.9) end

@@ -5,6 +5,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.21.1", title = "Fetch that fight", lines = {
+          "The Fight and All buttons on the Details panel work again. Good buttons.",
+      } },
     { version = "1.21.0", title = "I know the whole pack", lines = {
           "I remember all your characters now: peek in their bags from the Character button, and drag things to any category.",
           "I sniff out upgrades and recipes, for you and for the rest of your pack.",

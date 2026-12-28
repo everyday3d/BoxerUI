@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.21.1
+
+### Fixed
+- The Fight and All buttons on the Details panel work again, and light up to show which one you are on.
+- A panel button that fails now says why in the error log.
+
 ## 1.21.0
 
 Fully quit and restart the game after updating (there are new files).
