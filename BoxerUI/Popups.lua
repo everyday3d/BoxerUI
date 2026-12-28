@@ -21,6 +21,7 @@ local function Glass(f)
     f:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.98)
     f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
+    if EverydayRound then EverydayRound(f, 16) end
 end
 
 -- THE BoxerUI look, the one every window gets: the main window's dark glass, its rounded teal edge and the boxer faint in
@@ -115,6 +116,7 @@ watch:SetScript("OnUpdate", function(_, dt)
     acc = 0
     B.DressAll()
     B.FrontAll()
+    B.ModernAll()
 end)
 
 -- a run of text lines down a page: returns Set(list of strings)
@@ -150,6 +152,7 @@ function B.Card(parent, w, h)
     f.stripe = f:CreateTexture(nil, "ARTWORK")
     f.stripe:SetPoint("TOPLEFT", 3, -3); f.stripe:SetPoint("BOTTOMLEFT", 3, 3); f.stripe:SetWidth(3)
     f.stripe:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 0.9)
+    if EverydayRound then f.stripe:SetPoint("TOPLEFT", 3, -9); f.stripe:SetPoint("BOTTOMLEFT", 3, 9); EverydayRound(f, 12) end
     return f
 end
 
@@ -211,6 +214,7 @@ function B.GlassButton(b)
         local lit = b:CreateTexture(nil, "HIGHLIGHT")
         lit:SetPoint("TOPLEFT", 2, -2); lit:SetPoint("BOTTOMRIGHT", -2, 2)
         lit:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 0.22)
+        if EverydayRound then lit:SetPoint("TOPLEFT", 5, -3); lit:SetPoint("BOTTOMRIGHT", -5, 3); EverydayRound(b, 10) end
         return
     end
     local back = b:CreateTexture(nil, "BACKGROUND")
@@ -281,6 +285,108 @@ function B.Polish(frame, depth)
                 end
             end
             if depth < 5 then B.Polish(child, depth + 1) end
+        end
+    end
+end
+
+---------------------------------------------------------------- nothing old-style left in any of our windows
+-- The game's red buttons, square tick boxes, typing boxes, close buttons and scroll bars, redrawn in our look wherever
+-- they turn up inside a window of ours (the built-in add-ons' windows too). Only the pictures change.
+local function Faded(t) if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end end
+local function ThreePiece(f) return type(f.Left) == "table" and type(f.Middle) == "table" and type(f.Right) == "table" end
+
+local function Rounded(f, r, g, b, a, edge)
+    if not (Mixin and BackdropTemplateMixin) then return end
+    if not f.SetBackdrop then Mixin(f, BackdropTemplateMixin) end
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10,
+                    insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    f:SetBackdropColor(r, g, b, a)
+    f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], edge)
+    if EverydayRound then EverydayRound(f, 9) end
+end
+
+local function ModernOne(f, kind)
+    if kind == "CheckButton" then
+        -- a tick box, not a button with a picture of its own
+        if f.icon or not (f.GetNormalTexture and f:GetNormalTexture()) then return end
+        f.boxerSkinned = true
+        B.SwitchSkin(f)
+    elseif kind == "Button" then
+        local text = f.GetText and f:GetText()
+        if text and text ~= "" then
+            if not f.icon and (f.lookSkin or ThreePiece(f)) then f.boxerSkinned = true; B.GlassButton(f) end
+        elseif not f.lookSkin and f.GetPoint and f:GetNormalTexture() then
+            -- the game's close button: no words, in the top right corner
+            local point, w = f:GetPoint(1), tonumber(f:GetWidth()) or 0
+            if point == "TOPRIGHT" and w >= 20 and w <= 36 and not f.icon then
+                f.boxerSkinned = true
+                for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+                    Faded(f[getter] and f[getter](f))
+                end
+                local x = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+                x:SetPoint("CENTER"); x:SetText("x"); x:SetTextColor(0.62, 0.66, 0.74)
+                f:HookScript("OnEnter", function() x:SetTextColor(TEAL[1], TEAL[2], TEAL[3]) end)
+                f:HookScript("OnLeave", function() x:SetTextColor(0.62, 0.66, 0.74) end)
+            end
+        end
+    elseif kind == "EditBox" then
+        if ThreePiece(f) then
+            f.boxerSkinned = true
+            Faded(f.Left); Faded(f.Middle); Faded(f.Right)
+            Rounded(f, 0.02, 0.03, 0.06, 0.9, 0.5)
+            if f.SetTextInsets then f:SetTextInsets(5, 5, 0, 0) end
+        end
+    elseif kind == "ScrollFrame" then
+        local bar = f.ScrollBar
+        if type(bar) == "table" and not bar.boxerSkinned and bar.GetThumbTexture then
+            bar.boxerSkinned = true
+            for _, k in ipairs({ "ScrollUpButton", "ScrollDownButton", "Background", "Top", "Middle", "Bottom" }) do Faded(bar[k]) end
+            local thumb = bar:GetThumbTexture()
+            if thumb then thumb:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 0.6); thumb:SetSize(5, 34) end
+        end
+    end
+end
+
+function B.Modern(frame, depth)
+    depth = depth or 0
+    if not (frame and frame.GetObjectType) then return end
+    -- a secure frame is left alone while the game has it locked
+    if frame.IsProtected and frame:IsProtected() and InCombatLockdown and InCombatLockdown() then return end
+    -- any panel, row or card still on the game's backdrop gets the round corners too
+    if EverydayRound and not frame.roundKit and frame.GetBackdrop then
+        local back = frame:GetBackdrop()
+        if back and back.bgFile then pcall(EverydayRound, frame, depth == 0 and 16 or 10) end
+    end
+    if not frame.boxerSkinned and not frame.tile or frame:GetObjectType() == "ScrollFrame" then
+        pcall(ModernOne, frame, frame:GetObjectType())
+    end
+    if depth < 7 and frame.GetChildren then
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if type(child) == "table" then B.Modern(child, depth + 1) end
+        end
+    end
+end
+
+-- every window of ours that can hold any of those
+B.MODERN = {
+    "BoxerUIWindow", "BoxerUIRestock", "BoxerUIBestReward", "BoxerUIMailList", "BoxerUIMailGuard", "BoxerUIDungeon", "BoxerUILootBar",
+    "BoxerUIHoliday", "BoxerUIBestDog", "BoxerUIFinder", "BoxerUIMapMenu", "BoxerUI_ExtrasOptions", "BoxerUIFlightAlert",
+    "ForeverBagtasticFrame", "ForeverBagtasticFrame2", "ForeverBagtasticCatName", "ForeverLazy_BankSlots", "ForeverLazyTossFrame",
+    "ForeverLazy_ProtectAlert", "ForeverLazy_Report", "ForeverLazy_Coach", "ForeverLazy_LevelCard", "ForeverLazy_UrlBox",
+    "ForeverLazy_FishBar", "ForeverLazy_PetAlert", "BragBookToast", "BragBook_Window", "BragBook_CardsWindow", "BragBook_OldWindow",
+    "BragBook_Records", "BragBook_Options", "CubbyholeMenu", "CubbyholePanel", "GabbySpamWindow", "GabbyPop", "GabbyMenu",
+    "GabbyCopy", "GabbyTabEditor", "PillboxUFManaWindow", "PillboxUFOptions", "PillboxUF_OptionsPanel", "ForeverLazyCompass_Menu",
+    "ForeverLazyCompass_Options", "ForeverCompassSkins", "Bagtastic_Options", "Cubbyhole_Options", "Deepster_Options",
+    "Gabby_Options", "GlassSkin_Options", "LazyRider_Options", "LazyShaman_Options", "ForeverLazyBlessings_Options", "Tipple_Options",
+    "BoxerUI_Window", "BoxerUITalents", "BoxerUITalentShare",
+}
+
+function B.ModernAll()
+    for _, list in ipairs({ B.MODERN, B.POPUPS }) do
+        for _, name in ipairs(list) do
+            local f = _G[name]
+            -- only while it is open: parts made later are picked up on the next look
+            if f and f.IsShown and f:IsShown() then B.Modern(f) end
         end
     end
 end

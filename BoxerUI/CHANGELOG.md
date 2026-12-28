@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.21.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- The Character button opens a list of your characters. Pick one to see their bags, bank or mail, and which library books they have handed in.
+- Bags, Bank and Mail tabs on the bag window.
+- Drag an item onto any category heading to file it there.
+- A Leftovers button opens the list of quest items you no longer need in its own window.
+- Recipes and patterns say which of your characters can learn them, which cannot yet and which already know them. Log in on each character once.
+- Gear that can be traded says which of your other characters it would be an upgrade for, and by how much.
+- Stat weights for every class and spec, from the WoWSims simulator (MIT) and GearSimForever (GPL-3.0).
+- Upgrades for the character you are on are marked on tooltips, in the bags, on loot rolls and on quest rewards. No other addon needed.
+
+### Changed
+- The bag settings menu is rebuilt, the older windows are restyled and corners are properly round.
+- The bank view keeps the window's size, and a saved bank is sorted into categories.
+- Characters are listed by their full name.
+- The Skill-Up Planner fills the profession window, with item pictures, numbered steps and a skill bar, and no longer drags out of it.
+
+### Fixed
+- The Character button could say there were no other characters when there were.
+
 ## 1.20.0
 
 Fully quit and restart the game after updating (there are new files).

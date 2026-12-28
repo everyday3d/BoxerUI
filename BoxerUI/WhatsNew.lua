@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.21.0", title = "I know the whole pack", lines = {
+          "I remember all your characters now: peek in their bags from the Character button, and drag things to any category.",
+          "I sniff out upgrades and recipes, for you and for the rest of your pack.",
+          "The Skill-Up Planner got a fresh groom and stays on its bed.",
+          "Restart the game all the way for this one, please.",
+      } },
     { version = "1.20.0", title = "Who's a good boy", lines = {
           "85 dog tags to fetch, sorted, with pictures and progress bars. Some are for being a very bad dog (/boxer tags).",
           "I sniff out groups now! My own group finder is on the gear menu (/boxer find).",
