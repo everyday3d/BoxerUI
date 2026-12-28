@@ -161,7 +161,7 @@ ev:SetScript("OnUpdate", function(_, elapsed)
             local dim = key == "right" and not touring and B.RightDimOn and B.RightDimOn()
             if key == "right" and not dim and B.MapTabOpen and B.MapTabOpen() then Wake(key) end
             if dim then
-                if Over(key) or B.DB().rightPinned or (_G.UnitAffectingCombat and UnitAffectingCombat("player")) then Wake(key) end
+                if Over(key) or (_G.UnitAffectingCombat and UnitAffectingCombat("player")) then Wake(key) end
                 want = (Now() - woke[key] > B.FadeWait()) and DIM or 1
             elseif on then
                 if key == "left" then

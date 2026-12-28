@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.20.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- Group finder: our own window for finding a dungeon group, with dungeon art, who each group has, what it needs, and its own whisper panel. Open it from the gear menu or with /boxer find. A walkthrough shows you round the first time. Hold Shift for the game's own.
+- Dog tags, far more of them: 85 to collect, sorted into Bad dog, Goofing off, Tricks, Quests and levels, Out and about, Loot and money, and With the pack. Every tag has its own picture and progress bar, a long bar at the top counts you toward the full set, and you can show all, earned or still to get. The bad dog ones wear a poop.
+- Death log: how you died, kept for later (/boxer deaths).
+- The dungeon window marks bosses that have killed you and drops that would be an upgrade (with Forever Dungeon Journal installed).
+- Leftover quest items: a list of the ones you no longer need, ready to delete (/boxer leftover).
+- Loot roll bar: the need and greed rolls sit on a bar you can drag (/boxer loot).
+- Tanks: a nameplate glow for your threat (/boxer glow), main tank frames, a threat line and a tank mode.
+- A list of enemy casts to interrupt first, with a warning on the icon (/pb kick).
+
+### Changed
+- Run history is rebuilt: dungeon art, money picked up, what the loot is worth, XP, quests finished inside, the blues you put on, who got the good drops, and anyone who rolled Need on something they can never use. Point at the totals along the top for more.
+- Quest prep: point at a dungeon to see what is done, chains show a chain icon and their steps, clicking one tells you what to do next, and you can see which of your characters have done it.
+- Keys and attunes: a green checkmark on what you have.
+- The lower right panel: slide it away or fade it, and its tab switches between the two.
+- The add-on cards and more say what they are when you point at them.
+- Rounder corners on windows, buttons and panels, and switches where there were still tick boxes.
+- Quest tracker: a Ready to hand in group at the top.
+- Quest data is brought up to date.
+
+### Fixed
+- The restock panel had lost its background.
+
 ## 1.19.0
 
 ### New

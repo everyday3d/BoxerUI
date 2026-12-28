@@ -218,13 +218,16 @@ local LIMIT = 40                             -- quests the log holds
         if type(xp) == "number" and xp > 0 then return math.floor(xp) end
     end
 
-    -- the list as drawn: zone by zone as the log has them, the zone you are in first; finished ones first within a zone
+    -- the list as drawn: finished quests together at the top under their own name (the ones for this zone first), then zone
+    -- by zone as the log has them, the zone you are in first; under another sort, one list after the finished ones
+    local READY = "Ready to hand in"
     function B.TrackerList()
         local d, zones, order = DB(), {}, {}
         local db = Questie()
         local here = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText())
         local sort = Sort()
         local flat = sort.key ~= "zone" and {} or nil
+        local ready, away = {}, {}
         B.trackerTimed = false
         for _, q in ipairs(Log()) do
             if not d.hidden[q.id] then
@@ -246,26 +249,29 @@ local LIMIT = 40                             -- quests the log holds
                 q.zone = q.zone or "Other"
                 q.here = q.zone == here
                 q.where = q.zone
-                local z = zones[q.zone]
-                if not z then
-                    z = { done = {}, rest = {} }
+                local z = not q.done and zones[q.zone]
+                if not z and not q.done then
+                    z = {}
                     zones[q.zone] = z
                     table.insert(order, q.here and 1 or #order + 1, z)
                 end
                 if q.done then
                     local who = B.TrackerTurnIn(q.id)
-                    q.lines = { { text = who and ("Hand in to " .. who) or "Ready to hand in", done = true } }
-                    z.done[#z.done + 1] = q
+                    q.lines = { { text = (who and ("Hand in to " .. who) or "Ready to hand in") .. (q.where ~= "Other" and ("  (" .. q.where .. ")") or ""), done = true } }
+                    local into = q.here and ready or away
+                    into[#into + 1] = q
+                    q.zone, q.here = READY, false
                 else
-                    z.rest[#z.rest + 1] = q
+                    z[#z + 1] = q
                 end
                 local left = not q.done and TimeLeft(q.id)
                 if left then q.lines[#q.lines + 1] = { text = Clock(left) }; B.trackerTimed = true end
                 local xp = Reward(q.id)
                 if xp then q.lines[#q.lines + 1] = { text = "|cff9fb4c8" .. xp .. " XP|r" } end
-                if flat then flat[#flat + 1] = q end
+                if flat and not q.done then flat[#flat + 1] = q end
             end
         end
+        for _, q in ipairs(away) do ready[#ready + 1] = q end
         if flat then
             -- one list under the sort's own name; equals stay as the log has them
             local when, value, at = Accepted(), {}, {}
@@ -280,14 +286,13 @@ local LIMIT = 40                             -- quests the log holds
                 if value[a] ~= value[b] then return value[a] < value[b] end
                 return at[a] < at[b]
             end)
-            return flat
+            for _, q in ipairs(flat) do ready[#ready + 1] = q end
+            return ready
         end
-        local out = {}
         for _, z in ipairs(order) do
-            for _, q in ipairs(z.done) do out[#out + 1] = q end
-            for _, q in ipairs(z.rest) do out[#out + 1] = q end
+            for _, q in ipairs(z) do ready[#ready + 1] = q end
         end
-        return out
+        return ready
     end
     
     --------------------------------------------------------------------------------
@@ -658,7 +663,7 @@ local LIMIT = 40                             -- quests the log holds
                     local z = ZoneName(zones)
                     z.zone = q.zone
                     z.label:SetText(closed[q.zone] and ("+ " .. q.zone .. "  (" .. held[q.zone] .. ")") or ("- " .. q.zone))
-                    if q.here then z.label:SetTextColor(1, 0.82, 0.3) else z.label:SetTextColor(TEAL[1], TEAL[2], TEAL[3]) end
+                    if q.zone == READY then z.label:SetTextColor(0.49, 0.89, 0.55) elseif q.here then z.label:SetTextColor(1, 0.82, 0.3) else z.label:SetTextColor(TEAL[1], TEAL[2], TEAL[3]) end
                     z:ClearAllPoints(); z:SetPoint("TOPLEFT", 0, -y)
                     z:Show()
                     y = y + 19

@@ -169,8 +169,8 @@ function PAGES.panels(page, top, Tip)
     r = Option(page, r, "Info bar", "A thin bar at the top or bottom of the screen. Right-click it to choose what it shows.", B.InfoOn, function(v) B.SetInfoBar(v) end)
     if B.SetBones then r = Option(page, r, "Bone Stash", "Errors are buried instead of thrown at your screen. A small counter shows when there are some: click to read them, right-click to empty, or type /bones.", B.BonesOn, function(v) B.SetBones(v) end) end
     r = Title(page, r, 12, "Lower right panel")
-    r = Option(page, r, "Tuck the lower right panel away", "The meter and map panel slides off the right edge. Take the mouse to that corner and it comes out. Click the small tab to pin it open. It is always out in a fight.", B.RightTuckOn, function(v) B.SetRightTuck(v) end)
-    r = Option(page, r, "Dim the lower right panel", "The meter and map panel goes faint, still easy to make out, until the mouse is on it or a fight starts. Click the small tab to keep it bright. Turning this on turns tucking it away off.", B.RightDimOn, function(v) B.SetRightDim(v) end)
+    r = Option(page, r, "Slide the lower right panel away", "The meter and map panel slides off the right edge. Take the mouse to that corner and it comes out. It is always out in a fight. The small tab on the panel overrides this: click it to pin the panel, and it fades instead.", B.RightTuckOn, function(v) B.SetRightTuck(v) end)
+    r = Option(page, r, "Fade the lower right panel", "The meter and map panel stays put and goes faint until the mouse is on it or a fight starts. The small tab on the panel overrides this: unpin it, and the panel slides away instead.", B.RightDimOn, function(v) B.SetRightDim(v) end)
     r = Title(page, r, 12, "Fading")
     local fw = Row(page, r, 4)
     Typed(fw, 8, "Panels fade after", B.FadeWait, B.SetFadeWait, 5, Tip, "How long the bottom panels and the quest tracker wait, with nothing going on, before they fade or dim. Type a number and press Enter. The chat text keeps its own timing.")
@@ -212,6 +212,7 @@ function PAGES.combat(page, top, Tip)
     r = Option(page, r, "Also show hits on enemy nameplates", "Out numbers also show for enemies you are not targeting, from their nameplates.", function() return B.CombatTextDB().nameplates end, function(v) B.CombatTextSet("nameplates", v) end, 24)
     r = Title(page, r, 12, "In a fight")
     r = Option(page, r, "Nameplates (experimental, /reload)", "Slim glass nameplates for enemies, with threat colours and cast bars.", B.PlatesOn, function(v) B.SetPlates(v) end)
+    r = Option(page, r, "Threat glow on enemy nameplates", "For tanks: in a fight each enemy plate glows by threat, above and beside its health bar so the cast bar stays clear. Also /boxer glow.", B.GlowOn, function(v) B.SetGlow(v) end)
     r = Option(page, r, "Button glows", "Our bars' buttons shine: gold for a proc, teal for your buff running out, orange for an old spell rank, red for a restock item running low.", B.GlowsOn, function(v) B.SetGlows(v) end)
     r = Option(page, r, "Buff reminder", "An icon when one of your own long buffs is running out or gone. Click to cast it again, right click to drop the reminder.", B.BuffsOn, function(v) B.SetBuffs(v) end)
     r = Option(page, r, "Old spell rank check", "Tells you when a button holds a lower rank than you know, and offers to swap in the best one.", B.RanksOn, function(v) B.SetRanks(v) end)
@@ -248,6 +249,11 @@ function PAGES.tooltips(page, top)
     r = Option(page, r, "Hide the game's buffs", "Puts the buff icons by the minimap out of sight. Debuffs stay. While they are hidden you cannot right-click one to cancel it.", B.GameBuffsHidden, function(v) B.SetGameBuffsHidden(v) end)
     r = Option(page, r, "Herb, ore and quest sparkle", "Herbs and ore veins glitter as you come near, and quest things on the ground get the game's loot glow. It changes a few game settings while on, and puts them back when off.", B.SparkleOn, function(v) B.SetSparkle(v) end)
     r = Option(page, r, "Move game windows", "Drag the character, quest, vendor and other game windows by their top edge; they stay there. Ctrl+mouse wheel on the top edge resizes one, right-click there puts it back.", B.MoveOn, function(v) B.SetMove(v) end)
+    local rolls = Row(page, r, 4)
+    Press(rolls, 8, 180, "Place loot rolls", function() B.PlaceLootRolls() end)
+    local say = rolls:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    say:SetPoint("LEFT", 198, 0); say:SetText("Where the need / greed boxes show up. Also /boxer loot.")
+    r = rolls
     Option(page, r, "AFK screen", "When you go away, the screen dims and a boxer curls up asleep with your name, how long you've been gone and how many whispers came in. Move or click to wake up.", B.AfkOn, function(v) B.SetAfk(v) end)
 end
 
@@ -280,12 +286,24 @@ function PAGES.social(page, top, Tip)
     Press(r, 540, 130, "Show my tags", function() B.ShowTags() end)
 end
 
+-- the bag helpers' list of quest items whose quests are all done
+function B.ShowLeftovers()
+    local bags = B.mods and B.mods.Bagtastic and B.mods.Bagtastic.addon
+    if bags and bags.ShowLeftovers then bags.ShowLeftovers()
+    elseif B.Print then B.Print("my bags are not the ones in charge here: try /lazy leftover or /bt leftover") end
+end
+
 function PAGES.chores(page, top)
     local r = Title(page, top, 0, "At merchants")
     r = Option(page, r, "Repair at merchants", "Repairs everything with your own gold when a merchant can. Hold Shift as you open them to skip it.", B.RepairOn, function(v) B.SetRepair(v) end)
     r = Option(page, r, "Restock", "Buys what you have run low on. To add one, pick the item up and click the dog on the strip.", B.RestockOn, function(v) B.SetRestock(v) end)
     r = Option(page, r, "Warn when gear is nearly broken", "A popup when a piece of your gear is down to 20% durability. It waits until a fight is over.", B.WearOn, function(v) B.SetWear(v) end)
-    r = Title(page, r, 12, "Talking")
+    r = Title(page, r, 12, "In my bags")
+    local row = Row(page, r, 4)
+    Press(row, 8, 180, "Leftover quest items", function() B.ShowLeftovers() end)
+    local d = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    d:SetPoint("LEFT", 198, 0); d:SetText("Quest items whose quests are all done. Also /boxer leftover.")
+    r = Title(page, row, 12, "Talking")
     Option(page, r, "Skip the chat at vendors and trainers", "Opens the vendor, banker, trainer or flight map at once when that is all they have to say. Hold Shift to hear them out.", B.SkipTalkOn, function(v) B.SetSkipTalk(v) end)
 end
 

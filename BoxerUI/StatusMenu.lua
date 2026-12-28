@@ -229,7 +229,7 @@ end
 local ENTRIES = {
     { "Character", "CharacterMicroButton" }, { "Spellbook", "SpellbookMicroButton" }, { "Talents", "TalentMicroButton" },
     { "Achievements", "AchievementMicroButton" }, { "Quest log", "QuestLogMicroButton" }, { "Guild", "GuildMicroButton" },
-    { "Social", "SocialsMicroButton" }, { "Friends", "FriendsMicroButton" }, { "Group finder", "LFGMicroButton" },
+    { "Social", "SocialsMicroButton" }, { "Friends", "FriendsMicroButton" }, 
     { "Legacy", "LegacyMicroButton" }, { "Collections", "CollectionsMicroButton" }, { "Adventure guide", "EJMicroButton" }, { "Shop", "StoreMicroButton" },
     { "Help", "HelpMicroButton" }, { "Main menu", "MainMenuMicroButton" },
 }
@@ -399,9 +399,11 @@ local OpenMore
 
 local function MicroList()
     local out, known = {}, {}
+    known.LFDMicroButton, known.LFGMicroButton = true, true     -- BoxerUI's own group finder stands in for these
     for _, e in ipairs(ENTRIES) do
-        local btn = _G[e[2]]
+        local btn = _G[e[2]] or (e[3] and _G[e[3]])
         known[e[2]] = true
+        if e[3] then known[e[3]] = true end
         if btn and btn.Click then out[#out + 1] = { e[1], btn, e[2] } end
     end
     -- every other button the game's menu bar has in this version, whatever it is called
@@ -423,6 +425,25 @@ local function MicroList()
     return out
 end
 
+-- a picture beside each entry, from the game's own icons
+local ICONS = {
+    Character = "INV_Chest_Cloth_17", Spellbook = "INV_Misc_Book_09", Talents = "Ability_Marksmanship",
+    Achievements = "INV_Jewelry_Talisman_07", ["Quest log"] = "INV_Misc_Note_01", Guild = "INV_Shirt_GuildTabard_01",
+    Social = "Spell_Holy_PrayerOfSpirit", Friends = "Spell_Holy_PrayerOfSpirit", ["Group finder"] = "INV_Misc_GroupNeedMore",
+    Legacy = "INV_Crown_01", Collections = "Ability_Mount_RidingHorse", ["Adventure guide"] = "INV_Misc_Book_11",
+    Shop = "INV_Misc_Coin_01", Help = "INV_Misc_QuestionMark", ["Main menu"] = "INV_Misc_Gear_01",
+}
+function B.MenuIcon(name) return "Interface\\Icons\\" .. (ICONS[name] or "INV_Misc_Gear_01") end
+
+local function Picture(b, name)
+    if not b.icon then
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(16, 16); b.icon:SetPoint("LEFT", 3, 0)
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)     -- without the icon's own border
+    end
+    b.icon:SetTexture(B.MenuIcon(name))
+end
+
 local function Row(i)
     if rows[i] then return rows[i] end
     local b = CreateFrame("Button", "BoxerUIGameMenuEntry" .. i, panel, "SecureActionButtonTemplate")
@@ -431,7 +452,7 @@ local function Row(i)
     b:RegisterForClicks("AnyUp")
     b:SetAttribute("useOnKeyDown", false)
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    b.text:SetPoint("LEFT", 4, 0)
+    b.text:SetPoint("LEFT", 25, 0)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints(); hl:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.25)
     b:HookScript("PostClick", function()
@@ -446,14 +467,15 @@ local function Build(gear)
     panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel:SetClampedToScreen(true)
     panel:EnableMouse(true)
-    panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
     panel:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.96)
     panel:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
     panel:SetPoint("BOTTOMRIGHT", gear, "TOPRIGHT", 0, 6)
     local more = CreateFrame("Button", nil, panel)
     more:SetSize(170, 20)
     more.text = more:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    more.text:SetPoint("LEFT", 4, 0); more.text:SetText("More...")
+    more.text:SetPoint("LEFT", 25, 0); more.text:SetText("More...")
+    Picture(more, "More")
     local hl = more:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints(); hl:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.25)
     more:SetScript("OnClick", function()
@@ -461,6 +483,34 @@ local function Build(gear)
         OpenMore(gear)
     end)
     panel.more = more
+    -- a secure button, so that Shift-click can press the game's own group finder button as your finger would
+    local find = CreateFrame("Button", "BoxerUIGameMenuFinder", panel, "SecureActionButtonTemplate")
+    find:RegisterForClicks("AnyUp")
+    find:SetAttribute("useOnKeyDown", false)
+    local own = _G.LFDMicroButton or _G.LFGMicroButton
+    if own then
+        find:SetAttribute("shift-type*", "click")
+        find:SetAttribute("shift-clickbutton*", own)
+    end
+    find:SetSize(170, 20)
+    find.text = find:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    find.text:SetPoint("LEFT", 25, 0); find.text:SetText("Group finder")
+    Picture(find, "Group finder")
+    local lit = find:CreateTexture(nil, "HIGHLIGHT")
+    lit:SetAllPoints(); lit:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.25)
+    find:HookScript("PostClick", function()
+        if not (InCombatLockdown and InCombatLockdown()) then panel:Hide() end
+        if B.Finder and not (IsShiftKeyDown and IsShiftKeyDown()) then B.Finder.Toggle() end
+    end)
+    find:HookScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("Group finder")
+        GameTooltip:AddLine("Shift-click for the game's own window", 0.7, 0.75, 0.85)
+        GameTooltip:Show()
+    end)
+    find:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    panel.find = find
     -- it goes when the pointer has been away a moment, and before a fight locks it
     local away = 0
     panel:SetScript("OnUpdate", function(self, dt)
@@ -489,14 +539,17 @@ local function Open(self)
             if lp > 0 then label = "|cff59ff72Legacy (" .. lp .. ")|r" end
         end
         b.text:SetText(label)
+        Picture(b, e[1])
         b:SetAttribute("type", "click")
         b:SetAttribute("clickbutton", e[2])
         b:Show()
     end
     for i = #list + 1, #rows do rows[i]:Hide() end
     panel.more:ClearAllPoints()
-    panel.more:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -12 - #list * 20)
-    panel:SetSize(186, 40 + #list * 20)
+    panel.find:ClearAllPoints()
+    panel.find:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -12 - #list * 20)
+    panel.more:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -32 - #list * 20)
+    panel:SetSize(186, 60 + #list * 20)
     panel:Show()
 end
 

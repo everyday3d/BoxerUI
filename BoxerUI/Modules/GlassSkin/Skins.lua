@@ -670,7 +670,7 @@ do
     -- big pictures behind the words (parchment, stone) go; menus and popups have none worth the risk
     -- minW: how wide a picture has to be to go (a letter's parchment is cut into strips, and a thin one is left over at the side)
     local function Paper(f, depth, minW)
-        if depth > 8 then return end
+        if depth > 8 or f.glassSkip then return end      -- our own panels beside a window keep their sheet
         for _, r in ipairs(f.GetRegions and { f:GetRegions() } or {}) do
             if not r.glassOwn and r.GetObjectType and r:GetObjectType() == "Texture" and r.GetSize then
                 local ok, w, h = pcall(r.GetSize, r)
@@ -901,7 +901,7 @@ G.Skin("minimap", function()
             local holder = top or zone
             plate = CreateFrame("Frame", nil, holder, "BackdropTemplate")
             local white = "Interface\\Buttons\\WHITE8X8"
-            plate:SetBackdrop({ bgFile = white, edgeFile = white, edgeSize = 1 })
+            plate:SetBackdrop({ bgFile = white, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
             plate:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.09 * BoxerUITint[3], 0.9)
             -- under the words, which sit on frames of their own
             plate:SetFrameLevel(math.max(0, (holder:GetFrameLevel() or 1) - 1))

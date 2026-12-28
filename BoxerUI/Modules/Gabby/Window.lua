@@ -915,6 +915,7 @@ EditTab = function(spec)
             local c = CreateFrame("CheckButton", nil, editor, "UICheckButtonTemplate")
             c:SetPoint("TOPLEFT", 14, -86 - (i - 1) * 24)
             c:SetSize(24, 24)
+            if EverydayKit and EverydayKit.Tick then EverydayKit.Tick(c) end   -- a glass switch, not a tick box
             local fs = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             fs:SetPoint("LEFT", c, "RIGHT", 2, 0)
             fs:SetText(src.name)

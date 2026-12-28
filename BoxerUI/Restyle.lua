@@ -29,8 +29,8 @@ local function Restyle(frame, info)
         local ins = info.insets or {}
         frame:SetBackdrop({
             bgFile = info.bgFile or "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
-            insets = { left = ins.left or 1, right = ins.right or 1, top = ins.top or 1, bottom = ins.bottom or 1 },
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10,
+            insets = { left = ins.left or 2, right = ins.right or 2, top = ins.top or 2, bottom = ins.bottom or 2 },
         })
         frame:SetBackdropBorderColor(0.27, 0.80, 0.75, 0.60)
     end)

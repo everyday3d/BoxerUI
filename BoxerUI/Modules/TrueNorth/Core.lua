@@ -64,7 +64,7 @@ function addon.ShowMenu(items, title)
         menu:SetClampedToScreen(true)
         menu:EnableMouse(true)
         local bg = menu:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(); bg:SetColorTexture(0.05 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.95)
+        bg:SetAllPoints(); if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(bg) end bg:SetColorTexture(0.05 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.95)
         menu.title = menu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         menu.title:SetPoint("TOPLEFT", 10, -8)
         menu.buttons = {}

@@ -107,6 +107,7 @@ function B.keyShow()
         if mine then r, g, b, word = 0.49, 0.89, 0.55, "have it"
         elseif Working(k) then r, g, b, word = 1, 0.82, 0.35, "on the quest" end
         c.stripe:SetColorTexture(r, g, b, 0.95)
+        c.check:SetShown(mine and true or false)
         c.state:SetText(word); c.state:SetTextColor(r, g, b)
         c.name:SetText(k.name); c.name:SetTextColor(mine and 1 or 0.85, mine and 0.86 or 0.88, mine and 0.4 or 0.92)
         local who = {}
@@ -132,6 +133,9 @@ local function Build(f)
         c.art = c:CreateTexture(nil, "BACKGROUND", nil, 1); c.art:SetPoint("TOPLEFT", 1, -1); c.art:SetPoint("BOTTOMRIGHT", -1, 1)
         c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetSize(36, 36); c.icon:SetPoint("LEFT", 12, 0)
         if c.icon.SetTexCoord then c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+        -- the green tick on the corner of its picture, once it is yours
+        c.check = c:CreateTexture(nil, "OVERLAY"); c.check:SetSize(24, 24); c.check:SetPoint("BOTTOMRIGHT", c.icon, "BOTTOMRIGHT", 7, -5)
+        c.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
         c.name = B.Text(c, "GameFontNormal", 58, 8, 212)
         c.note = B.Text(c, "GameFontHighlightSmall", 58, 30, 282)
         c.state = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); c.state:SetPoint("TOPRIGHT", -9, -9)

@@ -245,7 +245,7 @@ B.CooldownTick = Tick
 local function Build()
     lane = CreateFrame("Frame", "BoxerUICooldowns", UIParent, "BackdropTemplate")
     lane:SetFrameStrata("MEDIUM")
-    lane:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    lane:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
     lane:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.8)
     lane:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.5)
     lane:SetMovable(true)

@@ -143,7 +143,7 @@ local function Build()
     close:SetSize(24, 24); close:SetPoint("TOPRIGHT", -12, -12)
     if close.SetFrameLevel and w.GetFrameLevel then close:SetFrameLevel((tonumber(w:GetFrameLevel()) or 1) + 5) end
     local back = close:CreateTexture(nil, "BACKGROUND")
-    back:SetAllPoints(); back:SetColorTexture(0, 0, 0, 0.45)
+    back:SetAllPoints(); if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(back) end back:SetColorTexture(0, 0, 0, 0.45)
     local warm = close:CreateTexture(nil, "HIGHLIGHT")
     warm:SetAllPoints(); warm:SetColorTexture(0.9, 0.25, 0.25, 0.5)
     local cross = close:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -400,6 +400,7 @@ local function Build()
         for i, scope in ipairs(B.SCOPES) do
             local cb = CreateFrame("CheckButton", nil, chars, "UICheckButtonTemplate")
             cb:SetSize(24, 24)
+            if EverydayKit and EverydayKit.Tick then EverydayKit.Tick(cb) end   -- a glass switch, not a tick box
             cb:SetPoint("TOPLEFT", 14, -42 - (i - 1) * 26)
             if cb.SetFrameLevel and chars.GetFrameLevel then cb:SetFrameLevel((tonumber(chars:GetFrameLevel()) or 1) + 3) end
             local label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -455,11 +456,26 @@ local function Build()
             if m.built then
                 tick = CreateFrame("CheckButton", nil, card, "UICheckButtonTemplate")
                 tick:SetSize(24, 24)
+                if EverydayKit and EverydayKit.Tick then EverydayKit.Tick(tick) end   -- a glass switch, not a tick box
                 tick:SetPoint("TOPRIGHT", -12, -5)
                 tick:SetScript("OnClick", function(self) B.SetEmbedded(m.key, self:GetChecked() and true or false) end)
                 Tip(tick, "Built in: " .. m.name, "On: " .. m.name .. " runs inside BoxerUI, with the settings you already have. Off: it stays out of the way (this takes a /reload). If the separate addon is installed and enabled, that one is in charge and this does nothing.")
                 state = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
                 state:SetPoint("RIGHT", tick, "LEFT", -8, 0)
+            end
+            -- pointing anywhere on the card says what the add-on is for, and where it stands
+            if card.EnableMouse then
+                card:EnableMouse(true)
+                card:SetScript("OnEnter", function(self)
+                    if not GameTooltip then return end
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(Label(m), 1, 0.82, 0.3)
+                    GameTooltip:AddLine(About(m), 0.85, 0.9, 1, true)
+                    local stands = state and state:GetText()
+                    if stands and stands ~= "" then GameTooltip:AddLine("Now: " .. stands, BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], true) end
+                    GameTooltip:Show()
+                end)
+                card:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             end
             rows[i] = { m = m, open = open, name = name, tick = tick, state = state }
         end
@@ -514,11 +530,14 @@ local function Build()
         local b = CreateFrame("Button", nil, home)
         b.tile = true
         b:SetSize(343, 66); b:SetPoint("TOPLEFT", 2 + col * 351, -6 - row * 74)
-        local edge = b:CreateTexture(nil, "BACKGROUND"); edge:SetAllPoints(); edge:SetColorTexture(c[1], c[2], c[3], 0.22)
-        local fill = b:CreateTexture(nil, "BORDER")
-        fill:SetPoint("TOPLEFT", 1, -1); fill:SetPoint("BOTTOMRIGHT", -1, 1)
-        fill:SetColorTexture(0.06 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.12 * BoxerUITint[3], 1)
-        local glow = b:CreateTexture(nil, "HIGHLIGHT"); glow:SetAllPoints(); glow:SetColorTexture(c[1], c[2], c[3], 0.14)
+        if not b.SetBackdrop and Mixin and BackdropTemplateMixin then Mixin(b, BackdropTemplateMixin) end
+        if b.SetBackdrop then     -- rounded corners
+            b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
+                            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+            b:SetBackdropColor(0.06 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.12 * BoxerUITint[3], 1)
+            b:SetBackdropBorderColor(c[1], c[2], c[3], 0.5)
+        end
+        local glow = b:CreateTexture(nil, "HIGHLIGHT"); glow:SetPoint("TOPLEFT", 3, -3); glow:SetPoint("BOTTOMRIGHT", -3, 3); glow:SetColorTexture(c[1], c[2], c[3], 0.14)
         local art = b:CreateTexture(nil, "ARTWORK")
         art:SetSize(34, 34); art:SetPoint("LEFT", 14, 0); art:SetTexture("Interface\\Icons\\" .. icon)
         if art.SetTexCoord then art:SetTexCoord(0.07, 0.93, 0.07, 0.93) end

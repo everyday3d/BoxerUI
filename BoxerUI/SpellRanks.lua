@@ -103,7 +103,7 @@ local function Show(list)
     if not card then
         card = CreateFrame("Frame", "BoxerUIRanks", UIParent, "BackdropTemplate")
         card:SetWidth(420); card:SetPoint("CENTER", 0, 120); card:SetFrameStrata("FULLSCREEN_DIALOG"); card:EnableMouse(true)
-        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
         card:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.97); card:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.8)
         local title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         title:SetPoint("TOPLEFT", 16, -14); title:SetText("Woof! Old spell ranks on your bars")

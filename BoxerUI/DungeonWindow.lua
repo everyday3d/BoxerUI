@@ -46,10 +46,10 @@ local function Clock(s)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
-local frame, ticker, closedFor
+local frame, ticker, closedFor, Home
 
 local function Glass(f)
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
     f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 0.88)
     f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
 end
@@ -122,12 +122,14 @@ local function Tile(i)
     t:EnableMouse(true)
     t:SetScript("OnEnter", function(self)
         if not self.boss then return end
+        if B.BossCard then B.BossCard(self, self.boss, self.down); return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(self.boss.name, 1, 0.82, 0.2)
         GameTooltip:AddLine(self.down and "Down" or "Still up", self.down and 0.49 or 0.8, self.down and 0.89 or 0.8, self.down and 0.55 or 0.8)
         GameTooltip:Show()
     end)
-    t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    t:SetScript("OnLeave", function() GameTooltip:Hide(); if B.BossCardHide then B.BossCardHide() end end)
+    t:SetScript("OnHide", function() if B.BossCardHide then B.BossCardHide() end end)
     frame.tiles[i] = t
     return t
 end
@@ -149,7 +151,7 @@ local function Stop()
 end
 
 -- in the quest drawer when ours is on; on its own otherwise
-local function Home()
+function Home()
     if B.TrackerHost and B.TrackerHost(frame) then
         frame.docked = true
     elseif frame.docked and not (InCombatLockdown and InCombatLockdown()) then
@@ -186,6 +188,7 @@ function B.DungeonWindow()
         Face(t, boss.npc)
         t.face:SetAlpha(t.down and 0.3 or 1)
         t.check:SetShown(t.down)
+        if B.BossMark then B.BossMark(t, boss, t.down, i == 1) end
         t:Show()
     end
     for i = #frame.bosses + 1, #frame.tiles do frame.tiles[i]:Hide() end

@@ -294,7 +294,7 @@ local function Menu()
     if not menu then
         menu = CreateFrame("Frame", "BoxerUIMapMenu", UIParent, "BackdropTemplate")
         menu:SetFrameStrata("DIALOG")
-        menu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        menu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
         menu:SetBackdropColor(0.04, 0.04, 0.06, 0.95)
         menu:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
         menu:EnableMouse(true)
@@ -454,7 +454,7 @@ local function Handle(panel, k, shown)
         handle = CreateFrame("Button", "BoxerUIMapTab", UIParent)
         B.UnderWindows(handle)
         local back = handle:CreateTexture(nil, "BACKGROUND")
-        back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
+        back:SetAllPoints(); if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(back) end back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
         handle.line = handle:CreateTexture(nil, "OVERLAY")
         handle.line:SetPoint("TOPLEFT"); handle.line:SetPoint("BOTTOMLEFT"); handle.line:SetWidth(2)
         handle:SetScript("OnClick", function() B.DB().mapPinned = not B.DB().mapPinned; away = 0 end)
@@ -498,20 +498,21 @@ end
 local roff, raway, grip = 0, 0, nil
 local ON_ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
     "BoxerUIDurabilityButton", "BoxerUIFeedButton", "CubbyholeButton" }
+-- Two ways out of the way, one at a time: slide off the edge, or stay put and go faint (Fade.lua does that). Either switch
+-- puts the small tab on the panel, and the tab overrides them: pinned it fades, not pinned it slides. The switches follow.
 function B.RightTuckOn() return B.DB().rightTuck == true end
 function B.RightTuckOffset() return roff end
 function B.SetRightTuck(on)
     B.DB().rightTuck = on and true or false
-    if on then B.DB().rightPinned = false; B.DB().rightDim = false end
+    if on then B.DB().rightDim = false end
     raway = 0
 end
--- or it stays where it is and only goes faint (Fade.lua does that); the same tab pins it bright
 function B.RightDimOn() return B.DB().rightDim == true end
 function B.SetRightDim(on)
     B.DB().rightDim = on and true or false
-    if on then B.DB().rightPinned = false; B.DB().rightTuck = false end
+    if on then B.DB().rightTuck = false end
+    raway = 0
 end
-
 -- the mouse on the panel where it is, or at the edge it went into
 local function AtRight(w, h)
     if not GetCursorPosition then return false end
@@ -589,22 +590,25 @@ local function Grip(panel, shown)
         Dress(grip)
         -- the mouse counts a good way round it, so it need not be hit dead on
         if grip.SetHitRectInsets then grip:SetHitRectInsets(-10, -4, -10, -10) end
-        grip:SetScript("OnClick", function() B.DB().rightPinned = not B.DB().rightPinned; raway = 0 end)
+        grip:SetScript("OnClick", function(self)
+            if B.RightDimOn() then B.SetRightTuck(true) else B.SetRightDim(true) end
+            self.Paint(B.RightDimOn(), self.over)
+        end)
         grip:SetScript("OnEnter", function(self)
             self.over = true
-            self.Paint(B.DB().rightPinned, true)
+            self.Paint(B.RightDimOn(), true)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-            GameTooltip:AddLine(B.DB().rightPinned and "Pinned open. Click to let it tuck away." or "Click to pin it open.")
+            GameTooltip:AddLine(B.RightDimOn() and "Pinned: it stays and fades. Click to let it slide away." or "Click to pin it. Pinned, it stays put and fades.")
             GameTooltip:Show()
         end)
         grip:SetScript("OnLeave", function(self)
             self.over = false
-            self.Paint(B.DB().rightPinned, false)
+            self.Paint(B.RightDimOn(), false)
             if GameTooltip then GameTooltip:Hide() end
         end)
     end
-    grip.Paint(B.DB().rightPinned, grip.over)
+    grip.Paint(B.RightDimOn(), grip.over)
     grip:SetSize(16, 64)
     grip:ClearAllPoints()
     grip:SetPoint("RIGHT", panel, "LEFT", 0, 0)
@@ -622,7 +626,7 @@ function B.RightTuckStep(dt)
     local _, _, w, h = B.PanelRect("right")
     local far = w + 20          -- past the edge, glow and all
     local want = 0
-    if tuck and not B.DB().rightPinned and not B.touring then
+    if tuck and not B.touring then
         if AtRight(w, h) then
             raway = 0
             if B.PanelWake then B.PanelWake("right") end
@@ -1114,6 +1118,7 @@ local function Press(parent, label, w, h)
     b:SetSize(w, h or 28)
     b.edge = Paint(b:CreateTexture(nil, "BACKGROUND"), c[1], c[2], c[3], 0.5); b.edge:SetAllPoints()
     b.back = Paint(b:CreateTexture(nil, "BORDER"), 0.06, 0.11, 0.15); b.back:SetPoint("TOPLEFT", 1, -1); b.back:SetPoint("BOTTOMRIGHT", -1, 1)
+    if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(b.back, b.edge) end b.back:SetColorTexture(0.06, 0.11, 0.15, 1); b.edge:SetColorTexture(c[1], c[2], c[3], 0.5)
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.text:SetPoint("BOTTOM", 0, 8); b.text:SetText(label)
     b:SetScript("OnEnter", function() b.edge:SetColorTexture(c[1], c[2], c[3], 1) end)
@@ -1142,6 +1147,7 @@ function B.MapAsk()
         ask:SetFrameStrata("FULLSCREEN_DIALOG"); ask:EnableMouse(true)
         local edge = Paint(ask:CreateTexture(nil, "BACKGROUND", nil, -8), c[1], c[2], c[3], 0.7); edge:SetAllPoints()
         local back = Paint(ask:CreateTexture(nil, "BACKGROUND", nil, -7), 0.05, 0.07, 0.11, 0.98); back:SetPoint("TOPLEFT", 1, -1); back:SetPoint("BOTTOMRIGHT", -1, 1)
+        if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(back, edge) end back:SetColorTexture(0.05, 0.07, 0.11, 0.98); edge:SetColorTexture(c[1], c[2], c[3], 0.7)
         local icon = ask:CreateTexture(nil, "ARTWORK"); icon:SetSize(44, 44); icon:SetPoint("TOPLEFT", 16, -14)
         icon:SetTexture("Interface\\AddOns\\BoxerUI\\media\\icon")
         ask.head = ask:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); ask.head:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -4)

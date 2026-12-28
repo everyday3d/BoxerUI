@@ -96,7 +96,7 @@ local function Empty()
 end
 
 local function Panel(f)
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
     f:SetBackdropColor(0.04, 0.05, 0.08, 0.94)
     f:SetBackdropBorderColor(0.31, 0.82, 0.77, 0.9)
 end

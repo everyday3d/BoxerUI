@@ -51,7 +51,7 @@ addon.Look = {
     Panel = function(f) local g = G(); if g and g.Panel then pcall(g.Panel, f, 0, 0, 0, 0) end end,
     Backdrop = function(f, a)
         if f.SetBackdrop then
-            f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+            f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
             f:SetBackdropColor(0.06 * BoxerUITint[1], 0.09 * BoxerUITint[2], 0.14 * BoxerUITint[3], a or 0.95)
             f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7)
         end

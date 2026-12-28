@@ -9,7 +9,7 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 -- the popups by name: ours, and the ones the built-in modules open
 B.POPUPS = {
     "BoxerUIReport", "BoxerUI_ExtrasReport", "BoxerUIWhatsNew", "BoxerUIWelcome", "BoxerUIRanks", "BoxerUIOff", "BoxerUITagPop",
-    "BoxerUITags", "BoxerUIInfoMenu", "CubbyholeMenu", "ForeverLazy_LevelCard", "ForeverLazy_BankSlots", "ForeverLazyTossFrame",
+    "BoxerUITags", "BoxerUIInfoMenu", "BoxerUIBoneStashWindow", "BoxerUITalentShare", "BoxerUIMapAsk", "BoxerUICompareAsk", "CubbyholeMenu", "ForeverLazy_LevelCard", "ForeverLazy_BankSlots", "ForeverLazyTossFrame",
     "ForeverBagtasticCatName", "BoxerUIRideSet", "BragBookToast", "BoxerUI_SkillUp", "PillboxUFOptions",
 }
 
@@ -19,8 +19,25 @@ local function Glass(f)
         Mixin(f, BackdropTemplateMixin)
     end
     f:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.05 * BoxerUITint[2], 0.08 * BoxerUITint[3], 1)
+    f:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], 0.98)
     f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 1)
+end
+
+-- THE BoxerUI look, the one every window gets: the main window's dark glass, its rounded teal edge and the boxer faint in
+-- the bottom right. A new window calls this (or goes in B.WINDOWS / B.POPUPS below) and matches the rest by default.
+function B.Skin(f, mark)
+    if not f or f.boxerSkinned then return end
+    -- a window with secure buttons in it is left alone while the game has it locked
+    if f.IsProtected and f:IsProtected() and InCombatLockdown and InCombatLockdown() then return end
+    f.boxerSkinned = true
+    Glass(f)
+    if mark ~= false then
+        local m = f:CreateTexture(nil, "BORDER")
+        m:SetTexture(MEDIA .. "watermark")
+        m:SetSize(mark or 90, mark or 90); m:SetPoint("BOTTOMRIGHT", -6, 6)
+        m:SetVertexColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.06)
+    end
+    if f.HookScript then f:HookScript("OnShow", Glass) end
 end
 
 function B.Dress(f)
@@ -34,6 +51,7 @@ function B.Dress(f)
     end
     if f.boxerDressed then return end
     f.boxerDressed = true
+    f.boxerSkinned = true      -- a popup has the dog and his face of its own, below
     local dog = CreateFrame("Frame", nil, f)
     dog:SetSize(46, 46); dog:SetPoint("CENTER", f, "TOPLEFT", 6, -4)
     if dog.SetFrameLevel and f.GetFrameLevel then dog:SetFrameLevel((tonumber(f:GetFrameLevel()) or 1) + 8) end
@@ -51,6 +69,11 @@ function B.DressAll()
         local f = _G[name]
         if f and not f.boxerDressed then B.Dress(f) end
     end
+    for _, name in ipairs(B.WINDOWS or {}) do
+        local f = _G[name]
+        -- the main window and the group finder are drawn with the look already
+        if f and not f.boxerSkinned and name ~= "BoxerUIWindow" then B.Skin(f, 150) end
+    end
 end
 
 -- Every other window of the set, and ours. Two windows in the same layer at the same height draw through each other, so
@@ -58,7 +81,7 @@ end
 B.WINDOWS = {
     "BoxerUIWindow", "ForeverBagtasticFrame", "ForeverBagtasticFrame2", "ForeverLazy_Report", "ForeverLazy_Coach", "BragBook_Window",
     "BragBook_CardsWindow", "BragBook_OldWindow", "ForeverLazy_UrlBox", "GabbySpamWindow", "GabbyCopy", "GabbyTabEditor",
-    "BoxerUI_Window", "PillboxUFManaWindow",
+    "BoxerUI_Window", "PillboxUFManaWindow", "BoxerUITalents", "BragBook_Records",
 }
 
 function B.Front(f)
@@ -121,11 +144,11 @@ local TEAL = BoxerUIAccent
 
 function B.Card(parent, w, h)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
     f:SetBackdropColor(0.07 * BoxerUITint[1], 0.10 * BoxerUITint[2], 0.15 * BoxerUITint[3], 0.95); f:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.25)
     if w then f:SetSize(w, h) end
     f.stripe = f:CreateTexture(nil, "ARTWORK")
-    f.stripe:SetPoint("TOPLEFT", 1, -1); f.stripe:SetPoint("BOTTOMLEFT", 1, 1); f.stripe:SetWidth(3)
+    f.stripe:SetPoint("TOPLEFT", 3, -3); f.stripe:SetPoint("BOTTOMLEFT", 3, 3); f.stripe:SetWidth(3)
     f.stripe:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 0.9)
     return f
 end
@@ -179,6 +202,17 @@ end
 -- a flat glass button in place of the game's red one
 function B.GlassButton(b)
     Clear(b)
+    if Mixin and BackdropTemplateMixin then     -- rounded corners
+        Mixin(b, BackdropTemplateMixin)
+        b:SetBackdrop({ bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10,
+                        insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+        b:SetBackdropColor(0.09 * BoxerUITint[1], 0.17 * BoxerUITint[2], 0.23 * BoxerUITint[3], 0.96)
+        b:SetBackdropBorderColor(TEAL[1], TEAL[2], TEAL[3], 0.7)
+        local lit = b:CreateTexture(nil, "HIGHLIGHT")
+        lit:SetPoint("TOPLEFT", 2, -2); lit:SetPoint("BOTTOMRIGHT", -2, 2)
+        lit:SetColorTexture(TEAL[1], TEAL[2], TEAL[3], 0.22)
+        return
+    end
     local back = b:CreateTexture(nil, "BACKGROUND")
     back:SetPoint("TOPLEFT", 1, -1); back:SetPoint("BOTTOMRIGHT", -1, 1)
     back:SetColorTexture(0.09 * BoxerUITint[1], 0.17 * BoxerUITint[2], 0.23 * BoxerUITint[3], 0.96)

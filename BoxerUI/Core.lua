@@ -276,6 +276,9 @@ local function Command(msg)
     elseif cmd == "bars" and (rest or ""):match("^%s*import") then B.ImportDominos()
     elseif cmd == "bars" then B.SetBars(not B.BarsOn())
     elseif cmd == "plates" then B.SetPlates(not B.PlatesOn())
+    elseif cmd == "glow" then B.SetGlow(not B.GlowOn())
+    elseif cmd == "deaths" then B.DeathCommand(rest)
+    elseif cmd == "find" or cmd == "lfg" then B.Finder.Toggle()
     elseif cmd == "backup" then
         local ok, n = B.TakeBackup("latest")
         B.Print(ok and ("kept a newer copy of the settings of " .. n .. " addon(s)") or "could not keep a copy")
@@ -525,6 +528,8 @@ local function Command(msg)
     elseif cmd == "menu" then B.SetMenu(not B.MenuOn())
     elseif cmd == "chat" and rest and rest:match("^size%s+%d+") then B.Print("chat text size " .. B.ChatTextSize(tonumber(rest:match("%d+"))))
     elseif cmd == "dock" then B.Print("docked: " .. table.concat(B.DockAll(), ", "))
+    elseif cmd == "leftover" or cmd == "leftovers" then B.ShowLeftovers()
+    elseif cmd == "loot" or cmd == "rolls" then B.PlaceLootRolls()
     elseif B.ExtraCommand and cmd ~= "" and B.ExtraCommand(cmd, (msg or ""):match("^%s*%S+%s*(.*)$")) then return
     elseif B.Toggle then B.Toggle() end
 end

@@ -283,7 +283,164 @@ function B.SetPlates(on)
     if B.Refresh then B.Refresh() end
 end
 
+-- THREAT GLOW
+-- For tanks: a glow above and beside an enemy health bar (never under it, the cast bar is there), on the game plates or
+-- on ours. Green held, yellow slipping, orange going, red lost.
+local TANK_TREE = { WARRIOR = 3, PALADIN = 2, DRUID = 2 }        -- Protection, Protection, Feral
+local BEAR = { [5] = true, [8] = true }
+local glows, lit = {}, {}            -- game plate -> its glow; unit -> the glow that is showing
+local RINGS = { { 0, 4, 0.95 }, { 4, 3, 0.55 }, { 7, 3, 0.32 }, { 10, 4, 0.16 } }        -- out from the bar, thickness, strength
+
+-- the talent tree with most of my points, 1 to 3; nil when there is no telling
+local function MainTree()
+    local C = C_Traits
+    if not (C and C.GetConfigInfo and C_ClassTalents and C_ClassTalents.GetActiveConfigID) then return nil end
+    local ok, best = pcall(function()
+        local id = C_ClassTalents.GetActiveConfigID()
+        local tree = C.GetConfigInfo(id).treeIDs[1]
+        local groups = {}
+        for _, g in ipairs(C.GetGroupDisplayInfoByTreeID(tree)) do groups[#groups + 1] = g end
+        table.sort(groups, function(a, b) return (a.orderIndex or 0) < (b.orderIndex or 0) end)
+        local spent = {}
+        for _, node in ipairs(C.GetTreeNodes(tree)) do
+            local n = C.GetNodeInfo(id, node)
+            local ranks = n and (n.ranksPurchased or n.activeRank) or 0
+            for _, g in ipairs(ranks > 0 and n.groupIDs or {}) do spent[g] = (spent[g] or 0) + ranks end
+        end
+        local top, most = nil, 0
+        for i, g in ipairs(groups) do
+            if (spent[g.groupID] or 0) > most then top, most = i, spent[g.groupID] end
+        end
+        return top
+    end)
+    if ok then return best end
+end
+local tree, treeRead = nil, false
+
+-- a tank class that is tanking: the group's Tank role, or the tank talent tree (a druid must be in bear form too). With no
+-- talents to read, bear form or Defensive Stance says it
+function B.Tanking()
+    local class = UnitClass and select(2, UnitClass("player"))
+    if not TANK_TREE[class] then return false end
+    if UnitGroupRolesAssigned and Plain(UnitGroupRolesAssigned, "player") == "TANK" then return true end
+    local form = GetShapeshiftFormID and Plain(GetShapeshiftFormID)
+    if class == "DRUID" and not BEAR[form] then return false end
+    if not treeRead then tree, treeRead = MainTree(), true end
+    if tree then return tree == TANK_TREE[class] end
+    return BEAR[form] == true or form == 18
+end
+function B.TalentsChanged() treeRead = false end
+
+function B.GlowOn() return B.PlatesDB().glow == true end
+
+function B.GlowColor(unit)
+    if not (UnitAffectingCombat and Plain(UnitAffectingCombat, unit)) then return nil end
+    local status = Plain(UnitThreatSituation, "player", unit)
+    if not status then
+        -- never on its list: it still matters that it is on somebody of mine
+        local them = unit .. "target"
+        if not ((Plain(UnitInParty, them) or Plain(UnitInRaid, them)) and not Plain(UnitIsUnit, them, "player")) then return nil end
+        status = 0
+    end
+    if status >= 3 then return 0.2, 0.9, 0.4 elseif status == 2 then return 1, 0.85, 0.15
+    elseif status == 1 then return 1, 0.55, 0.1 end
+    return 1, 0.1, 0.1, true
+end
+
+local function MakeGlow(plate)
+    local f = CreateFrame("Frame", nil, plate)
+    f.parts = {}
+    for _, ring in ipairs(RINGS) do
+        local out, thick, strength = ring[1], ring[2], ring[3]
+        local reach = out + thick
+        local top, left, right = f:CreateTexture(nil, "BACKGROUND"), f:CreateTexture(nil, "BACKGROUND"), f:CreateTexture(nil, "BACKGROUND")
+        top:SetPoint("BOTTOMLEFT", f, "TOPLEFT", -reach, out); top:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", reach, out); top:SetHeight(thick)
+        left:SetPoint("TOPRIGHT", f, "TOPLEFT", -out, out); left:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", -out, 0); left:SetWidth(thick)
+        right:SetPoint("TOPLEFT", f, "TOPRIGHT", out, out); right:SetPoint("BOTTOMLEFT", f, "BOTTOMRIGHT", out, 0); right:SetWidth(thick)
+        for _, t in ipairs({ top, left, right }) do t.strength = strength; f.parts[#f.parts + 1] = t end
+    end
+    f:Hide()
+    return f
+end
+
+-- round the health bar that is showing: ours, else the game one, else about where it would be
+local function Fit(f, plate, unit)
+    local ours = byUnit[unit]
+    local uf = plate.UnitFrame
+    local bar = (ours and ours.health) or (uf and (uf.healthBar or uf.HealthBar))
+    if bar and f.round == bar then return end
+    f.round = bar
+    f:ClearAllPoints()
+    if bar and pcall(f.SetAllPoints, f, bar) then
+        local level = bar.GetFrameLevel and Plain(bar.GetFrameLevel, bar)
+        if level then f:SetFrameLevel(math.max(0, level - 1)) end
+        return
+    end
+    f:ClearAllPoints(); f:SetSize(W, H); f:SetPoint("CENTER", plate, "CENTER", 0, 0)
+end
+
+function B.PaintGlow(unit)
+    local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
+    if not plate or (plate.IsForbidden and plate:IsForbidden()) then return end
+    local r, g, b, alarm
+    if B.GlowOn() and B.Tanking() and Plain(UnitCanAttack, "player", unit) then r, g, b, alarm = B.GlowColor(unit) end
+    local f = glows[plate]
+    if not r then
+        if f then f:Hide() end
+        lit[unit] = nil
+        return
+    end
+    if not f then f = MakeGlow(plate); glows[plate] = f end
+    Fit(f, plate, unit)
+    for _, t in ipairs(f.parts) do t:SetColorTexture(r, g, b, t.strength) end
+    f.alarm = alarm
+    f:SetAlpha(1)
+    f:Show()
+    lit[unit] = f
+    return f
+end
+
+local function AllGlows()
+    if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+        local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+        if type(unit) == "string" and not Hidden(unit) then pcall(B.PaintGlow, unit) end
+    end
+end
+
+function B.SetGlow(on)
+    B.PlatesDB().glow = on and true or false
+    AllGlows()
+    B.Print(on and "enemy nameplates glow by threat while you are tanking" or "nameplate threat glow off")
+    if B.Refresh then B.Refresh() end
+end
+
+local function StartGlow()
+    local ev = CreateFrame("Frame")
+    for _, e in ipairs({ "NAME_PLATE_UNIT_REMOVED", "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+        pcall(ev.RegisterEvent, ev, e)
+    end
+    ev:SetScript("OnEvent", function(_, event, unit)
+        if event ~= "NAME_PLATE_UNIT_REMOVED" then B.TalentsChanged(); return end
+        lit[unit] = nil
+        local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
+        if plate and glows[plate] then glows[plate]:Hide() end
+    end)
+    -- threat moves without an event for every step: look a few times a second, and let a red one pulse
+    local since, clock = 0, 0
+    ev:SetScript("OnUpdate", function(_, dt)
+        since, clock = since + dt, clock + dt
+        local pulse = 0.65 + 0.35 * math.abs(math.sin(clock * 5))
+        for _, f in pairs(lit) do if f.alarm then f:SetAlpha(pulse) end end
+        if since < 0.2 then return end
+        since = 0
+        if B.GlowOn() then AllGlows() end
+    end)
+end
+-- THREAT GLOW END
+
 function B.StartPlates()
+    StartGlow()
     local ev = CreateFrame("Frame")
     for _, e in ipairs({ "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH",
         "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_NAME_UPDATE", "UNIT_FACTION", "PLAYER_REGEN_ENABLED",

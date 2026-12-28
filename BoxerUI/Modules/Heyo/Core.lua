@@ -385,6 +385,8 @@ local function OnWhisper(text, sender, guid)
     local d = addon.GetDB()
     local raw = sender   -- groups and invites are about the character; whisper-chat messages belong to the friend's chat
     sender = addon.Canon(sender)
+    -- BoxerUI's group finder keeps its own chatter: not saved here
+    if BoxerUIFinderChat and BoxerUIFinderChat(raw, Store.Chat(d, sender) ~= nil, true) then return end
     local key = Store.Key(sender)
     local c, m = Store.Add(d, sender, text, false, Now(), { class = ClassOf(guid) })
     if not c then return end
@@ -448,7 +450,9 @@ end
 
 local function OnSent(text, target)
     local d = addon.GetDB()
+    local raw = target
     target = addon.Canon(target)
+    if BoxerUIFinderChat and BoxerUIFinderChat(raw, Store.Chat(d, target) ~= nil) then return end
     local c = Store.Sent(d, target, text, Now())
     if not c then return end
     if addon.UI then addon.UI.Changed(Store.Key(target), true) end
@@ -806,6 +810,8 @@ local function OnAddon(prefix, msg, _, sender)
     if Who(sender) ~= Who(Me()) then Heard(sender) end
     local raw = sender   -- groups and invites are about the character; whisper-chat messages belong to the friend's chat
     sender = addon.Canon(sender)
+    -- BoxerUI's group finder keeps its own chatter: not saved here
+    if BoxerUIFinderChat and BoxerUIFinderChat(raw, Store.Chat(d, sender) ~= nil, true) then return end
     local key = Store.Key(sender)
     if key == "" or Store.Key(sender) == Me():lower() then return end
     local d = addon.GetDB()
@@ -1033,7 +1039,7 @@ local function FriendCheck()
         f:SetSize(640, 360); f:SetPoint("CENTER"); f:SetFrameStrata("FULLSCREEN_DIALOG")
         f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.055 * BoxerUITint[1], 0.065 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.99)
+        local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(bg) end bg:SetColorTexture(0.055 * BoxerUITint[1], 0.065 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.99)
         local x = CreateFrame("Button", nil, f, "UIPanelCloseButton"); x:SetPoint("TOPRIGHT", 0, 0)
         local e = CreateFrame("EditBox", nil, f)
         e:SetPoint("TOPLEFT", 14, -36); e:SetPoint("BOTTOMRIGHT", -14, 14)
@@ -1136,6 +1142,11 @@ local function Command(msg)
     if addon.UI then addon.UI.Open(msg) end
 end
 addon.Command = Command
+
+function HeyoHasChat(name)
+    local d = addon.GetDB()
+    return d ~= nil and Store.Chat(d, addon.Canon(name)) ~= nil
+end
 
 SLASH_HEYO1 = "/heyo"
 SLASH_HEYO2 = "/hey"

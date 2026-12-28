@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.20.0", title = "Who's a good boy", lines = {
+          "85 dog tags to fetch, sorted, with pictures and progress bars. Some are for being a very bad dog (/boxer tags).",
+          "I sniff out groups now! My own group finder is on the gear menu (/boxer find).",
+          "Run history, quest prep and more got a fresh groom. Tanks get frames and a glow.",
+          "Restart the game all the way for this one, please.",
+      } },
     { version = "1.19.0", title = "Up you go", lines = {
           "A green arrow by your face means your finished quests are enough to level. Go hand them in!",
           "The little handle on the right is fatter and tucks away with its panel.",
@@ -301,6 +307,7 @@ local function Button(parent, label, w, primary)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w, 30)
     b.back = b:CreateTexture(nil, "BACKGROUND"); b.back:SetAllPoints()
+    if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(b.back) end
     if primary then b.back:SetColorTexture(gold[1], gold[2], gold[3], 1) else b.back:SetColorTexture(0.10, 0.14, 0.20, 1) end
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     b.text:SetPoint("CENTER"); b.text:SetText(label)
@@ -361,7 +368,7 @@ function B.WhatsNew(which)
         card:SetSize(640, 440)
         card:SetPoint("CENTER", 0, 40)
         card:SetFrameStrata("FULLSCREEN_DIALOG"); card:SetToplevel(true)
-        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
         card:SetBackdropColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.11 * BoxerUITint[3], 0.98); card:SetBackdropBorderColor(teal[1], teal[2], teal[3], 0.7)
         card:EnableMouse(true); card:SetMovable(true); card:RegisterForDrag("LeftButton")
         card:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -370,7 +377,7 @@ function B.WhatsNew(which)
 
         local close = CreateFrame("Button", nil, card)
         close:SetSize(26, 26); close:SetPoint("TOPRIGHT", -12, -12)
-        close.back = close:CreateTexture(nil, "BACKGROUND"); close.back:SetAllPoints(); close.back:SetColorTexture(0.10, 0.14, 0.20, 1)
+        close.back = close:CreateTexture(nil, "BACKGROUND"); close.back:SetAllPoints(); if EverydayKit and EverydayKit.Soften then EverydayKit.Soften(close.back) end close.back:SetColorTexture(0.10, 0.14, 0.20, 1)
         close.x = close:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); close.x:SetPoint("CENTER"); close.x:SetText("x")
         close:SetScript("OnClick", function() card:Hide() end)
 

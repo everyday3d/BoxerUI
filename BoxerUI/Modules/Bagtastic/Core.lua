@@ -74,9 +74,9 @@ function addon.GetRoot() if db then return BagtasticDB end end       -- what eac
 
 local QUIET = "Another of our addons is installed, so its own bags are in charge (/boxer bags). Bagtastic is staying out of the way."
 local OLD = "LazyBags is still installed, and it is now Bagtastic. Remove the LazyBags folder from your AddOns folder (your settings come with you), then /reload."
-local HELP = "/bt opens your bags. Also: /bt replace on|off, cols <n>, scale <n>, reset, cat, has <item>, keep <item>, sellgray on|off, toss, fastloot on|off, bankslots, version, options"
+local HELP = "/bt opens your bags. Also: /bt replace on|off, cols <n>, scale <n>, reset, cat, has <item>, keep <item>, sellgray on|off, toss, leftover, fastloot on|off, bankslots, version, options"
 local WINDOW = { replace = true, cols = true, scale = true, reset = true, debug = true, cat = true }
-local PASSED_ON = { has = true, inventory = true, keep = true, sellgray = true, sellgrey = true, toss = true, fastloot = true, bankslots = true, version = true, arrow = true }
+local PASSED_ON = { has = true, inventory = true, keep = true, sellgray = true, sellgrey = true, toss = true, leftover = true, leftovers = true, fastloot = true, bankslots = true, version = true, arrow = true }
 
 local function Command(msg)
     -- not through Reword: this one really does mean BoxerUI's command

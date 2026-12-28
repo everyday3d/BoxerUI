@@ -243,7 +243,7 @@ end
 -- The question before a new name
 --------------------------------------------------------------------------------
 local function Glass(f)
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
     f:SetBackdropColor(0.04, 0.04, 0.06, 0.96)
     f:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.9)
     local fill = f:CreateTexture(nil, "BACKGROUND", nil, -7)       -- a fill of our own, whatever the skin does to backdrops
