@@ -618,6 +618,7 @@ function addon.Toast(lines)
     toast.title:SetText("NEW RECORD!")
     toast.body:SetText(table.concat(lines, "\n"))
     toast:SetHeight(52 + 20 * #lines)
+    if _G.PillboxSparkle then _G.PillboxSparkle(toast, "record") end      -- drifting stars, with Pillbox frames about
     toast.left = 6
     toast:SetAlpha(1)
     toast:Show()

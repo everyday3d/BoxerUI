@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.23.0", title = "Party time, you leveled!", lines = {
+          "Your level up card throws a party now: rays, confetti, running lights, the works. It shows the money too.",
+          "Breath, fatigue, feign death and flights got new bars with moving art.",
+          "Bubbles in your mana, embers in your rage, sparks on your energy.",
+          "Restart the game all the way for this one, please.",
+      } },
     { version = "1.22.0", title = "Watch me fetch that spell", lines = {
           "New cast bar! Every spell you cast or channel has its own look, moving art and all. All nine classes.",
           "Drag it off your frame to have it big, on its own, with the spell's picture.",
