@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.22.0", title = "Watch me fetch that spell", lines = {
+          "New cast bar! Every spell you cast or channel has its own look, moving art and all. All nine classes.",
+          "Drag it off your frame to have it big, on its own, with the spell's picture.",
+          "Not your thing? There's a switch for the plain bar.",
+          "Restart the game all the way for this one, please.",
+      } },
     { version = "1.21.2", title = "One meter is plenty", lines = {
           "Got Forever Lazy and Details? Only Details counts the damage now. No more two meters fighting over one stick.",
       } },
