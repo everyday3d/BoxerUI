@@ -5,6 +5,9 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.21.2", title = "One meter is plenty", lines = {
+          "Got Forever Lazy and Details? Only Details counts the damage now. No more two meters fighting over one stick.",
+      } },
     { version = "1.21.1", title = "Fetch that fight", lines = {
           "The Fight and All buttons on the Details panel work again. Good buttons.",
       } },

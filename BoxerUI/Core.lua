@@ -101,6 +101,8 @@ function B.ModuleStandalone(name) return One(name) end
 -- BoxerUI comes first when Forever Lazy is installed too: Forever Lazy loads after it and asks this, and leaves that part to us
 function _G.BoxerUIOwns(key)
     if key == "bars" then return B.BarsOn ~= nil and B.BarsOn() or false end
+    -- with Details! installed our meter stays out and Details has the job: Forever Lazy's meter stays out as well
+    if key == "deepster" and B.detailsCarries then return true end
     return B.embedded[key] == true
 end
 -- called at the top of every file of a built-in module: true = this copy stays out

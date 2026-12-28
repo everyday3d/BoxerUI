@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.21.2
+
+### Fixed
+- With Forever Lazy and Details both installed, Forever Lazy's own damage meter no longer shows up beside Details.
+
 ## 1.21.1
 
 ### Fixed
