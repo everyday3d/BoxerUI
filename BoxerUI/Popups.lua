@@ -355,7 +355,7 @@ function B.Modern(frame, depth)
     -- any panel, row or card still on the game's backdrop gets the round corners too
     if EverydayRound and not frame.roundKit and frame.GetBackdrop then
         local back = frame:GetBackdrop()
-        if back and back.bgFile then pcall(EverydayRound, frame, depth == 0 and 16 or 10) end
+        if back and back.bgFile and back.bgFile ~= "" then pcall(EverydayRound, frame, depth == 0 and 16 or 10) end
     end
     if not frame.boxerSkinned and not frame.tile or frame:GetObjectType() == "ScrollFrame" then
         pcall(ModernOne, frame, frame:GetObjectType())

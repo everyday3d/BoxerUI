@@ -952,13 +952,15 @@ local function Footer(panel, open)
     footer:SetAlpha(panel.GetAlpha and panel:GetAlpha() or 1)
     footer:Show()
 end
-local function Words(panel, open)
+local hushed = false      -- the game's zone header and clock over the map are put out of sight
+local function Words(panel, open, low)          -- low: the map lives down here, so nothing of it belongs in the corner
     local c = _G.MinimapCluster
     for _, f in pairs({ a = c and c.BorderTop, b = (c and c.ZoneTextButton) or _G.MinimapZoneTextButton, d = _G.TimeManagerClockButton }) do
         if f.SetAlpha then
-            if open then f:SetAlpha(0) elseif words and words:IsShown() and not B.MapPanelOn() then f:SetAlpha(1) end
+            if low then f:SetAlpha(0) elseif hushed and not B.MapPanelOn() then f:SetAlpha(1) end
         end
     end
+    hushed = low and true or false
     Footer(panel, open)
     if not open then if words then words:Hide() end return end
     -- the bar: the zone's name on the left and the time on the right, where you stand underneath, and word of new mail
@@ -1074,7 +1076,7 @@ function B.MapTabStep()
         end
     end
     Tab(panel, true)
-    Words(panel, B.MapTabOpen())
+    Words(panel, B.MapTabOpen(), true)
     IconRow(panel, B.MapTabOpen())
     B.DB().mapDiag = nil
     if B.MapLowButtons then B.MapLowButtons() end

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.23.1
+
+### Fixed
+- Cast bar art is no longer cut off at the top and bottom, on every spell. The bar is a little taller.
+- The death log card no longer shows as a blank white box.
+- The game's own bag no longer flashes on screen before ours when you press B.
+- Details! no longer stays on screen when the lower right panel is slid away after a reload.
+- The zone name is no longer left in the top corner when your map is in the lower right panel.
+
 ## 1.23.0
 
 Fully quit and restart the game after updating (there are new files).

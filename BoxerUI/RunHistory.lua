@@ -933,6 +933,7 @@ local function Big()
     rim:SetColorTexture(0.12, 0.02, 0.02, 1); Round(c, rim)
     c.icon = c:CreateTexture(nil, "OVERLAY"); c.icon:SetSize(64, 64); c.icon:SetPoint("CENTER", ring, "CENTER", 0, 0); Round(c, c.icon)
     local gold = CreateFrame("Frame", nil, c, "BackdropTemplate")
+    gold.roundKit = true          -- an edge only: never to be given a ground, which would cover the whole card
     gold:SetAllPoints()
     gold:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14 })
     gold:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.85)

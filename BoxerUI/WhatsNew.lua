@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.23.1", title = "I chewed those bugs up", lines = {
+          "Cast bar pictures show whole now, no more chopped off tops.",
+          "Death log card isn't a big white square anymore, and the game's bag doesn't flash when you press B.",
+          "Details slides away with the panel, and the zone name stopped hanging about in the corner.",
+      } },
     { version = "1.23.0", title = "Party time, you leveled!", lines = {
           "Your level up card throws a party now: rays, confetti, running lights, the works. It shows the money too.",
           "Breath, fatigue, feign death and flights got new bars with moving art.",

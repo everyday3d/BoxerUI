@@ -346,6 +346,10 @@ function B.PinDetails()
     if not (f and f.GetLeft) then return false end
     B.detailsDocked = true
     if InCombatLockdown and InCombatLockdown() then return false end
+    -- its window is set to stay on screen: with the panel already slid away (after a reload) it stopped at the edge
+    for _, out in ipairs({ f, _G.DetailsRowFrame1 }) do
+        if out and out.SetClampedToScreen then out:SetClampedToScreen(false) end
+    end
     local x, y, w, h = B.PanelRect("right")
     local top = win.toolbar_side ~= 2
     x, y = x + 14, y + 14 + (top and 0 or TITLE)
