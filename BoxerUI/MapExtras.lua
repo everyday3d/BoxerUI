@@ -532,27 +532,80 @@ local function Move(panel)
     if B.MapLowOn and B.MapLowOn() and B.MapTabStep then pcall(B.MapTabStep) end
 end
 
+-- the handle's look: a glass pill with a thin lit edge and an arrow (a dot once pinned)
+local function Pill(f, layer, w, h, inset)
+    local parts = {}
+    for i, point in ipairs({ "TOP", "BOTTOM" }) do
+        local t = f:CreateTexture(nil, layer)
+        t:SetSize(w - inset * 2, w - inset * 2)
+        t:SetPoint(point, f, point, 0, i == 1 and -inset or inset)
+        if f.CreateMaskTexture then
+            local m = f:CreateMaskTexture()
+            m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            m:SetAllPoints(t)
+            t:AddMaskTexture(m)
+        end
+        parts[i] = t
+    end
+    local mid = f:CreateTexture(nil, layer)
+    mid:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -w / 2)
+    mid:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -inset, w / 2)
+    parts[3] = mid
+    return function(r, g, b, a) for _, t in ipairs(parts) do t:SetColorTexture(r, g, b, a) end end
+end
+
+local function Dress(f)
+    local edge = Pill(f, "BACKGROUND", 16, 64, 0)
+    local glass = Pill(f, "BORDER", 16, 64, 1.5)
+    local arrow = {}
+    for i, turn in ipairs({ -0.75, 0.75 }) do                    -- two strokes that meet on the right: >
+        local t = f:CreateTexture(nil, "OVERLAY")
+        t:SetSize(8, 2)
+        t:SetPoint("CENTER", f, "CENTER", 0, i == 1 and 2.5 or -2.5)
+        if t.SetRotation then t:SetRotation(turn) end
+        arrow[i] = t
+    end
+    local dot = f:CreateTexture(nil, "OVERLAY")
+    dot:SetSize(7, 7); dot:SetPoint("CENTER")
+    if f.CreateMaskTexture then
+        local m = f:CreateMaskTexture()
+        m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        m:SetAllPoints(dot); dot:AddMaskTexture(m)
+    end
+    function f.Paint(pinned, hover)
+        local c = BoxerUIAccent
+        edge(c[1], c[2], c[3], (hover and 1) or (pinned and 0.9) or 0.45)
+        glass(0.05, 0.08, 0.13, 0.96)
+        for _, t in ipairs(arrow) do t:SetColorTexture(c[1], c[2], c[3], hover and 1 or 0.85); t:SetShown(not pinned) end
+        dot:SetColorTexture(c[1], c[2], c[3], 1); dot:SetShown(pinned and true or false)
+    end
+end
+
 local function Grip(panel, shown)
     if not shown then if grip then grip:Hide() end return end
     if not grip then
         grip = CreateFrame("Button", "BoxerUIRightTuckTab", UIParent)
         B.UnderWindows(grip)
-        local back = grip:CreateTexture(nil, "BACKGROUND")
-        back:SetAllPoints(); back:SetColorTexture(0.04, 0.05, 0.09, 0.93)
-        grip.line = grip:CreateTexture(nil, "OVERLAY")
-        grip.line:SetPoint("TOPLEFT"); grip.line:SetPoint("BOTTOMLEFT"); grip.line:SetWidth(2)
+        Dress(grip)
+        -- the mouse counts a good way round it, so it need not be hit dead on
+        if grip.SetHitRectInsets then grip:SetHitRectInsets(-10, -4, -10, -10) end
         grip:SetScript("OnClick", function() B.DB().rightPinned = not B.DB().rightPinned; raway = 0 end)
         grip:SetScript("OnEnter", function(self)
+            self.over = true
+            self.Paint(B.DB().rightPinned, true)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:AddLine(B.DB().rightPinned and "Pinned open. Click to let it tuck away." or "Click to pin it open.")
             GameTooltip:Show()
         end)
-        grip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        grip:SetScript("OnLeave", function(self)
+            self.over = false
+            self.Paint(B.DB().rightPinned, false)
+            if GameTooltip then GameTooltip:Hide() end
+        end)
     end
-    local c = BoxerUIAccent
-    grip.line:SetColorTexture(c[1], c[2], c[3], B.DB().rightPinned and 1 or 0.55)
-    grip:SetSize(9, 48)
+    grip.Paint(B.DB().rightPinned, grip.over)
+    grip:SetSize(16, 64)
     grip:ClearAllPoints()
     grip:SetPoint("RIGHT", panel, "LEFT", 0, 0)
     grip:Show()
@@ -562,7 +615,8 @@ function B.RightTuckStep(dt)
     local panel = _G.BoxerUIRightPanel
     local live = panel and panel.IsShown and panel:IsShown() and B.PanelRect and true or false
     local tuck = live and B.RightTuckOn()
-    Grip(panel, tuck or (live and B.RightDimOn()))
+    -- gone with the panel once that has slid away (the corner itself brings it back)
+    Grip(panel, (tuck and roff < 20) or (live and B.RightDimOn()))
     if not live or (not tuck and roff == 0) then return end
     if InCombatLockdown and InCombatLockdown() then return end
     local _, _, w, h = B.PanelRect("right")

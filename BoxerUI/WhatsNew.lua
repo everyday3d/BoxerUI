@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.19.0", title = "Up you go", lines = {
+          "A green arrow by your face means your finished quests are enough to level. Go hand them in!",
+          "The little handle on the right is fatter and tucks away with its panel.",
+          "No more flickering dungeon map, and no more flight path flags following you across the world.",
+      } },
     { version = "1.18.0", title = "Buried it", lines = {
           "Errors popping up? I bury them now. A tiny counter tells you there is something to dig up (/bones).",
           "Right-click a friend for the menu, Ctrl + right-click to shake off a curse. Click the food bowl to switch feeding off and on, and I let the pack know.",

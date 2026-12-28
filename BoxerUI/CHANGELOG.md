@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.19.0
+
+### New
+- A green arrow on your portrait when your finished quests hold enough experience for the next level. Switch it off in the unit frame options.
+
+### Changed
+- The handle on the lower right panel is bigger, rounded and easier to click. It goes faint with the panel and leaves when the panel slides away.
+
+### Fixed
+- A dungeon route map on the lower right panel flickered while the panel was dimmed.
+- A flight path pin stayed on the compass after you left its zone. It now goes, and also once you learn the path.
+- Bone Stash keeps more of where an error happened when the game hides it.
+
 ## 1.18.0
 
 ### New

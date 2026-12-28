@@ -93,6 +93,25 @@ function B.FlightMissing()
     return out, map
 end
 
+-- a flight path's pin on the compass is for its own zone: gone once you are in another, or have learned it. A city is a
+-- zone of its own inside the one the path is named for, so the name counts too
+local PIN = "^Flight path: (.+)$"
+function B.FlightUnpin()
+    local map, zone = Zone()
+    local tn = ns.mods and ns.mods.TrueNorth
+    local addon = tn and tn.addon
+    if not (map and addon and addon.Pins and addon.GetDB) then return end
+    local known, gone = Mine().known, {}
+    for _, pin in ipairs(addon.GetDB().pins or {}) do
+        local name = type(pin.name) == "string" and pin.name:match(PIN)
+        if name then
+            local here = pin.map == map or (name:find(", ", 1, true) and InZone(name, zone))
+            if known[name] or not here then gone[#gone + 1] = pin end
+        end
+    end
+    for _, pin in ipairs(gone) do addon.Pins.Remove(pin, true) end
+end
+
 -- a flight master's map is up: what it lets me fly to is what I know
 function B.FlightScan()
     if not (NumTaxiNodes and TaxiNodeName and TaxiNodeGetType) then return end
@@ -104,6 +123,7 @@ function B.FlightScan()
     local land = Continent(Zone())
     if any and land then mine.seen[land] = true end
     if box and box:IsShown() and #B.FlightMissing() == 0 then box:Hide() end
+    B.FlightUnpin()
 end
 
 -- "New flight path discovered!": it is the one I'm standing next to
@@ -116,6 +136,7 @@ function B.FlightLearned()
     end
     if best then Mine().known[best.name] = true end
     if box then box:Hide() end
+    B.FlightUnpin()
 end
 
 local function Box()
@@ -148,6 +169,7 @@ local function Box()
 end
 
 function B.FlightCheck()
+    B.FlightUnpin()
     if not B.FlightAlertOn() then return end
     if (InCombatLockdown and InCombatLockdown()) or (IsInInstance and IsInInstance())
         or (UnitOnTaxi and UnitOnTaxi("player")) then return end

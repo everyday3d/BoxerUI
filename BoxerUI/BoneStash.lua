@@ -29,6 +29,22 @@ local function Show()
     button:SetShown(n > 0 and not off)
 end
 
+-- where an error happened. In a fight the game can hide the whole trail: then each step is asked for on its own, and the
+-- ones it will tell are kept
+local function Trail(level)
+    if not debugstack then return "" end
+    local all = debugstack(level + 1)
+    if not Secret(all) and all ~= "" then return all end
+    local out = {}
+    for i = level + 1, level + 12 do
+        local ok, line = pcall(debugstack, i, 1, 0)
+        if ok and not Secret(line) and type(line) == "string" and line ~= "" then out[#out + 1] = (line:gsub("\n+$", "")) end
+    end
+    if #out == 0 then out[1] = "(the game hid where this happened)" end
+    if InCombatLockdown and InCombatLockdown() then out[#out + 1] = "(in combat)" end
+    return table.concat(out, "\n")
+end
+
 local function Keep(message, stack)
     if busy or off then return end
     busy = true
@@ -38,6 +54,7 @@ local function Keep(message, stack)
         for _, e in ipairs(errors) do
             if e.message == message then
                 e.count, e.last = e.count + 1, now
+                if (e.stack or "") == "" and not Secret(stack) then e.stack = stack end
                 return
             end
         end
@@ -49,7 +66,7 @@ local function Keep(message, stack)
 end
 
 local function Handler(message)
-    Keep(message, debugstack and debugstack(3) or "")
+    Keep(message, Trail(3))
 end
 local function Install()
     if not seterrorhandler then return end
@@ -167,7 +184,7 @@ frame:SetScript("OnEvent", function(_, event, a, b)
     elseif event == "PLAYER_LOGIN" then
         if not off then Install() end          -- again, in case something took the handler while loading
     else
-        Keep(event .. ": " .. tostring(a) .. " " .. tostring(b), debugstack and debugstack(2) or "")
+        Keep(event .. ": " .. tostring(a) .. " " .. tostring(b), Trail(2))
     end
 end)
 

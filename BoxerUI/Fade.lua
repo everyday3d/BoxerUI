@@ -32,6 +32,7 @@ local function Parts(key)
     if key == "right" then
         for _, n in ipairs({ "BoxerUIBagButton", "BoxerUIMenuButton", "BoxerUI_Button",
             "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton", "BoxerUIFeedButton" }) do list[#list + 1] = _G[n] end
+        list[#list + 1] = _G.BoxerUIRightTuckTab          -- the little handle goes faint with the panel
         if B.MapLowOn and B.MapLowOn() and _G.CubbyholeButton then list[#list + 1] = _G.CubbyholeButton end
         if B.meterWindow and not (B.MapTabOpen and B.MapTabOpen()) then list[#list + 1] = B.meterWindow end
         if B.detailsDocked then
@@ -76,7 +77,22 @@ local function Over(key)
     if theirs and theirs.IsShown and theirs:IsShown() and Inside(theirs) then return true end
     return false
 end
+-- A dungeon's route map (Forever Dungeon Routes) sets its own see-through level ten times a second. Dimmed with the panel
+-- it flickered between theirs and ours, so while the panel is dim ours is put back right after theirs.
+local held, holding = nil, false
+local function Hold(f)
+    if not (f and hooksecurefunc) or held == f then return end
+    held = f
+    hooksecurefunc(f, "SetAlpha", function(me)
+        if holding or shade.right >= 1 or not (B.RoutesDocked and B.MapTabOpen and B.MapTabOpen()) then return end
+        holding = true
+        me:SetAlpha(shade.right)
+        holding = false
+    end)
+end
+
 local function Apply(key, a)
+    if key == "right" and B.RoutesDocked then Hold(_G.ForeverDungeonRoutesMini) end
     local p = Panel(key)
     if p and p.SetAlpha then p:SetAlpha(a) end
     for _, f in ipairs(Parts(key)) do if f and f.SetAlpha then pcall(f.SetAlpha, f, a) end end
