@@ -6,6 +6,10 @@ Hi!! Hi hi hi. I'm a boxer, and I've rearranged your screen. Everything has a sp
 
 Fifteen of our addons come in one box, wearing one matching glass coat. Tick the ones you want, type /reload, and good boy.
 
+## New in 1.25.0
+
+- **Roll the credits.** A Credits page that scrolls like the end of a film: `/boxer credits`.
+
 ## New in 1.24.0
 
 - **Every profession has its own cast bar.** Hammer and sparks for smithing, a bubbling flask for alchemy, brass gears for engineering, a knife on the pelt for skinning, and more.

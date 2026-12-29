@@ -356,7 +356,7 @@ local function Build()
         local f = Own(extra.key, extra.label, extra.about, function(f) extra.build(f, Tip) end)
         f.icon, f.refresh = extra.icon, extra.refresh
         -- search is reached by typing in the box, not from a list
-        if extra.key == "theme" then f.group = "general" elseif extra.key ~= "search" then f.group = "journal" end
+        if extra.key == "theme" or extra.key == "credits" then f.group = "general" elseif extra.key ~= "search" then f.group = "journal" end
     end
 
     -- what's new, opened from the home page (not on any list: Back returns there)

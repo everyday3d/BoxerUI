@@ -70,6 +70,7 @@ function B.Menu(anchor)
         root:CreateCheckbox("Layout mode (move the frames)", function() return B.DB().layout end, function() B.SetLayout(not B.DB().layout) end)
         root:CreateCheckbox("Quick keybind", function() return B.KeyBindOn() end, function() B.SetKeyBind(not B.KeyBindOn()) end)
         root:CreateButton("What's new", function() if B.WhatsNew then B.WhatsNew() end end)
+        root:CreateButton("Credits", function() B.OpenPage("credits") end)
         root:CreateButton("Tour", function() if B.Welcome then B.Welcome() end end)
     end)
 end

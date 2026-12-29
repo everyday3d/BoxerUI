@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.25.0
+
+Fully quit and restart the game after updating (there is a new file).
+
+### New
+- A Credits page that rolls like the end of a film: /boxer credits, the dog's menu, or beside Theme in the window.
+- The licence notice for the range colouring code now travels with the addon (media\CREDITS.txt).
+
 ## 1.24.0
 
 Fully quit and restart the game after updating (there are new files).

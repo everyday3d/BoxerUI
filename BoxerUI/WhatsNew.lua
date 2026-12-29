@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.25.0", title = "Roll the credits", lines = {
+          "There's a Credits page now, rolling like the end of a film. Type /boxer credits.",
+          "Everyone whose sticks I picked up gets their name up there. Restart the game all the way for this one.",
+      } },
+
     { version = "1.24.0", title = "New tricks, all of them", lines = {
           "Every profession has its own cast bar now. I like the skinning one. Smells great.",
           "Level up and I fetch the new spells you can learn, with the price.",
