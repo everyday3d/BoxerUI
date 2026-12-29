@@ -386,9 +386,10 @@ function B.RoutesDock()
             if _G.Minimap then _G.Minimap:SetAlpha(1) end
         end
         B.RoutesParked = true
-        local _, to = mini:GetPoint(1)
-        if to ~= UIParent or mini.boxerK ~= "away" then
-            mini.boxerK = "away"
+        -- their own place for it is on the screen too, so what it hangs from says nothing: they put it back on entering
+        -- a dungeon, and it stood in the middle of the screen
+        local _, to, corner, x = mini:GetPoint(1)
+        if to ~= UIParent or corner ~= "BOTTOMRIGHT" or x ~= 2000 then
             if mini.SetClampedToScreen then mini:SetClampedToScreen(false) end
             mini:ClearAllPoints()
             mini:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 2000, -2000)

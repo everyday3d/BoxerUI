@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.23.2
+
+### Fixed
+- With no target, helpful spells on the action bars now go on you.
+- The dungeon route map no longer lands in the middle of the screen when you enter a dungeon with the damage meter up.
+
 ## 1.23.1
 
 ### Fixed

@@ -5,6 +5,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.23.2", title = "Stay! Good map.", lines = {
+          "No target? Your helpful spells on the bars go on you now, not on whoever you sniffed last.",
+          "The dungeon map doesn't jump into the middle of your screen when you walk in with the meter up.",
+      } },
     { version = "1.23.1", title = "I chewed those bugs up", lines = {
           "Cast bar pictures show whole now, no more chopped off tops.",
           "Death log card isn't a big white square anymore, and the game's bag doesn't flash when you press B.",
