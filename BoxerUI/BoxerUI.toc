@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BoxerUI
 ## Notes: WOOF! Your whole screen in one glass look, fetched by one very good boxer. One window for every part, and a layout mode to nose things around.
-## Version: 1.23.2
+## Version: 1.24.0
 ## Author: everyday3d
 ## License: GPL-3.0-or-later
 ## SavedVariables: BoxerUIDB, GlassSkinDB, DeepsterDB, PillboxUFDB, GabbyDB, BagtasticDB, LazyBagsDB, TippleDB, LibTippleDB, CubbyholeDB, TrueNorthDB, SkillbenchDB, BragBookDB, PallyativeDB, HeyoDB, LazyShamanDB, LazyRiderDB
@@ -68,6 +68,7 @@ Modules\PillboxUF\Face.lua
 Modules\PillboxUF\Raid.lua
 Modules\PillboxUF\Units.lua
 Modules\PillboxUF\CastLooks.lua
+Modules\PillboxUF\CraftLooks.lua
 Modules\PillboxUF\BarArt.lua
 Modules\PillboxUF\Kick.lua
 Modules\PillboxUF\Swing.lua
@@ -189,6 +190,10 @@ Finder.lua
 Glows.lua
 Macros.lua
 Sheep.lua
+LootSkin.lua
+ScreenWarn.lua
+SpellData.lua
+NewSpells.lua
 SleepBag.lua
 QuestPrep.lua
 KeyChart.lua

@@ -6,6 +6,14 @@ Hi!! Hi hi hi. I'm a boxer, and I've rearranged your screen. Everything has a sp
 
 Fifteen of our addons come in one box, wearing one matching glass coat. Tick the ones you want, type /reload, and good boy.
 
+## New in 1.24.0
+
+- **Every profession has its own cast bar.** Hammer and sparks for smithing, a bubbling flask for alchemy, brass gears for engineering, a knife on the pelt for skinning, and more.
+- **Ding, and see what you get.** The level-up card shows the new class spells and what they cost. Spell list from What's Training (Sveng) by way of FT - Forever Trainer (Loïc Dupong), both MIT.
+- **A loot window worth digging for,** with every item edged in its quality colour.
+- **Cracking glass when you're hurt, bubbles when your mana runs dry.** Off until you switch them on.
+- **A sheep timer made of wool,** for mages.
+
 ## 🦴 What's in my toy box
 
 **Two big glass beds along the bottom.** Chat curls up in the left one. The damage meter flops in the right one. The Questie quest tracker naps under the minimap. When nothing's going on they doze off. Wiggle your mouse, get a whisper or start a fight and they're UP. I'm UP.

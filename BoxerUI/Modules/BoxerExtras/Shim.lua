@@ -510,6 +510,8 @@ function addon.DressLevelCard(f, card, rows)
     addon.LevelBar(f, card)
     local more = addon.MountBar(f, card)
     if more > 0 then f:SetHeight(300 + math.max(0, #rows - 5) * 18 + more) end
+    -- what the new level teaches hangs under the card (NewSpells.lua); a card read mid-level looks one ahead
+    if B.NewSpellStrip then pcall(B.NewSpellStrip, f, card.done and card.level or card.level + 1) end
     if addon.Milestone(f, card) then
         local top = card.level == 60
         addon.Biscuits(f, top and 160 or 96, top and 5 or 3)

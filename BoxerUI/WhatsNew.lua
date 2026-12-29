@@ -5,6 +5,13 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.24.0", title = "New tricks, all of them", lines = {
+          "Every profession has its own cast bar now. I like the skinning one. Smells great.",
+          "Level up and I fetch the new spells you can learn, with the price.",
+          "Fancy loot window, a woolly sheep timer, and rested XP you can actually see.",
+          "Cracking glass and mana bubbles too! They're off till you switch them on (Bottom panels, Screen dressing).",
+          "Restart the game all the way for this one, please.",
+      } },
     { version = "1.23.2", title = "Stay! Good map.", lines = {
           "No target? Your helpful spells on the bars go on you now, not on whoever you sniffed last.",
           "The dungeon map doesn't jump into the middle of your screen when you walk in with the meter up.",

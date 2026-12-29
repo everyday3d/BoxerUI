@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.24.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- Every profession has its own cast bar: smithing, alchemy, cooking, tailoring, engineering, mining, herbalism, skinning, leatherworking, enchanting, first aid and fishing.
+- The level-up card shows the new class spells that level brings and what they cost. Spell list from What's Training (Sveng) by way of FT - Forever Trainer (Loïc Dupong), both MIT.
+- A fancier loot window, on by default (Bottom panels page, Screen dressing).
+- Cracking glass at low health and rising bubbles at low mana. Both are off until you switch them on.
+- The sheep timer is made of wool and unravels as your Polymorph runs out.
+
+### Changed
+- Rested XP on the player frame's XP ring and strip is easier to tell from the XP you have.
+
 ## 1.23.2
 
 ### Fixed

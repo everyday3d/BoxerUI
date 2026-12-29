@@ -26,16 +26,38 @@ end
 function B.SetSheep(on) B.DB().sheep = on and true or false; if not on then Stop() end end
 function B.SetSheepCall(on) B.DB().sheepCall = on and true or false end
 
+-- the fleece starts at WOOL_X and unravels from the right into the ball at BALL_X
+local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\sheep_"
+local WOOL_X, WOOL_W, BALL_X = 40, 162, 220
+
+local function Picture(parent, name, layer, sub, w, h, x)
+    local t = parent:CreateTexture(nil, layer, nil, sub)
+    t:SetTexture(MEDIA .. name); t:SetSize(w, h)
+    t:SetPoint("LEFT", parent, "LEFT", x, 0)
+    return t
+end
+
 local function Bar()
     if bar then return bar end
-    bar = CreateFrame("Frame", "BoxerUISheepBar", UIParent, "BackdropTemplate")
-    bar:SetSize(170, 16)
+    bar = CreateFrame("Frame", "BoxerUISheepBar", UIParent)
+    bar:SetSize(240, 40)
     local at = B.DB().sheepAt
     if at then bar:SetPoint(at[1], UIParent, at[1], at[2], at[3]) else bar:SetPoint("TOP", UIParent, "TOP", 0, -130) end
-    bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    bar:SetBackdropColor(0.05 * BoxerUITint[1], 0.08 * BoxerUITint[2], 0.12 * BoxerUITint[3], 0.8); bar:SetBackdropBorderColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.5)
-    bar.fill = bar:CreateTexture(nil, "ARTWORK"); bar.fill:SetPoint("TOPLEFT", 1, -1); bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
-    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); bar.text:SetPoint("CENTER")
+    local back = Picture(bar, "pill", "BACKGROUND", 0, 240, 40, 0)
+    back:SetVertexColor(0.09 * BoxerUITint[1], 0.13 * BoxerUITint[2], 0.2 * BoxerUITint[3], 0.92)
+    bar.rim = Picture(bar, "rim", "BORDER", 0, 240, 40, 0)
+    Picture(bar, "track", "BORDER", 1, WOOL_W, 20, WOOL_X):SetVertexColor(0.02, 0.04, 0.07, 0.95)
+    bar.fill = Picture(bar, "wool", "ARTWORK", 0, WOOL_W, 22, WOOL_X)
+    bar.thread = bar:CreateLine(nil, "ARTWORK", nil, 1)
+    bar.thread:SetThickness(1.4); bar.thread:SetColorTexture(0.91, 0.89, 0.85, 1)
+    bar.ball = bar:CreateTexture(nil, "ARTWORK", nil, 2); bar.ball:SetTexture(MEDIA .. "yarn")
+    bar.ball:SetPoint("CENTER", bar, "LEFT", BALL_X, 0); bar.ball:SetSize(10, 10)
+    Picture(bar, "face", "ARTWORK", 3, 32, 32, 4)
+    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bar.text:SetPoint("LEFT", bar, "LEFT", WOOL_X + 8, 0); bar.text:SetSize(WOOL_W - 40, 12)
+    bar.text:SetJustifyH("LEFT"); bar.text:SetWordWrap(false)
+    bar.time = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bar.time:SetPoint("RIGHT", bar, "LEFT", WOOL_X + WOOL_W - 6, 0)
     bar:SetMovable(true); bar:EnableMouse(true); bar:RegisterForDrag("LeftButton")
     bar:SetScript("OnEnter", function(f)
         if not GameTooltip then return end
@@ -112,9 +134,29 @@ function B.SheepTick(now)
         end
     end
     local f = Bar()
-    f.fill:SetWidth(math.max(1, 168 * math.min(1, left / sheep.long)))
-    if late then f.fill:SetColorTexture(1, 0.55, 0.15, 0.9) else f.fill:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.7) end
-    f.text:SetText(("%s%s  %ds"):format(late and "Resheep! " or "", sheep.name, math.ceil(left)))
+    local share = math.min(1, left / sheep.long)
+    local wide = math.max(1, WOOL_W * share)
+    f.fill:SetWidth(wide); f.fill:SetTexCoord(0, wide / WOOL_W, 0, 1)
+    local size = 10 + 14 * (1 - share)
+    f.ball:SetSize(size, size)
+    f.thread:SetStartPoint("LEFT", f, WOOL_X + wide - 2, 2 + math.sin(now * 3))
+    f.thread:SetEndPoint("LEFT", f, BALL_X - size / 2 + 1, 0)
+    if late then
+        f.fill:SetVertexColor(1, 0.8, 0.76)
+        f.rim:SetVertexColor(1, 0.42, 0.34, 0.65 + 0.35 * math.sin(now * 7))
+    else
+        f.fill:SetVertexColor(1, 1, 1)
+        f.rim:SetVertexColor(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], 0.75)
+    end
+    -- words are dark while there is wool under them, light once it has gone
+    local function Ink(words, onWool, r, g, b)
+        if onWool then words:SetTextColor(0.16, 0.13, 0.2); words:SetShadowColor(0, 0, 0, 0)
+        else words:SetTextColor(r, g, b); words:SetShadowColor(0, 0, 0, 1) end
+    end
+    Ink(f.text, share > 0.45, 0.92, 0.9, 0.86)
+    Ink(f.time, share > 0.95, 1, late and 0.6 or 1, late and 0.54 or 1)
+    f.text:SetText((late and "Resheep! " or "") .. sheep.name)
+    f.time:SetText(math.ceil(left) .. "s")
 end
 
 local function Watchers(unit)
