@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.26.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- A loot ledger: a leather book of what dropped in each dungeon run, who got it and what they rolled. /boxer ledger, or the dog's menu.
+- When you die, a tombstone with your name, where you fell and what killed you, with candles and dressed-up Release and Recap buttons. /boxer tombstone turns it on or off.
+- Spirit healers are marked on the maps while you are dead.
+- Turning in a quest rolls out a scroll with your XP, coin and reward, stamped with a red paw. /boxer stamp turns it on or off.
+- A wanted poster when a rare is spotted; click it for a waypoint. /boxer wanted turns it on or off.
+- The bags-full window is now a leather satchel bursting at the seams.
+- At the banker: Alike Items puts in everything that matches a stack already in your bank, and Leftovers lists the finished quest items sitting there.
+
 ## 1.25.0
 
 Fully quit and restart the game after updating (there is a new file).

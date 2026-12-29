@@ -6,17 +6,17 @@ Hi!! Hi hi hi. I'm a boxer, and I've rearranged your screen. Everything has a sp
 
 Fifteen of our addons come in one box, wearing one matching glass coat. Tick the ones you want, type /reload, and good boy.
 
+## New in 1.26.0
+
+- **A loot ledger.** A leather book of what dropped in every dungeon, who got it and what they rolled: `/boxer ledger`.
+- **A tombstone when you keel over,** with what got you, and the spirit healers marked on your maps.
+- **A paw stamp on every quest** and a wanted poster for rares.
+- **A fat leather satchel** when your bags are full.
+- **At the banker:** Alike Items tops up what's already in there, and Leftovers digs out finished quest junk.
+
 ## New in 1.25.0
 
 - **Roll the credits.** A Credits page that scrolls like the end of a film: `/boxer credits`.
-
-## New in 1.24.0
-
-- **Every profession has its own cast bar.** Hammer and sparks for smithing, a bubbling flask for alchemy, brass gears for engineering, a knife on the pelt for skinning, and more.
-- **Ding, and see what you get.** The level-up card shows the new class spells and what they cost. Spell list from What's Training (Sveng) by way of FT - Forever Trainer (Loïc Dupong), both MIT.
-- **A loot window worth digging for,** with every item edged in its quality colour.
-- **Cracking glass when you're hurt, bubbles when your mana runs dry.** Off until you switch them on.
-- **A sheep timer made of wool,** for mages.
 
 ## 🦴 What's in my toy box
 

@@ -5,6 +5,13 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.26.0", title = "Dressed to the nines", lines = {
+          "A loot ledger! A real leather book of who got what in every dungeon. Type /boxer ledger.",
+          "If you keel over there's a tombstone now, and the spirit healers show on your map.",
+          "Quests get my paw stamp, rares get a wanted poster, and your full bags are one fat satchel.",
+          "At the bank: Alike Items and Leftovers. Restart the game all the way for this one.",
+      } },
+
     { version = "1.25.0", title = "Roll the credits", lines = {
           "There's a Credits page now, rolling like the end of a film. Type /boxer credits.",
           "Everyone whose sticks I picked up gets their name up there. Restart the game all the way for this one.",

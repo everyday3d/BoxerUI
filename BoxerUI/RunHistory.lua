@@ -236,6 +236,7 @@ function B.RunHistoryRolls(encounter, drop)
     if not (Inside() and H and H.GetSortedInfoForDrop) then return end
     local ok, info = pcall(H.GetSortedInfoForDrop, encounter, drop)
     if not ok or type(info) ~= "table" or Secret(info.itemHyperlink) then return end
+    if B.RunWon then B.RunWon(info.itemHyperlink, info.winner) end
     local states = Enum and Enum.EncounterLootDropRollState
     for _, roll in ipairs(info.rollInfos or {}) do
         local state = roll.state

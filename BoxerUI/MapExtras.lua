@@ -228,7 +228,11 @@ function B.MapExtras(info, rest)
             Mark(info, x, y, 16, RAID .. "4", waypoint.name, nil, true)
         end
         local cx, cy = Corpse(info.map)
-        if cx then local x, y = At(info, cx, cy); Mark(info, x, y, 16, RAID .. "8", "Your corpse", nil, true) end
+        if cx then
+            local x, y = At(info, cx, cy)
+            Mark(info, x, y, 18, B.DeathArtOn and B.DeathArtOn() and "Interface\\AddOns\\BoxerUI\\media\\death_grave" or RAID .. "8", "Your corpse", nil, true)
+        end
+        if B.HealerMarks then B.HealerMarks(info, At, Mark) end
         return
     end
     if B.MapMarksOn() then

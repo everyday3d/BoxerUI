@@ -322,6 +322,14 @@ local function Command(msg)
         else B.Print("this character (" .. B.CharKey() .. ") has its own settings for: " .. (function() local o = {} for _, s in ipairs(B.SCOPES) do if B.IsPerChar(s.key) then o[#o + 1] = s.name end end return #o > 0 and table.concat(o, ", ") or "nothing yet (open the Characters tab in /boxer)" end)()) end
     elseif cmd == "panels" then B.SetPanels(not B.PanelsOn())
     elseif cmd == "new" or cmd == "whatsnew" then B.WhatsNew()
+    elseif cmd == "tombstone" then
+        local a = (rest or ""):lower()
+        if a:find("off") then B.DB().deathArt = false; B.Print("tombstone: off")
+        elseif a:find("on") then B.DB().deathArt = true; B.Print("tombstone: on")
+        else B.DeathPreview() end
+    elseif cmd == "stamp" then B.StampCommand(rest)
+    elseif cmd == "wanted" then B.WantedCommand(rest)
+    elseif cmd == "ledger" then B.Ledger()
     elseif cmd == "credits" then B.OpenPage("credits")
     elseif cmd == "xmas" or cmd == "christmas" then B.Holiday("christmas")
     elseif cmd == "newyear" then B.Holiday("newyear")
