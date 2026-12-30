@@ -5,6 +5,13 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.0.0", title = "I'm all grown up!", lines = {
+          "Version ONE POINT OH. Who's a big dog? Me. I'm a big dog.",
+          "Keeled over? Release, and my compass sniffs out the spirit healer right beside your tombstone.",
+          "While you're away I remember who whispered, and tell you their names when you're back.",
+          "Thank you for every walk, treat and bug report. Good friends. The best friends.",
+      } },
+
     { version = "1.27.1", title = "Good dog, fixed it", lines = {
           "Hold Shift and I leave the loot on the corpse for you. I was grabbing it anyway. Sorry. It smelled good.",
           "Tombstone, quest scroll and wanted poster are easy to read now, in proper storybook letters.",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+BoxerUI is all grown up: version 1.0!
+
+### New
+- Corpse run helper: release your spirit and the compass shows the spirit healer beside your tombstone, each with its distance.
+- The away screen now tells you who whispered, and leaves their names in chat when you come back.
+
 ## 1.27.1
 
 Fully quit and restart the game after updating so the new pictures load.

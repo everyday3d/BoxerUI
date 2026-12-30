@@ -24,6 +24,10 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 
 **Built in:** Pillbox UF, Bagtastic, Gabby, Tipple, Cubbyhole, Deepster, TrueNorth, Skillbench, Brag Book, Pallyative, LazyShaman, LazyRider, Glass Skin, Heyo and a few extras. Already have one of them on its own? That one keeps its bone. Mine steps aside.
 
+**Lost your body?** Release, and my compass sniffs out the spirit healer right beside your tombstone, with how far each one is.
+
+**Nap watch.** Go away and I curl up asleep. When you're back I tell you who whispered.
+
 **A walk with switches.** The first time, I set your screen up with you: pick a layout, say what you play, done. The welcome tour has switches and choices on every card, and after an update I only walk you past what's new.
 
 ## 🐾 Tricks I know

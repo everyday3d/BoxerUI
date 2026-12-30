@@ -15,7 +15,11 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 
 ## New in 1.27.0
 
-- **A walk with switches.** A new welcome tour in glass, with switches, choices, Move it and Show me on the cards: `/boxer welcome`.
+- **Lost your body?** Release, and my compass sniffs out the spirit healer right beside your tombstone, with how far each one is.
+
+**Nap watch.** Go away and I curl up asleep. When you're back I tell you who whispered.
+
+**A walk with switches.** A new welcome tour in glass, with switches, choices, Move it and Show me on the cards: `/boxer welcome`.
 - **A screen setup** for new friends: pick a layout, say what you play, done. `/boxer quicksetup`.
 - **After an update** I only walk you past what's new.
 - **Fixed:** the upgrade arrow is back on loot, and Leftover quest items finds your bags.

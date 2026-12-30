@@ -142,6 +142,21 @@ function addon.Body()
     return nil
 end
 
+-- The spirit healer is where releasing puts me, so that spot is noted as I get there
+function addon.NoteHealer(tries)
+    if not (UnitIsGhost and UnitIsGhost("player")) then return end
+    local x, y, inst = ns.api.hbd:GetPlayerWorldPosition()
+    local d = addon.GetDB().lastDeath
+    local moved = x and not (d and d.instance == inst and (d.x - x) ^ 2 + (d.y - y) ^ 2 < 100)
+    if moved then addon.GetDB().lastHealer = { x = x, y = y, instance = inst }
+    elseif (tries or 0) < 5 and C_Timer and C_Timer.After then C_Timer.After(1, function() addon.NoteHealer((tries or 0) + 1) end) end
+end
+
+function addon.Healer()
+    local h = addon.GetDB().lastHealer
+    if h then return { h.instance, h.x, h.y, { 0.7, 0.85, 1 }, nil, nil, { who = "Graveyard", name = "Spirit healer", kind = "healer" } } end
+end
+
 --------------------------------------------------------------------------------
 -- Drawing
 --------------------------------------------------------------------------------
@@ -161,7 +176,7 @@ function addon.Update(dt)
     local body = addon.Body()
     local sources, target
     if body then
-        sources, target = { body.source }, body.stop
+        sources, target = { body.source, addon.Healer() }, body.stop
     else
         sources, target = addon.Collect(px, py, pinst, GetTime())
     end
@@ -354,7 +369,7 @@ end
 --------------------------------------------------------------------------------
 -- Starting and keeping up--------------------------------------------------------------------------------
 local events = CreateFrame("Frame")
-for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_DEAD", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED",
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_DEAD", "PLAYER_ALIVE", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED",
                      "QUEST_TURNED_IN", "UNIT_QUEST_LOG_CHANGED" }) do
     pcall(events.RegisterEvent, events, e)
 end
@@ -373,7 +388,11 @@ events:SetScript("OnEvent", function(_, event, arg)
         addon.StartWay()
         -- after every addon has had its turn: a real TomTom is there by now if I have it
         if C_Timer and C_Timer.After then C_Timer.After(1, addon.Questie.Start) else addon.Questie.Start() end
+    elseif event == "PLAYER_ALIVE" then
+        -- released: give the game a moment to carry me to the graveyard
+        if UnitIsGhost and UnitIsGhost("player") and C_Timer and C_Timer.After then C_Timer.After(1, function() addon.NoteHealer() end) end
     elseif event == "PLAYER_DEAD" then
+        addon.GetDB().lastHealer = nil
         local x, y, inst = ns.api.hbd:GetPlayerWorldPosition()
         if x then addon.GetDB().lastDeath = { x = x, y = y, instance = inst } end
     else
