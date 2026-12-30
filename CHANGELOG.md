@@ -1,8 +1,6 @@
 # Changelog
 
-## 1.0.0
-
-BoxerUI is all grown up: version 1.0!
+## 1.28.0
 
 ### New
 - Corpse run helper: release your spirit and the compass shows the spirit healer beside your tombstone, each with its distance.
