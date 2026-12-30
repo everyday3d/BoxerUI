@@ -54,8 +54,8 @@ B.CREDITS = {
     } },
 }
 
--- the page is a little cinema: the names roll up the screen like the end of a film, round and round. Pointing at it holds
--- the picture, and the mouse wheel winds it on or back.
+-- the page is a little cinema: the names roll up the screen like the end of a film, round and round. Holding the mouse
+-- button on it holds the picture, and the mouse wheel winds it on or back.
 local WIDE, HIGH, PACE = 672, 420, 30
 
 local function Build(f)
@@ -123,8 +123,9 @@ local function Build(f)
         reel:ClearAllPoints(); reel:SetPoint("TOP", window, "BOTTOM", 0, at)
     end
     screen:EnableMouse(true); screen:EnableMouseWheel(true)
-    screen:SetScript("OnEnter", function() held = true end)
-    screen:SetScript("OnLeave", function() held = false end)
+    -- only the button holds it: the window opens under the mouse, and pausing on that looked like it never rolled
+    screen:SetScript("OnMouseDown", function() held = true end)
+    screen:SetScript("OnMouseUp", function() held = false end)
     screen:SetScript("OnMouseWheel", function(_, d) at = at - d * 40; Place() end)
     screen:SetScript("OnShow", function() at, held = HIGH - 40, false; Place() end)
     screen:SetScript("OnUpdate", function(_, dt)

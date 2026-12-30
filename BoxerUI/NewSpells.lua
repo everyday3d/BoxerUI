@@ -135,10 +135,7 @@ function B.NewSpells(level)
     return list, after, any
 end
 
-local function Coins(copper)
-    if GetCoinTextureString then return GetCoinTextureString(copper) end
-    return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100)
-end
+local function Coins(copper) return B.Coins and B.Coins(copper) or ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100) end
 
 local PER_ROW, SIZE, STEP = 7, 30, 36
 

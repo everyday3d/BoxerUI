@@ -18,10 +18,7 @@ function B.SetRepair(on) Set("autoRepair", on, "Auto repair") end
 function B.SetRestock(on) Set("restock", on, "Restock") end
 function B.SetNoDuels(on) Set("noDuels", on, "Declining duels") end
 
-local function Money(c)
-    if GetCoinTextureString then return GetCoinTextureString(c) end
-    return string.format("%dg %ds %dc", math.floor(c / 10000), math.floor(c / 100) % 100, c % 100)
-end
+local function Money(c) return B.Coins and B.Coins(c) or string.format("%dg %ds %dc", math.floor(c / 10000), math.floor(c / 100) % 100, c % 100) end
 
 function B.Repair()
     if not (B.RepairOn() and CanMerchantRepair and CanMerchantRepair()) then return end

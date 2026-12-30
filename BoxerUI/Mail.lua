@@ -355,7 +355,7 @@ local function BuildPanel()
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(line.name)
             local c = line.c
-            if c and c.money and GetCoinTextureString then GameTooltip:AddLine(GetCoinTextureString(c.money), 1, 1, 1) end
+            if c and c.money and B.Coins then GameTooltip:AddLine(B.Coins(c.money), 1, 1, 1) end
             for _, p in ipairs(c and c.profs or {}) do GameTooltip:AddLine(p, 0.8, 0.8, 0.8) end
             GameTooltip:AddLine(c and "Right-click to hide" or "Right-click to remove", 0.5, 0.5, 0.5)
             GameTooltip:Show()

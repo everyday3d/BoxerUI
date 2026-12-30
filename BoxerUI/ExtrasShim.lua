@@ -455,6 +455,23 @@ function addon.Milestone(f, card)
     return true
 end
 
+-- the spell panel hangs below the card: lift the card far enough that the panel clears the bars and unit frames. Only
+-- this showing moves; the spot saved for the card stays as it is.
+local CLEAR = 210
+function addon.ClearBars(f)
+    local panel = f.spellPanel
+    if not (panel and panel:IsShown() and f.GetBottom and UIParent.GetHeight) then return end
+    local scale = f.GetScale and f:GetScale() or 1
+    local bottom, top, high = f:GetBottom(), f:GetTop(), UIParent:GetHeight()
+    if not (type(bottom) == "number" and type(top) == "number" and type(high) == "number") then return end
+    local low = (bottom - panel:GetHeight() - 4) * scale
+    local lift = math.min(CLEAR - low, high - (top + 50) * scale)          -- 50: the face on top of the card
+    if lift <= 0 then return end
+    local point, to, rel, x, y = f:GetPoint()
+    f:ClearAllPoints(); f:SetPoint(point, to or UIParent, rel or point, x or 0, (y or 0) + lift / scale)
+    f.moved = true                                                   -- the next card starts from the saved spot again
+end
+
 function addon.DressLevelCard(f, card, rows)
     if not f.boxer then
         f.boxer = true
@@ -523,6 +540,7 @@ function addon.DressLevelCard(f, card, rows)
         addon.Biscuits(f)
         addon.Woof()
     end
+    pcall(addon.ClearBars, f)
 end
 
 -- a small window of lines (reports): addon.ReportWindow(title, lines)

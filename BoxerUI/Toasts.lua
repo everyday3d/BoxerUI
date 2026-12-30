@@ -12,13 +12,16 @@ local function Readable(v) if v ~= nil and not Secret(v) then return v end end
 function B.QuestStampOn() return B.DB().questStamp ~= false end
 function B.WantedOn() return B.DB().wanted ~= false end
 
-local function Ink(f, font, size, point, x, y, width)
+-- the game's own storybook lettering, the face its quest titles are written in
+local STORY = "Fonts\\MORPHEUS.TTF"
+
+local function Ink(f, font, size, point, x, y, width, face)
     local s = f:CreateFontString(nil, "OVERLAY", font)
     s:SetPoint(point, f, "TOPLEFT", x, y)
     if width then s:SetWidth(width); s:SetWordWrap(false) end
-    if size and s.SetFont and STANDARD_TEXT_FONT then s:SetFont(STANDARD_TEXT_FONT, size, "") end
-    s:SetTextColor(0.22, 0.12, 0.02)
-    s:SetShadowColor(1, 0.95, 0.8, 0.5); s:SetShadowOffset(1, -1)
+    if size and s.SetFont and STANDARD_TEXT_FONT then s:SetFont(face or STANDARD_TEXT_FONT, size, "") end
+    s:SetTextColor(0.13, 0.06, 0)
+    s:SetShadowColor(0, 0, 0, 0)             -- a shadow only blurred dark ink on light paper
     return s
 end
 
@@ -37,13 +40,13 @@ local function BuildScroll()
     f:SetScript("OnMouseUp", function(self) self:Hide() end)
     local art = f:CreateTexture(nil, "BACKGROUND")
     art:SetTexture(MEDIA .. "scroll"); art:SetTexCoord(0, 1, 110 / 512, 402 / 512); art:SetAllPoints()
-    f.head = Ink(f, "GameFontNormalHuge", 26, "TOP", 210, -48)
-    f.head:SetText("Quest complete!")
-    f.name = Ink(f, "GameFontNormal", 15, "TOP", 210, -82, 320)
+    f.head = Ink(f, "GameFontNormalHuge", 34, "TOP", 210, -44, nil, STORY)
+    f.head:SetText("Quest Complete")
+    f.name = Ink(f, "GameFontNormal", 21, "TOP", 210, -81, 310, STORY)
     f.rows = {}
     for i = 1, 3 do
         local y = -108 - (i - 1) * 24
-        f.rows[i] = { label = Ink(f, "GameFontNormal", 14, "TOPLEFT", 62, y), value = Ink(f, "GameFontNormal", 14, "TOPRIGHT", 290, y) }
+        f.rows[i] = { label = Ink(f, "GameFontNormal", 17, "TOPLEFT", 62, y), value = Ink(f, "GameFontNormal", 17, "TOPRIGHT", 290, y) }
     end
     f.seal = f:CreateTexture(nil, "OVERLAY")
     f.seal:SetTexture(MEDIA .. "seal")
@@ -73,7 +76,7 @@ function B.QuestStamp(q)
     local rows = {}
     if q.xp and q.xp > 0 then rows[#rows + 1] = { "Experience", ("+%d"):format(q.xp) } end
     if q.money and q.money > 0 then
-        rows[#rows + 1] = { "Coin", GetCoinTextureString and GetCoinTextureString(q.money) or (math.floor(q.money / 10000) .. "g") }
+        rows[#rows + 1] = { "Coin", B.Coins and B.Coins(q.money) or (math.floor(q.money / 10000) .. "g") }
     end
     if q.link then
         local item = q.link:match("%[(.-)%]") or q.link
@@ -126,16 +129,16 @@ local function BuildPoster()
     end)
     local art = f:CreateTexture(nil, "BACKGROUND")
     art:SetTexture(MEDIA .. "poster"); art:SetTexCoord(54 / 512, 458 / 512, 0, 1); art:SetAllPoints()
-    f.head = Ink(f, "GameFontNormalHuge", 36, "TOP", 150, -36)
+    f.head = Ink(f, "GameFontNormalHuge", 40, "TOP", 150, -22, nil, STORY)
     f.head:SetText("WANTED")
-    f.sub = Ink(f, "GameFontNormalSmall", 12, "TOP", 150, -74)
+    f.sub = Ink(f, "GameFontNormalSmall", 14, "TOP", 150, -60)
     f.sub:SetText("A rare beast has been spotted")
     f.model = CreateFrame("PlayerModel", nil, f)
     f.model:SetPoint("TOPLEFT", 56, -93); f.model:SetSize(188, 146)
-    f.name = Ink(f, "GameFontNormalLarge", 19, "TOP", 150, -254, 250)
-    f.kind = Ink(f, "GameFontNormal", 13, "TOP", 150, -282, 250)
-    f.where = Ink(f, "GameFontNormal", 13, "TOP", 150, -302, 250)
-    f.hint = Ink(f, "GameFontNormalSmall", 11, "TOP", 150, -328, 250)
+    f.name = Ink(f, "GameFontNormalLarge", 24, "TOP", 150, -252, 250, STORY)
+    f.kind = Ink(f, "GameFontNormal", 15, "TOP", 150, -280, 250)
+    f.where = Ink(f, "GameFontNormal", 15, "TOP", 150, -301, 250)
+    f.hint = Ink(f, "GameFontNormalSmall", 12, "TOP", 150, -325, 250)
     f.hint:SetText("Click for a waypoint. Right-click to close.")
     f:SetScript("OnUpdate", function(self, elapsed)
         self.age = (self.age or 0) + elapsed

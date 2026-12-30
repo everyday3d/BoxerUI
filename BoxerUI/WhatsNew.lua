@@ -5,6 +5,13 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.27.1", title = "Good dog, fixed it", lines = {
+          "Hold Shift and I leave the loot on the corpse for you. I was grabbing it anyway. Sorry. It smelled good.",
+          "Tombstone, quest scroll and wanted poster are easy to read now, in proper storybook letters.",
+          "Coins look like coins, the credits roll, and the level card stays off your bars.",
+          "Your XP shows on the ring again. Restart the game all the way for this one.",
+      } },
+
     { version = "1.27.0", title = "I learned to flip switches", lines = {
           "A whole new walk in glass: every card has switches and choices, plus Move it and Show me. /boxer welcome.",
           "A screen setup for new friends: pick a layout, say what you play, done. /boxer quicksetup.",

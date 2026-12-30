@@ -200,6 +200,18 @@ function B.Report(title, lines)
     f:Show()
 end
 _G.BoxerUIShowReport = B.Report
+-- money with the game's own gold, silver and copper coins. Drawn here because this client has no function for it.
+function B.Coins(copper)
+    copper = math.floor(copper or 0)
+    local out = {}
+    local function Add(n, coin) out[#out + 1] = n .. "|TInterface\\MoneyFrame\\UI-" .. coin .. "Icon:0:0:2:0|t" end
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    if g > 0 then Add(g, "Gold") end
+    if s > 0 then Add(s, "Silver") end
+    if c > 0 or #out == 0 then Add(c, "Copper") end
+    return table.concat(out, " ")
+end
+
 function B.Print(msg)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff4fd1c5BoxerUI:|r " .. tostring(msg)) end
 end

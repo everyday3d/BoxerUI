@@ -116,14 +116,26 @@ end
 local stone
 local preview                 -- until when the stone is only being shown off
 
-local function Line(f, font, y, size)
+local WIDE = 248                  -- the dark plaque painted into the stone
+local STORY = "Fonts\\MORPHEUS.TTF"   -- the game's storybook lettering, as on the quest scroll
+local function Line(f, font, y, size, r, g, b, face)
     local s = f:CreateFontString(nil, "OVERLAY", font)
     s:SetPoint("TOP", 0, y)
-    s:SetWidth(320); s:SetJustifyH("CENTER"); s:SetWordWrap(false)
-    if size and s.SetFont and STANDARD_TEXT_FONT then s:SetFont(STANDARD_TEXT_FONT, size, "") end
-    s:SetTextColor(0.07, 0.08, 0.09)
-    s:SetShadowColor(0.92, 0.93, 0.9, 0.55); s:SetShadowOffset(1, -1)
+    s:SetWidth(WIDE); s:SetJustifyH("CENTER"); s:SetWordWrap(false)
+    if size and s.SetFont and STANDARD_TEXT_FONT then s:SetFont(face or STANDARD_TEXT_FONT, size, "") end
+    s:SetTextColor(r or 0.96, g or 0.95, b or 0.91)
+    s:SetShadowColor(0, 0, 0, 1); s:SetShadowOffset(1, -1)
+    s.size, s.face = size, face or STANDARD_TEXT_FONT
     return s
+end
+
+-- a long name or blow gets smaller letters, so it is not cut off at the edge of the plaque
+local function Say(s, words)
+    s:SetText(words)
+    if not (s.size and s.SetFont and STANDARD_TEXT_FONT and s.GetUnboundedStringWidth) then return end
+    s:SetFont(s.face, s.size, "")
+    local need = s:GetUnboundedStringWidth()
+    if type(need) == "number" and need > WIDE then s:SetFont(s.face, math.max(10, math.floor(s.size * WIDE / need)), "") end
 end
 
 local function Build()
@@ -132,12 +144,12 @@ local function Build()
     f:SetPoint("CENTER", 0, 40)
     f:EnableMouse(false)
     f.art = f:CreateTexture(nil, "BACKGROUND"); f.art:SetTexture(MEDIA .. "stone"); f.art:SetAllPoints()
-    f.lies = Line(f, "GameFontNormal", -40, 14); f.lies:SetText("Here lies")
-    f.name = Line(f, "GameFontNormalHuge", -60, 30)
-    f.where = Line(f, "GameFontNormal", -108, 14)
-    f.by = Line(f, "GameFontNormalLarge", -132, 15)
-    f.blow = Line(f, "GameFontNormalSmall", -154, 12)
-    f.healer = Line(f, "GameFontNormalSmall", -176, 12)
+    f.lies = Line(f, "GameFontNormal", -50, 16, 0.75, 0.78, 0.84, STORY); f.lies:SetText("Here lies")
+    f.name = Line(f, "GameFontNormalHuge", -68, 34, 1, 0.84, 0.35, STORY)
+    f.where = Line(f, "GameFontNormal", -105, 15)
+    f.by = Line(f, "GameFontNormalLarge", -127, 17, 1, 0.58, 0.48)
+    f.blow = Line(f, "GameFontNormalSmall", -151, 14)
+    f.healer = Line(f, "GameFontNormalSmall", -173, 14, 0.6, 0.92, 1)
     f.flames = {}
     for i, at in ipairs({ { 28, -266 }, { 394, -298 } }) do
         local fl = f:CreateTexture(nil, "OVERLAY"); fl:SetTexture(MEDIA .. "flame"); fl:SetBlendMode("ADD")
@@ -149,9 +161,9 @@ local function Build()
 end
 
 local function Fill(e)
-    stone.name:SetText(e.name); stone.where:SetText(e.where); stone.by:SetText(e.by); stone.blow:SetText(e.blow)
+    Say(stone.name, e.name); Say(stone.where, e.where); Say(stone.by, e.by); Say(stone.blow, e.blow)
     local _, far = B.NearestHealer()
-    stone.healer:SetText(far and ("Nearest spirit healer: %d yards"):format(math.floor(far + 0.5)) or "")
+    Say(stone.healer, far and ("Nearest spirit healer: %d yards"):format(math.floor(far + 0.5)) or "")
 end
 
 local function Flicker(now)

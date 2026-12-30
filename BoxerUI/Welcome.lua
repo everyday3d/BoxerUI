@@ -170,7 +170,8 @@ local function Switch(i)
     r.knob = Tex(r, "tour_knob", "OVERLAY")
     r.knob:SetSize(30, 30)
     r.badge = Words(r, 12, "OUTLINE")
-    r.badge:SetPoint("LEFT", r.label, "RIGHT", 8, 0); r.badge:SetTextColor(gold[1], gold[2], gold[3]); r.badge:SetText("NEW")
+    -- above the label, not after it: a long label leaves no room before the switch
+    r.badge:SetPoint("BOTTOMLEFT", r.label, "TOPLEFT", 0, -1);r.badge:SetTextColor(gold[1], gold[2], gold[3]); r.badge:SetText("NEW")
     r.Draw = function(self, on)
         self.track:SetTexture(MEDIA .. (on and "tour_on" or "tour_off"))
         if on then self.track:SetVertexColor(teal[1], teal[2], teal[3], 1) else self.track:SetVertexColor(1, 1, 1, 1) end

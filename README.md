@@ -6,20 +6,19 @@ Hi!! Hi hi hi. I'm a boxer, and I've rearranged your screen. Everything has a sp
 
 Fifteen of our addons come in one box, wearing one matching glass coat. Tick the ones you want, type /reload, and good boy.
 
+## New in 1.27.1
+
+- Holding Shift now turns faster auto loot off for that corpse.
+- The tombstone, quest scroll and wanted poster are easy to read, in storybook lettering.
+- The level up card keeps the new spells clear of your bars.
+- Coin icons for money, rolling credits, and your XP back on the portrait ring.
+
 ## New in 1.27.0
 
 - **A walk with switches.** A new welcome tour in glass, with switches, choices, Move it and Show me on the cards: `/boxer welcome`.
 - **A screen setup** for new friends: pick a layout, say what you play, done. `/boxer quicksetup`.
 - **After an update** I only walk you past what's new.
 - **Fixed:** the upgrade arrow is back on loot, and Leftover quest items finds your bags.
-
-## New in 1.26.0
-
-- **A loot ledger.** A leather book of what dropped in every dungeon, who got it and what they rolled: `/boxer ledger`.
-- **A tombstone when you keel over,** with what got you, and the spirit healers marked on your maps.
-- **A paw stamp on every quest** and a wanted poster for rares.
-- **A fat leather satchel** when your bags are full.
-- **At the banker:** Alike Items tops up what's already in there, and Leftovers digs out finished quest junk.
 
 ## 🦴 What's in my toy box
 

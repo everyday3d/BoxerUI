@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.27.1
+
+Fully quit and restart the game after updating so the new pictures load.
+
+### Fixed
+- Holding Shift now turns faster auto loot off for that corpse, as it does for the game's own.
+- The tombstone, quest scroll and wanted poster are much easier to read.
+- The level up card lifts itself so the new spells under it stay clear of your bars.
+- Coins show as gold, silver and copper icons on the quest scroll, the repair message, new spell costs and mail money.
+- The Credits page keeps rolling with the mouse over it. Hold the button to pause it.
+- The XP ring round your portrait shows your XP on top of your rested XP.
+- The NEW badge in the tour no longer covers a switch.
+
+### Changed
+- Storybook lettering on the quest scroll, wanted poster and tombstone.
+
 ## 1.27.0
 
 Fully quit and restart the game after updating (there are new files).
