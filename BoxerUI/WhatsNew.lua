@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.29.0", title = "I smell who's in trouble", lines = {
+          "New and still a puppy (beta): a Threat tab on the bottom right window, see who the big grumpy thing is looking at.",
+          "Big raid? Spin the wheel. Threat and the damage bars both scroll, and you stay in sight.",
+          "Restart the game all the way for this one. New file, new smell.",
+      } },
+
     { version = "1.28.0", title = "Nose to the ground", lines = {
           "Keeled over? Release, and my compass sniffs out the spirit healer right beside your tombstone.",
           "While you're away I remember who whispered, and tell you their names when you're back.",

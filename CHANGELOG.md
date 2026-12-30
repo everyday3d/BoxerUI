@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.29.0
+
+Fully quit and restart the game after updating (there is a new file).
+
+### New
+- **Beta:** a **Threat** tab on the bottom right window shows your group's threat on what you are fighting. The mouse wheel goes through a whole raid.
+
+### Fixed
+- The damage meter's bars in a fight now scroll with the mouse wheel, with your own bar kept in sight.
+
 ## 1.28.0
 
 ### New

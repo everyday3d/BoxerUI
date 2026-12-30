@@ -32,6 +32,8 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 
 **Drop it here.** Grab the loot window (or most other game windows) by the title and drag it where you like.
 
+**A Threat tab (beta).** Right on that damage meter bed: who has its attention, for your whole group. Forty of you? Scroll. I'll keep your spot in sight.
+
 **A row of treats.** Heyo, BoxerUI settings, friends online, your bags and the game menu. When your gear gets ratty, a little warning trots over. Drag them into any order.
 
 **My own action bars.** Your spells, your key bindings, your forms and stances, and a quick keybind mode. Sit. Stay. Press 1.

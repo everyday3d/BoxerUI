@@ -321,6 +321,7 @@ local function Command(msg)
         if not (w and w:IsShown()) then B.Toggle() end
         if _G.BoxerUIWindow and _G.BoxerUIWindow.ShowTab then _G.BoxerUIWindow.ShowTab(cmd) end
     elseif cmd == "find" then B.SearchFor((msg or ""):match("^%s*%S+%s+(.*)$"))
+    elseif cmd == "threat" then B.ThreatCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
     elseif cmd == "afk" then B.AfkCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
     elseif cmd == "tags" then B.TagCommand((msg or ""):lower():match("^%s*%S+%s+(%S+)"))
     elseif cmd == "boats" then B.SetTransport(not B.TransportOn())
@@ -572,6 +573,7 @@ boot:SetScript("OnEvent", function(self)
     if B.TransportStart then B.TransportStart() end
     if B.CombatTextStart then B.CombatTextStart() end
     if B.AfkStart then B.AfkStart() end
+    if B.ThreatStart then B.ThreatStart() end
     if B.UpdateStart then B.UpdateStart() end
     if B.ChoresStart then B.ChoresStart() end
     if B.MoveStart then B.MoveStart() end
