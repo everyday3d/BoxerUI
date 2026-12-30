@@ -726,6 +726,7 @@ local function MyUpgrade(link)
     return { gain = gain, pct = against > 0 and gain / against * 100 or nil, empty = empty, later = (minLevel or 0) > level and minLevel or nil, spec = me.spec.name }
 end
 addon.MyUpgrade = MyUpgrade
+if host and host.B then host.B.MyUpgrade = MyUpgrade end
 
 local function AddMine(tt, link)
     if AdvisorHere() or not link or not tt or not tt.AddLine or tt.everydayMine == link then return end

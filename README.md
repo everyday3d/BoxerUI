@@ -6,6 +6,13 @@ Hi!! Hi hi hi. I'm a boxer, and I've rearranged your screen. Everything has a sp
 
 Fifteen of our addons come in one box, wearing one matching glass coat. Tick the ones you want, type /reload, and good boy.
 
+## New in 1.27.0
+
+- **A walk with switches.** A new welcome tour in glass, with switches, choices, Move it and Show me on the cards: `/boxer welcome`.
+- **A screen setup** for new friends: pick a layout, say what you play, done. `/boxer quicksetup`.
+- **After an update** I only walk you past what's new.
+- **Fixed:** the upgrade arrow is back on loot, and Leftover quest items finds your bags.
+
 ## New in 1.26.0
 
 - **A loot ledger.** A leather book of what dropped in every dungeon, who got it and what they rolled: `/boxer ledger`.
@@ -13,10 +20,6 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 - **A paw stamp on every quest** and a wanted poster for rares.
 - **A fat leather satchel** when your bags are full.
 - **At the banker:** Alike Items tops up what's already in there, and Leftovers digs out finished quest junk.
-
-## New in 1.25.0
-
-- **Roll the credits.** A Credits page that scrolls like the end of a film: `/boxer credits`.
 
 ## 🦴 What's in my toy box
 
@@ -56,6 +59,7 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 | --- | --- |
 | /boxer | open my window |
 | /boxer welcome | give you the walkies tour |
+| /boxer quicksetup | set your screen up again |
 | /boxer new | show what changed |
 | /boxer keys | quick keybind mode |
 | /boxer fade off | stay awake, no dozing |

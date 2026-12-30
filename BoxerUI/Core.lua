@@ -334,6 +334,7 @@ local function Command(msg)
     elseif cmd == "xmas" or cmd == "christmas" then B.Holiday("christmas")
     elseif cmd == "newyear" then B.Holiday("newyear")
     elseif cmd == "welcome" or cmd == "tour" then B.Welcome()
+    elseif cmd == "quicksetup" then B.QuickSetup()
     elseif cmd == "why" then
         -- what the game answers when asked whether a separate addon is switched on: for finding out why a module did not start
         local out = {}

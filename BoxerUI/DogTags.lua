@@ -14,6 +14,7 @@ local WOOF = "Interface\\AddOns\\" .. ADDON .. "\\media\\woof.ogg"
 -- { id, name, what it is for, stat, goal }
 B.TAGS = {
     { "bonk", "Bonk", "Fall to your death", "falls", 1 },
+    { "listener", "Good Listener", "Walk the welcome tour to the end", "tours", 1 },
     { "flyer", "Can't Fly", "Fall to your death 10 times", "falls", 10 },
     { "nap", "Lie Down", "Die 10 times", "deaths", 10 },
     { "nine", "Nine Lives", "Die 50 times", "deaths", 50 },
@@ -294,7 +295,7 @@ B.TAG_KINDS = {
     { "all", "All tags", "INV_Misc_Note_01" },
     { "bad", "Bad dog", nil },
     { "goof", "Goofing off", "INV_Misc_Fish_02", "catch fisher seadog zoom roo pogo moon snooze sleeping comeback cheese model" },
-    { "tricks", "Tricks", "Ability_Hunter_BeastCall", "dance pony speak eyes slobber cuddle grr cheer wave salute laugh chicken roar" },
+    { "tricks", "Tricks", "Ability_Hunter_BeastCall", "dance pony speak eyes slobber cuddle grr cheer wave salute laugh chicken roar listener" },
     { "good", "Quests & levels", "INV_Crown_01", "good best fetch bestest legend leash grown pup teeth" },
     { "out", "Out and about", "INV_Misc_Map_01", "sniff smells territory marked ride window frequent home door" },
     { "loot", "Loot & money", "INV_Misc_Coin_02", "digger nose junk bone hoard milk topdog treats mailman auction bury" },

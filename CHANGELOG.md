@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.27.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- A new welcome tour in the glass style: cards with switches and choices (where the map goes, the colour, action bar rows, tooltips and more), with Move it and Show me buttons. Pick just what's new, a short walk or the whole thing. /boxer welcome.
+- A screen setup: quick setup or step by step, a layout (Boxer, Clean or Raid) and what you play. It opens on a first run, and /boxer quicksetup brings it back.
+- After an update, a short tour of only what is new.
+- A new dog tag, Good Listener, for walking the tour to the end.
+
+### Fixed
+- The upgrade arrow is back on the loot window, the bags-full satchel, the loot ledger and wanted posters.
+- The Leftover quest items button in the BoxerUI window finds your bags.
+
 ## 1.26.0
 
 Fully quit and restart the game after updating (there are new files).

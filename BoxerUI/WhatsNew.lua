@@ -5,6 +5,13 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.27.0", title = "I learned to flip switches", lines = {
+          "A whole new walk in glass: every card has switches and choices, plus Move it and Show me. /boxer welcome.",
+          "A screen setup for new friends: pick a layout, say what you play, done. /boxer quicksetup.",
+          "After an update I only walk you past what's new.",
+          "The upgrade arrow is back on loot, and Leftover quest items finds your bags. Restart the game all the way for this one.",
+      } },
+
     { version = "1.26.0", title = "Dressed to the nines", lines = {
           "A loot ledger! A real leather book of who got what in every dungeon. Type /boxer ledger.",
           "If you keel over there's a tombstone now, and the spirit healers show on your map.",
@@ -495,9 +502,13 @@ boot:SetScript("OnEvent", function(self)
     local d = B.DB()
     local latest = NOTES[1] and NOTES[1].version
     if latest and d.whatsSeen ~= latest then
+        B.seenBefore = d.whatsSeen
+        local before = B.seenBefore
         d.whatsSeen = latest
-        -- a first run gets the welcome tour instead; What's new is one click away
-        if not d.welcomeSeen and B.Welcome then return end
+        -- a first run gets the screen setup instead; What's new is one click away
+        if B.firstRun or (not d.welcomeSeen and B.Welcome) then return end
+        -- something to walk through: the short tour of it, with "All changes" on its last card
+        if B.NewsTour and B.NewsTour(before) then return end
         if C_Timer and C_Timer.After then C_Timer.After(6, function() B.WhatsNew(1) end) end
     end
 end)

@@ -291,7 +291,7 @@ end
 
 -- the bag helpers' list of quest items whose quests are all done
 function B.ShowLeftovers()
-    local bags = B.mods and B.mods.Bagtastic and B.mods.Bagtastic.addon
+    local bags = ns.mods and ns.mods.Bagtastic and ns.mods.Bagtastic.addon
     if bags and bags.ShowLeftovers then bags.ShowLeftovers()
     elseif B.Print then B.Print("my bags are not the ones in charge here: try /lazy leftover or /bt leftover") end
 end
