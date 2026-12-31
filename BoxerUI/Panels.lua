@@ -495,8 +495,9 @@ function B.DetailsButtons()
     end
     local a, s = win:GetDisplay()
     local seg = Segment(win)
+    local away = B.ThreatShown and B.ThreatShown()          -- the threat list has the window: none of these is showing
     for _, b in ipairs(strip.tabs) do
-        if b.spec.on and b.spec.on(a, s, seg) then Tint(b.rim, 0.35, 0.96, 0.86); Tint(b.fill, 0.07, 0.34, 0.33)
+        if not away and b.spec.on and b.spec.on(a, s, seg) then Tint(b.rim, 0.35, 0.96, 0.86); Tint(b.fill, 0.07, 0.34, 0.33)
         else Tint(b.rim, 0.13, 0.42, 0.40); Tint(b.fill, 0.05, 0.10, 0.13, 0.9) end
     end
 end

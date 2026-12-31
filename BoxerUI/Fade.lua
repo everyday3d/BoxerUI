@@ -31,7 +31,7 @@ local function Parts(key)
     local list = {}
     if key == "right" then
         for _, n in ipairs({ "BoxerUIBagButton", "BoxerUIMenuButton", "BoxerUI_Button",
-            "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton", "BoxerUIFeedButton" }) do list[#list + 1] = _G[n] end
+            "BoxerUISettingsButton", "BoxerUIFriendsButton", "BoxerUIDurabilityButton", "BoxerUIFeedButton", "BoxerUIThreatButton" }) do list[#list + 1] = _G[n] end
         list[#list + 1] = _G.BoxerUIRightTuckTab          -- the little handle goes faint with the panel
         if B.MapLowOn and B.MapLowOn() and _G.CubbyholeButton then list[#list + 1] = _G.CubbyholeButton end
         if B.meterWindow and not (B.MapTabOpen and B.MapTabOpen()) then list[#list + 1] = B.meterWindow end

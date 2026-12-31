@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.31.1", title = "Found my hiding tab", lines = {
+          "Threat (beta) is an icon now, in the row at the top of the bottom right window. It was hiding behind Details!",
+          "Click it with the map up and the map tucks itself away, so the window goes back to meter size.",
+      } },
+
     { version = "1.31.0", title = "I can sniff out anything", lines = {
           "Smart search in the bags: tell me epic, food, boe, ring or quest, not just a name.",
           "Two words narrow the scent, like rare ring. Hover the search box for more tricks.",

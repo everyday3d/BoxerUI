@@ -1,5 +1,5 @@
 BoxerUIAccent = BoxerUIAccent or { 0.31, 0.82, 0.77, hex = "4fd1c4" }; BoxerUITint = BoxerUITint or { 1, 1, 1 }
--- BoxerUI's Threat tab: it sits with the tabs on the bottom right window and shows my group's threat on what I am fighting.
+-- BoxerUI's Threat list: an icon on the bottom right window opens it, and it shows my group's threat on what I am fighting.
 -- It is BoxerUI's own and works with or without the damage meter.
 --   /boxer threat          show or hide it
 --   /boxer threat sound    the warning sound on or off
@@ -10,7 +10,7 @@ local ADDON, ns = ...
 local B = ns.B
 
 local ROWH = 16
-local view, tab, started
+local view, started, icon
 local open, pulling = false, false
 local scroll = 0        -- how many are wheeled past at the top of the list
 
@@ -136,42 +136,24 @@ local function Draw()
     pulling = warning ~= nil
 end
 
--- the meter's own Damage and Healing tabs, when the meter is there
-local function Strip() return _G.Deepster_MeterButtons end
+-- the buttons of whichever meter is in the window: Details, Deepster or Forever Lazy's
+local function Strip() return _G.BoxerUI_DetailsButtons or _G.Deepster_MeterButtons or _G.ForeverLazy_MeterButtons end
 
 local function TintSet(set, r, g, b, a) if set then for _, x in ipairs(set) do x:SetVertexColor(r, g, b, a or 1) end end end
 
--- the same rounded plate the meter's tabs wear
-local ROUND = "Interface\\AddOns\\" .. ADDON .. "\\media\\gabby\\chat_round"
-local function Pill(b, inset, layer)
-    local set, r = {}, 12 - inset
-    local function Piece(l, rt)
-        local x = b:CreateTexture(nil, "BACKGROUND", nil, layer)
-        x:SetTexture(ROUND); x:SetTexCoord(l, rt, 0, 1); set[#set + 1] = x
-        return x
-    end
-    local left, mid, right = Piece(0, 0.5), Piece(0.5, 0.5), Piece(0.5, 1)
-    left:SetPoint("TOPLEFT", inset, -inset); left:SetPoint("BOTTOMLEFT", inset, inset); left:SetWidth(r)
-    right:SetPoint("TOPRIGHT", -inset, -inset); right:SetPoint("BOTTOMRIGHT", -inset, inset); right:SetWidth(r)
-    mid:SetPoint("TOPLEFT", left, "TOPRIGHT"); mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
-    return set
-end
-
-local function PaintTab()
-    if not tab then return end
-    if open then TintSet(tab.rim, 0.35, 0.96, 0.86); TintSet(tab.fill, 0.07, 0.34, 0.33)
-    else TintSet(tab.rim, 0.13, 0.42, 0.40); TintSet(tab.fill, 0.05, 0.10, 0.13, 0.9) end
-    -- while I am showing, the list tabs beside me are not: the meter repaints them, so put them out again
+local function Paint()
+    if icon then icon.edge:SetColorTexture(BoxerUIAccent[1], BoxerUIAccent[2], BoxerUIAccent[3], open and 1 or 0.45) end
+    -- while I am showing, the meter's lists are not: the meter repaints its buttons, so put them out again
     local s = open and Strip()
     for _, b in ipairs(s and s.tabs or {}) do
         local key = b.spec and b.spec.key
         if key and key ~= "reset" then TintSet(b.rim, 0.13, 0.42, 0.40); TintSet(b.fill, 0.05, 0.10, 0.13, 0.9) end
     end
 end
-
 local function BuildView(panel)
     view = CreateFrame("Frame", "BoxerUIThreat", panel)
-    view:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -10)
+    -- under the row of icons, which stays in reach while I am showing
+    view:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, panel.boxerStrip and -44 or -10)
     view:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 10)
     view:SetFrameStrata("MEDIUM")
     view:SetFrameLevel(50)
@@ -193,11 +175,13 @@ local function BuildView(panel)
     view:Hide()
     local acc = 0
     view:SetScript("OnUpdate", function(_, dt)
+        -- the map was asked for: it has the window now
+        if B.MapTabOpen and B.MapTabOpen() then B.ThreatShow(false) return end
+        Paint()
         acc = acc + dt
         if acc < 0.2 then return end
         acc = 0
         Draw()
-        PaintTab()
     end)
 end
 
@@ -205,61 +189,52 @@ function B.ThreatShow(on)
     local panel = _G.BoxerUIRightPanel
     if not panel then return end
     if not view then BuildView(panel) end
+    -- with the map up the window is tall: put the map away first, so it comes back to the meter's size
+    if on and B.MapTabOpen and B.MapTabOpen() then B.DB().mapTabOpen = false; B.MapTabStep() end
     open = on and true or false
     B.DB().threatOpen = open
     scroll = 0
     view:SetShown(open)
     if open then Draw() end
-    PaintTab()
+    Paint()
+    if B.DetailsButtons then B.DetailsButtons() end
 end
 
 function B.ThreatShown() return open end
 
--- the tab goes in after Healing; the others move along, and the row shrinks if the window is too narrow for it
-local joined
-local function Join(strip)
-    local after
-    for i, b in ipairs(strip.tabs) do if b.spec and b.spec.key == "healing" then after = i end end
-    if not after then return false end
-    local x = 0
-    for i, b in ipairs(strip.tabs) do
-        x = x + (b.spec.gap or 0)
-        b:ClearAllPoints(); b:SetPoint("LEFT", strip, "LEFT", x, 0)
-        x = x + (b:GetWidth() or 0) + 3
-        if i == after then
-            tab:SetParent(strip)
-            tab:ClearAllPoints(); tab:SetPoint("LEFT", strip, "LEFT", x, 0)
-            x = x + tab:GetWidth() + 3
-        end
+-- any button of the meter's puts me away
+local hooked
+local function HookMeter()
+    local strip = Strip()
+    if hooked == strip or not (strip and strip.tabs) then return end
+    hooked = strip
+    for _, b in ipairs(strip.tabs) do
         if b.HookScript then b:HookScript("OnClick", function(_, button)
             if button ~= "RightButton" and b.spec.key ~= "reset" then B.ThreatShow(false) end
         end) end
     end
-    strip:SetWidth(x)
-    local wide = (_G.BoxerUIRightPanel and _G.BoxerUIRightPanel:GetWidth()) or 390
-    if strip.SetScale then strip:SetScale(math.min(1, (wide - 12) / x)) end
-    return true
 end
-
-local function Place()
-    local panel = _G.BoxerUIRightPanel
-    if not panel then return end
-    if not tab then
-        tab = CreateFrame("Button", "BoxerUIThreatTab", panel)
-        tab:SetSize(56, 24)
-        tab:SetFrameStrata("MEDIUM")
-        tab.rim, tab.fill = Pill(tab, 0, 1), Pill(tab, 1, 2)
-        local label = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); label:SetPoint("CENTER"); label:SetText("Threat")
-        tab:SetScript("OnClick", function() B.ThreatShow(true) end)
-        tab:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine("Who has its attention (beta)"); GameTooltip:Show()
-        end)
-        tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        tab:SetPoint("BOTTOMLEFT", panel, "TOPLEFT", 8, 3)
-        PaintTab()
-    end
-    local strip = Strip()
-    if not joined and strip and strip.tabs then joined = Join(strip) end
+-- an icon in the window's own row of icons: there whichever meter the window holds
+local function PlaceIcon()
+    if icon or not (_G.BoxerUIRightPanel and B.LayoutStrip) then return end
+    icon = CreateFrame("Button", "BoxerUIThreatButton", UIParent)
+    icon:SetSize(26, 26)
+    icon:SetFrameStrata("MEDIUM")
+    icon.edge = icon:CreateTexture(nil, "BORDER")
+    icon.edge:SetPoint("TOPLEFT", -1, 1); icon.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    local art = icon:CreateTexture(nil, "ARTWORK")
+    art:SetAllPoints(); art:SetTexture("Interface\\Icons\\Ability_Physical_Taunt")
+    icon:RegisterForClicks("LeftButtonUp")
+    icon:SetScript("OnClick", function() B.ThreatShow(not open) end)
+    icon:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+        GameTooltip:SetText("Threat (beta)", 1, 1, 1)
+        GameTooltip:AddLine("Who has its attention. Click to show or hide.", 0.8, 0.85, 0.9, true)
+        GameTooltip:Show()
+    end)
+    icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    Paint()
+    B.LayoutStrip()
 end
 
 function B.ThreatCommand(arg)
@@ -275,7 +250,7 @@ function B.ThreatCommand(arg)
         B.Print(string.format("Threat (%s): tanking %s, status %s, percent %s, in a fight %s", ok and "asked" or "refused",
             Say(tanking), Say(status), Say(pct), tostring(InCombatLockdown and InCombatLockdown() or false)))
     else
-        Place()
+        PlaceIcon()
         B.ThreatShow(not open)
     end
 end
@@ -288,9 +263,10 @@ function B.ThreatStart()
         acc = acc + dt
         if acc < 1 then return end
         acc = 0
-        local fresh = not tab
-        Place()
-        if fresh and tab and B.DB().threatOpen then B.ThreatShow(true) end
+        local fresh = not icon
+        PlaceIcon()
+        HookMeter()
+        if fresh and icon and B.DB().threatOpen then B.ThreatShow(true) end
     end)
     B.threatTicker = started
 end

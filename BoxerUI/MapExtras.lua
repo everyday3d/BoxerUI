@@ -502,7 +502,7 @@ end
 --------------------------------------------------------------------------------
 local roff, raway, grip = 0, 0, nil
 local ON_ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
-    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "CubbyholeButton" }
+    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "BoxerUIThreatButton", "CubbyholeButton" }
 -- Two ways out of the way, one at a time: slide off the edge, or stay put and go faint (Fade.lua does that). Either switch
 -- puts the small tab on the panel, and the tab overrides them: pinned it fades, not pinned it slides. The switches follow.
 function B.RightTuckOn() return B.DB().rightTuck == true end
@@ -1032,7 +1032,7 @@ end
 
 local rowDown = false
 local ROW = { "BoxerUIMenuButton", "BoxerUIBagButton", "BoxerUI_Button", "BoxerUISettingsButton", "BoxerUIFriendsButton",
-    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "CubbyholeButton" }
+    "BoxerUIDurabilityButton", "BoxerUIFeedButton", "BoxerUIThreatButton", "CubbyholeButton" }
 local function IconRow(panel, down)
     local row = panel and panel.boxerStrip
     if not (row and Calm()) then return end

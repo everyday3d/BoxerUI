@@ -1176,6 +1176,7 @@ local STRIP = {
     { key = "friends", frame = function() return _G.BoxerUIFriendsButton end },
     { key = "durability", frame = function() return _G.BoxerUIDurabilityButton end },
     { key = "feed", frame = function() return _G.BoxerUIFeedButton end },
+    { key = "threat", frame = function() return _G.BoxerUIThreatButton end },
     { key = "bags", frame = function() return _G.BoxerUIBagButton end },
     { key = "menu", frame = function() return _G.BoxerUIMenuButton end },
 }
@@ -1206,7 +1207,7 @@ local function StripX(key, f, w)
     if saved then return math.max(0, math.min(saved, w - fw)) end
     if key == "heyo" then return 4 end
     if key == "menu" then return w - 4 - fw end
-    local after = { settings = 0, friends = 1, durability = 2 }
+    local after = { settings = 0, friends = 1, durability = 2, threat = 3 }
     if after[key] then
         local heyo = _G.BoxerUI_Button
         local from = heyo and heyo.stripX and (heyo.stripX + 36) or 4

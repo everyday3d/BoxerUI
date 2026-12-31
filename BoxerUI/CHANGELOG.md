@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.31.1
+
+### Changed
+- Threat (beta) is now an icon in the bottom right window's row of icons, instead of a tab. Click it to show or hide the list.
+
+### Fixed
+- The Threat button could not be seen when Details was the meter in the window.
+- Opening the threat list while the map was up left the window tall. The map is put away first now.
+
 ## 1.31.0
 
 ### New
