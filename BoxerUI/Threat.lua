@@ -47,21 +47,86 @@ function B.ThreatRows(mob)
     local rows, readable = {}, true
     if not (mob and UnitDetailedThreatSituation) then return rows, readable end
     for _, unit in ipairs(Units()) do
-        local ok, tanking, status, pct = pcall(UnitDetailedThreatSituation, unit, mob)
+        -- the game's own answer: am I tanking, the percentage of the way to pulling (100 = I have it), the same
+        -- without the melee or range allowance, and the amount of threat
+        local ok, tanking, _, pct, raw, value = pcall(UnitDetailedThreatSituation, unit, mob)
         if ok and (Hidden(pct) or pct ~= nil) then
-            local r = { unit = unit, pct = pct, me = Ask(UnitIsUnit, unit, "player") == true }
+            local r = { unit = unit, pct = pct, value = value, me = Ask(UnitIsUnit, unit, "player") == true }
             if not Hidden(tanking) then r.tanking = tanking == true or tanking == 1 end
-            if Hidden(pct) then readable = false end
+            if Hidden(pct) or Hidden(value) then readable = false
+            else
+                -- standing out of melee takes 130% of the tank's threat to pull, in melee 110%
+                r.far = not Hidden(raw) and raw ~= nil and pct > 0 and raw / pct > 1.2 or false
+                if r.tanking then r.pct = 100 end
+            end
             rows[#rows + 1] = r
         end
     end
     if readable then
         table.sort(rows, function(a, b)
             if (a.tanking == true) ~= (b.tanking == true) then return a.tanking == true end
+            if a.value and b.value and a.value ~= b.value then return a.value > b.value end
             return a.pct > b.pct
         end)
     end
     return rows, readable
+end
+
+-- threat a second, worked out the way ThreatClassic2 does it: a running average from the first threat made, over a
+-- 4 second window after that; it holds for a global cooldown after the last gain and then fades out to nothing
+local WINDOW, GCD = 4, 1.5
+local seen = {}         -- per mob, so swapping targets for a moment keeps the numbers
+function B.ThreatForget(all)
+    if all then seen = {}; return end
+    seen.current = nil   -- the mob whose identity is hidden starts fresh
+    local now = GetTime and GetTime() or 0
+    for key, mob in pairs(seen) do if now - mob.at > WINDOW then seen[key] = nil end end
+end
+function B.ThreatPerSecond(unit, value, now, key)
+    if value == nil or Hidden(value) or not now then return nil end
+    key = key or "current"
+    local mob = seen[key] or { units = {} }
+    seen[key], mob.at = mob, now
+    local h = mob.units[unit]
+    if not h or value < h.value then       -- new, or threat was wiped
+        mob.units[unit] = { value = value, last = now, tps = 0 }
+        return 0
+    end
+    local gained, interval = value - h.value, now - h.last
+    if gained > 0 and interval > 0 then
+        if h.start and interval >= WINDOW then h.start, h.tps = nil, 0 end
+        if not h.start then h.start, h.from = now, h.value end
+        local elapsed = now - h.start
+        if elapsed < WINDOW then h.tps = (value - h.from) / math.max(1, elapsed)
+        else h.tps = h.tps + (gained / interval - h.tps) * math.min(1, interval / WINDOW) end
+        h.value, h.last = value, now
+    end
+    return h.tps * math.max(0, math.min(1, (WINDOW - (now - h.last)) / (WINDOW - GCD)))
+end
+
+-- how much more threat it takes me to pull, and in how long at this rate; nothing while I have it
+function B.ThreatPull(rows)
+    local mine, tank
+    for _, r in ipairs(rows) do
+        if r.me then mine = r end
+        if r.tanking then tank = r end
+    end
+    if not (tank and Ask(IsInGroup)) or (mine and mine.tanking) then return nil end
+    local have = mine and mine.value or 0
+    if Hidden(tank.value) or Hidden(have) or not tank.value or tank.value <= 0 then return nil end
+    local factor = mine and mine.far and 1.3 or 1.1
+    local need = math.max(0, tank.value * factor - have)
+    local gain = (mine and mine.tps or 0) - (tank.tps or 0) * factor
+    local secs = need > 0 and gain > 0 and math.floor(need / gain + 0.5) or nil
+    if secs and secs >= 100 then secs = nil end       -- too far off to mean anything
+    return need, secs, math.min(100, have / (tank.value * factor) * 100)
+end
+
+-- 940, 12.3k, 1.2m
+function B.ThreatShort(n)
+    if n >= 1000000 then return string.format("%.1fm", n / 1000000) end
+    if n >= 10000 then return string.format("%.1fk", n / 1000) end
+    return string.format("%.0f", n)
 end
 
 -- what to tell me: "aggro", "close" or nothing (nothing on my own, where the mob has nobody else to hit)
@@ -94,7 +159,12 @@ local function Draw()
     local mob = B.ThreatMob()
     local rows = B.ThreatRows(mob)
     local height = view.GetHeight and tonumber(view:GetHeight()) or 130
-    local fit = math.max(1, math.floor((height - 30) / (ROWH + 1)))
+    local now = GetTime and GetTime()
+    local key = mob and Ask(UnitGUID, mob)
+    for _, r in ipairs(rows) do r.tps = B.ThreatPerSecond(r.unit, r.value, now, key) end
+    local need, secs, filled = B.ThreatPull(rows)
+    local used = need and 1 or 0          -- the pull bar takes the top line
+    local fit = math.max(1, math.floor((height - 30) / (ROWH + 1)) - used)
     scroll = math.max(0, math.min(scroll, #rows - fit))
     local order = {}
     for i = 1, math.min(fit, #rows) do order[i] = scroll + i end
@@ -105,19 +175,31 @@ local function Draw()
     end
     view.count:SetText(#rows > fit and string.format("%d-%d of %d, scroll", scroll + 1, scroll + #order, #rows) or "")
     for i, place in ipairs(order) do
-        local data, bar = rows[place], Row(i)
+        local data, bar = rows[place], Row(i + used)
         pcall(function()
             bar:SetMinMaxValues(0, 100)
             bar:SetValue(data.pct)
             bar.name:SetFormattedText("%d. %s", place, (UnitName(data.unit)))
-            bar.val:SetFormattedText("%.0f%%", data.pct)
+            if data.value == nil then bar.val:SetFormattedText("%.0f%%", data.pct)
+            elseif Hidden(data.value) then bar.val:SetFormattedText("%.0f  %.0f%%", data.value, data.pct)
+            elseif data.tps and data.tps >= 1 then bar.val:SetFormattedText("%s  %s/s  %.0f%%", B.ThreatShort(data.value), B.ThreatShort(data.tps), data.pct)
+            else bar.val:SetFormattedText("%s  %.0f%%", B.ThreatShort(data.value), data.pct) end
         end)
         local _, class = UnitClass(data.unit)
         local c = class and not Hidden(class) and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         if c then bar:SetStatusBarColor(c.r, c.g, c.b, 0.9) else bar:SetStatusBarColor(0.35, 0.55, 0.9, 0.9) end
         bar:Show()
     end
-    for i = #order + 1, #view.rows do view.rows[i]:Hide() end
+    if need then
+        local bar = Row(1)
+        bar:SetMinMaxValues(0, 100)
+        bar:SetValue(filled)
+        bar:SetStatusBarColor(0.85, 0.25, 0.2, 0.9)
+        bar.name:SetText("Pull aggro at")
+        bar.val:SetText("+" .. B.ThreatShort(need) .. (secs and string.format("  %.0fs", secs) or ""))
+        bar:Show()
+    end
+    for i = #order + used + 1, #view.rows do view.rows[i]:Hide() end
 
     local warning = B.ThreatWarning(rows)
     if warning == "aggro" then view.head:SetText("|cffff4444WOOF! YOU HAVE AGGRO!|r")
@@ -258,6 +340,10 @@ end
 function B.ThreatStart()
     if started then return end
     started = CreateFrame("Frame")
+    -- another mob or another group: the rates start again
+    started:RegisterEvent("PLAYER_TARGET_CHANGED")
+    started:RegisterEvent("GROUP_ROSTER_UPDATE")
+    started:SetScript("OnEvent", function(_, event) B.ThreatForget(event == "GROUP_ROSTER_UPDATE") end)
     local acc = 1
     started:SetScript("OnUpdate", function(_, dt)
         acc = acc + dt

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.32.0
+
+### New
+- Threat (beta) rows show the amount of threat and threat per second beside the percentage.
+- A Pull aggro bar: how much more it takes to pull, and roughly how long at your pace.
+
 ## 1.31.1
 
 ### Changed

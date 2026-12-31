@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.32.0", title = "I can count the growls", lines = {
+          "Threat (beta) now shows each one's threat, and how fast it is climbing.",
+          "A Pull aggro bar says how much more gets you pulled, and about how long you have.",
+      } },
+
     { version = "1.31.1", title = "Found my hiding tab", lines = {
           "Threat (beta) is an icon now, in the row at the top of the bottom right window. It was hiding behind Details!",
           "Click it with the map up and the map tucks itself away, so the window goes back to meter size.",

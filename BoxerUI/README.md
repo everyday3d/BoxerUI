@@ -12,7 +12,7 @@ Fifteen of our addons come in one box, wearing one matching glass coat. Tick the
 
 **Gamepad support (experimental).** Got a controller? `/boxer pad on` and I set up two clusters for your thumbs, move the frames out of the way and tuck the keyboard bars in. Hold LT, RT or both for more spells. `/boxer pad off` puts it all back.
 
-**A Threat tab (beta).** Right on that damage meter bed: who has its attention, for your whole group. Forty of you? Scroll. I'll keep your spot in sight.
+**A threat meter (beta).** One icon on that damage meter bed: who has its attention, how much threat each of you has and how fast it's climbing, and how much more gets you pulled. Forty of you? Scroll. I'll keep your spot in sight.
 
 **A row of treats.** Heyo, BoxerUI settings, friends online, your hearthstone (green tick when it's ready to go HOME, my favorite word), your bags and the game menu. When your gear gets ratty, a little warning trots over. Drag them into any order.
 
