@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.34.0", title = "Seven new coats", lines = {
+          "Your health bars can wear dragon scale, cracked ice, molten rock and four more: Unit frames in the frame options.",
+          "Share your frame setup as one line of text, and undo if you liked yours better.",
+      } },
+
     { version = "1.33.0", title = "Walk past the growls", lines = {
           "The tour has a card for the threat meter now: open the list and set its warning sound right there.",
       } },

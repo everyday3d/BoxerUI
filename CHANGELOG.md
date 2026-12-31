@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.34.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- Seven health bar textures for your unit frames and squares: liquid glass, brushed steel, dragon scale, cracked ice, stitched leather, oak grain and molten rock. Pick one under Unit frames in the frame options.
+- Share your frame setup as one line of text, for a friend or another character. Undo puts yours back.
+
 ## 1.33.0
 
 ### New
