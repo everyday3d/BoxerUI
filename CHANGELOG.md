@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.31.0
+
+### New
+- Smart search in the bags: type what a thing is, not just its name, such as epic, food, boe, soulbound, ring or quest. Put words together, such as rare ring.
+
 ## 1.30.1
 
 ### Changed

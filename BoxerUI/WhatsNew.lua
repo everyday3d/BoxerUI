@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.31.0", title = "I can sniff out anything", lines = {
+          "Smart search in the bags: tell me epic, food, boe, ring or quest, not just a name.",
+          "Two words narrow the scent, like rare ring. Hover the search box for more tricks.",
+      } },
+
     { version = "1.30.1", title = "Fresh sniffs", lines = {
           "New quest, creature and item smells from QuestieDB 1.1.20.",
           "Forever Dungeon Routes is back on CurseForge, so the app fetches it along with me again.",
