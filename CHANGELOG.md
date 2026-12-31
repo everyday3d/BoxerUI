@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.33.0
+
+### New
+- The tour has a card for the threat meter, with switches to open the list and for its warning sound.
+
 ## 1.32.0
 
 ### New

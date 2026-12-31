@@ -5,6 +5,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.33.0", title = "Walk past the growls", lines = {
+          "The tour has a card for the threat meter now: open the list and set its warning sound right there.",
+      } },
+
     { version = "1.32.0", title = "I can count the growls", lines = {
           "Threat (beta) now shows each one's threat, and how fast it is climbing.",
           "A Pull aggro bar says how much more gets you pulled, and about how long you have.",
