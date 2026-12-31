@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.30.0
+
+Fully quit and restart the game after updating (there is a new file).
+
+### New
+- **Gamepad support (experimental).** Type `/boxer pad on`. Two button clusters for the d-pad and A, B, X, Y; hold LT, RT or both for more spells (your bars 2, 3 and 4). A on its own still jumps.
+- A controller layout comes with it: unit frames move above the pad bars and the keyboard bars hide (`/boxer pad keys` keeps them). `/boxer pad off` puts your normal layout and controller settings back.
+- While it is on, LT also counts as Shift and RT as Ctrl. If the game's own controller screen is on, BoxerUI's pad bars stay hidden.
+
 ## 1.29.0
 
 Fully quit and restart the game after updating (there is a new file).

@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.30.0", title = "I learned the squeaky controller", lines = {
+          "Gamepad support (experimental): type /boxer pad on. D-pad and buttons cast, hold LT or RT for more.",
+          "The screen rearranges itself for your thumbs. /boxer pad off puts everything back.",
+          "Restart the game all the way for this one. New file, new smell.",
+      } },
+
     { version = "1.29.0", title = "I smell who's in trouble", lines = {
           "New and still a puppy (beta): a Threat tab on the bottom right window, see who the big grumpy thing is looking at.",
           "Big raid? Spin the wheel. Threat and the damage bars both scroll, and you stay in sight.",
