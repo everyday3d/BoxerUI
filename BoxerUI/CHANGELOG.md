@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.30.1
+
+### Changed
+- Quest, creature and item data updated from QuestieDB 1.1.20.
+- The CurseForge app installs Forever Dungeon Routes along with BoxerUI again.
+
 ## 1.30.0
 
 Fully quit and restart the game after updating (there is a new file).

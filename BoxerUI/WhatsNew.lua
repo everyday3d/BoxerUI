@@ -5,6 +5,11 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.30.1", title = "Fresh sniffs", lines = {
+          "New quest, creature and item smells from QuestieDB 1.1.20.",
+          "Forever Dungeon Routes is back on CurseForge, so the app fetches it along with me again.",
+      } },
+
     { version = "1.30.0", title = "I learned the squeaky controller", lines = {
           "Gamepad support (experimental): type /boxer pad on. D-pad and buttons cast, hold LT or RT for more.",
           "The screen rearranges itself for your thumbs. /boxer pad off puts everything back.",
