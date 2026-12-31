@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.35.0
+
+### New
+- While you search your bags, what matches moves to the top, with everything else under it, dimmed. Clear the box and every item is back where it was. During a fight the matches light up where they are.
+
 ## 1.34.0
 
 Fully quit and restart the game after updating (there are new files).

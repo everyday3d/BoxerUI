@@ -5,6 +5,10 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.35.0", title = "Fetched it!", lines = {
+          "Search your bags and what matches jumps to the top. Clear the box and it all goes back.",
+      } },
+
     { version = "1.34.0", title = "Seven new coats", lines = {
           "Your health bars can wear dragon scale, cracked ice, molten rock and four more: Unit frames in the frame options.",
           "Share your frame setup as one line of text, and undo if you liked yours better.",
