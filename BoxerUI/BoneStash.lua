@@ -189,5 +189,4 @@ frame:SetScript("OnEvent", function(_, event, a, b)
 end)
 
 SLASH_BOXERUIBONES1 = "/bones"
-SlashCmdList = SlashCmdList or {}
 SlashCmdList.BOXERUIBONES = Open

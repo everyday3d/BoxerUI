@@ -15,6 +15,29 @@ local function Ask(fn, ...)
     return v and true or false
 end
 
+-- the same answer by name, for when the game will not say by the inviter's id. A name with another realm on it only
+-- matches the very same name on your list
+local function Listed(name)
+    if (issecretvalue and issecretvalue(name)) or type(name) ~= "string" then return false end
+    name = name:gsub("%-$", "")
+    local function Same(other) return type(other) == "string" and not (issecretvalue and issecretvalue(other)) and other:gsub("%-$", "") == name end
+    local list = C_FriendList
+    if list and list.GetNumFriends and list.GetFriendInfoByIndex then
+        for i = 1, list.GetNumFriends() or 0 do
+            local info = list.GetFriendInfoByIndex(i)
+            if info and Same(info.name) then return true end
+        end
+    end
+    if BNGetNumFriends and C_BattleNet and C_BattleNet.GetFriendAccountInfo then
+        for i = 1, (BNGetNumFriends()) or 0 do
+            local info = C_BattleNet.GetFriendAccountInfo(i)
+            local game = info and info.gameAccountInfo
+            if game and Same(game.characterName) then return true end
+        end
+    end
+    return false
+end
+
 local function Friend(guid)
     if Ask(C_FriendList and C_FriendList.IsFriend, guid) then return true end
     return Ask(C_BattleNet and C_BattleNet.GetGameAccountInfoByGUID, guid)
@@ -25,10 +48,10 @@ local function Guildie(guid)
 end
 
 -- "friend" or "guildmate" when the invite should be taken, else nil
-function B.InviteFrom(guid)
-    if (issecretvalue and issecretvalue(guid)) or type(guid) ~= "string" or guid == "" then return nil end
-    if B.InviteFriendsOn() and Friend(guid) then return "friend" end
-    if B.InviteGuildOn() and Guildie(guid) then return "guildmate" end
+function B.InviteFrom(guid, name)
+    local id = not (issecretvalue and issecretvalue(guid)) and type(guid) == "string" and guid ~= ""
+    if B.InviteFriendsOn() and ((id and Friend(guid)) or Listed(name)) then return "friend" end
+    if id and B.InviteGuildOn() and Guildie(guid) then return "guildmate" end
 end
 
 -- the game's own invite box declines the group when it closes unanswered, so it is told it was answered first
@@ -44,9 +67,15 @@ end
 local ev = CreateFrame("Frame")
 B.inviteEvents = ev
 ev:SetScript("OnEvent", function(_, _, name, _, _, _, _, _, guid)
-    local who = B.InviteFrom(guid)
-    if not (who and AcceptGroup) then return end
-    AcceptGroup()
+    local who = B.InviteFrom(guid, name)
+    local accept = AcceptGroup or (C_PartyInfo and C_PartyInfo.AcceptInvite)
+    if B.InviteFriendsOn() or B.InviteGuildOn() then
+        -- kept for finding out why an invite was left waiting (no names)
+        B.DB().inviteLast = { from = who or "nobody known", id = not (issecretvalue and issecretvalue(guid)) and guid ~= nil, can = accept ~= nil }
+        if not who and B.Print then B.Print("that invite is not from a friend or guildmate I can find, so it waits for you") end
+    end
+    if not (who and accept) then return end
+    accept()
     -- the box is made after this event: close it a moment later
     if C_Timer and C_Timer.After then C_Timer.After(0, CloseBox) else CloseBox() end
     if not (issecretvalue and issecretvalue(name)) and name then B.Print("joined " .. name .. "'s group (your " .. who .. ")") end

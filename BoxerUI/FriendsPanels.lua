@@ -76,6 +76,8 @@ local function Table(page, y, bottom, columns, click, menu)
                     row.cells[n] = s
                     cx = cx + col.w
                 end
+                row:SetScript("OnEnter", function(self) if t.tip and self.item then t.tip(self, self.item) end end)
+                row:SetScript("OnLeave", function() if t.tip and GameTooltip then GameTooltip:Hide() end end)
                 row:SetScript("OnClick", function(self, mouse)
                     if not self.item then return end
                     if mouse == "RightButton" then if menu then menu(self, self.item) end
@@ -243,94 +245,7 @@ Page("who", "Who", 600, function(page)
     return function() if #tbl.data == 0 then tbl.Set({}, "Fill in any box and press Enter.") end end
 end)
 
--- Guild -------------------------------------------------------------------------------------------------------------
--- Promote, demote and remove are closed to addon code, so a secure button you click runs the game's own chat command.
--- Its window stands on its own (never part of ours) and goes away when a fight starts
-local COMMANDS = { promote = { "/gpromote", "Promote" }, demote = { "/gdemote", "Demote" }, remove = { "/gkick", "Remove" } }
-local confirm
-function B.FriendsGuildAsk(kind, name)
-    if Fighting() then B.Print("Guild changes wait until the fight is over."); return end
-    local what = COMMANDS[kind]
-    if not confirm then
-        confirm = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        confirm:SetSize(300, 88); confirm:SetPoint("CENTER", 0, 120); confirm:SetFrameStrata("FULLSCREEN_DIALOG"); confirm:EnableMouse(true)
-        UI().Glass(confirm, 0.97)
-        confirm.title = confirm:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        confirm.title:SetPoint("TOP", 0, -16)
-        local yes = CreateFrame("Button", nil, confirm, "SecureActionButtonTemplate,BackdropTemplate")
-        yes:SetSize(110, 24); yes:SetPoint("BOTTOMLEFT", 30, 14)
-        UI().Glass(yes, 0.9)
-        yes.text = yes:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        yes.text:SetPoint("CENTER")
-        yes:RegisterForClicks("LeftButtonUp")
-        yes:SetAttribute("useOnKeyDown", false)
-        yes:SetAttribute("type", "macro")
-        yes:HookScript("OnClick", function() if not Fighting() then confirm:Hide() end end)
-        confirm.yes = yes
-        UI().Button(confirm, 110, "Cancel", function() if not Fighting() then confirm:Hide() end end):SetPoint("BOTTOMRIGHT", -30, 14)
-        confirm:RegisterEvent("PLAYER_REGEN_DISABLED")
-        confirm:SetScript("OnEvent", function(self) self:Hide() end)
-    end
-    confirm.title:SetText(what[2] .. " " .. name .. "?")
-    confirm.yes.text:SetText(what[2])
-    confirm.yes:SetAttribute("macrotext", what[1] .. " " .. name)
-    confirm:Show()
-end
-
-Page("guild", "Guild", 600, function(page)
-    local tbl, box
-    local everyone = false
-    local function Fill()
-        if not page:IsVisible() then return end
-        local want = Trim(box:GetText()):lower()
-        local d = B.FriendsData()
-        local rows = {}
-        for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
-            local name, rank, _, level, class, zone, note, _, online, _, file = GetGuildRosterInfo(i)
-            name, zone, note, rank = Plain(name), Plain(zone) or "", Plain(note) or "", Plain(rank) or ""
-            if name and (everyone or online) then
-                local short = name:gsub("%-$", "")
-                local nick = d.nick["wow:" .. short:lower()]
-                local shown = nick and (nick .. " (" .. short .. ")") or short
-                if want == "" or (shown .. " " .. rank .. " " .. zone .. " " .. note .. " " .. (class or "")):lower():find(want, 1, true) then
-                    rows[#rows + 1] = { name = shown, who = short, level = level, class = class, classFile = file, rank = rank,
-                        zone = online and zone or "offline", note = note }
-                end
-            end
-        end
-        tbl.Set(rows, IsInGuild and IsInGuild() and "Nobody to show." or "You are not in a guild.")
-    end
-    box = Typing(page, 300, 10, -2, "Search the guild...")
-    box:HookScript("OnTextChanged", Fill)
-    local which
-    which = UI().Button(page, 150, "Showing: online", function()
-        everyone = not everyone
-        which.text:SetText("Showing: " .. (everyone and "everyone" or "online"))
-        if SetGuildRosterShowOffline then SetGuildRosterShowOffline(everyone) end
-        Fill()
-    end)
-    which:SetPoint("TOPLEFT", 326, -1)
-    tbl = Table(page, -28, 0, { { key = "name", title = "Name", w = 150, class = true }, { key = "level", title = "Level", w = 46 },
-        { key = "class", title = "Class", w = 74, class = true }, { key = "rank", title = "Rank", w = 90 }, { key = "zone", title = "Zone", w = 120 },
-        { key = "note", title = "Note", w = 98 } },
-        function(item) Whisper(item.who) end,
-        function(owner, item) PersonMenu(owner, item.who, function(root)
-            root:CreateButton("Nickname...", function()
-                local d, key = B.FriendsData(), "wow:" .. item.who:lower()
-                UI().Ask("Nickname", d.nick[key], function(text) d.nick[key] = text ~= "" and text or nil; Fill() end)
-            end)
-            if CanGuildPromote and CanGuildPromote() then root:CreateButton("Promote...", function() B.FriendsGuildAsk("promote", item.who) end) end
-            if CanGuildDemote and CanGuildDemote() then root:CreateButton("Demote...", function() B.FriendsGuildAsk("demote", item.who) end) end
-            if CanGuildRemove and CanGuildRemove() then root:CreateButton("Remove from guild...", function() B.FriendsGuildAsk("remove", item.who) end) end
-        end) end)
-    local f = CreateFrame("Frame")
-    f:RegisterEvent("GUILD_ROSTER_UPDATE")
-    f:SetScript("OnEvent", Fill)
-    return function()
-        if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() elseif GuildRoster then GuildRoster() end
-        Fill()
-    end
-end)
+B.FriendsKit = { Table = Table, Typing = Typing, PersonMenu = PersonMenu, Whisper = Whisper }
 
 -- Ignore ------------------------------------------------------------------------------------------------------------
 Page("ignore", "Ignore", nil, function(page)

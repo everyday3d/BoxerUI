@@ -1232,3 +1232,114 @@ timing:SetScript("OnEvent", function()
         if type(fn) == "function" then B[name] = function(...) return timed(what, fn, ...) end end
     end
 end)
+
+--------------------------------------------------------------------------------
+-- Group members past the edge of the lower right map: the strip is short, and the game's own arrows sit on a round edge
+-- that is outside it. An arrow of ours waits on the strip's edge, pointing their way, with how far they are.
+-- Only things are read here, and only our own frames are touched. Dungeons give no positions.
+--------------------------------------------------------------------------------
+local mates = {}
+
+-- where on the edge a point outside the box goes, keeping its direction; nil while it is inside
+function B.MapEdge(x, y, halfW, halfH)
+    if math.abs(x) <= halfW and math.abs(y) <= halfH then return nil end
+    local s = math.min(halfW / math.max(0.001, math.abs(x)), halfH / math.max(0.001, math.abs(y)))
+    return x * s, y * s, (math.atan2 or math.atan)(-x, y)
+end
+
+local function Number(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) and type(v) == "number" end
+
+-- how far east and north of you, in yards, turned with the map when it turns
+function B.MapOffset(unit)
+    if not UnitPosition then return nil end
+    local py, px, _, here = UnitPosition("player")
+    local uy, ux, _, there = UnitPosition(unit)
+    if not (Number(py) and Number(px) and Number(uy) and Number(ux)) or here ~= there then return nil end
+    local east, north = px - ux, uy - py
+    local facing = GetCVar and GetCVar("rotateMinimap") == "1" and GetPlayerFacing and GetPlayerFacing()
+    if Number(facing) then
+        local c, s, x, down = math.cos(facing), math.sin(facing), east, -north
+        east, north = x * c - down * s, -(x * s + down * c)
+    end
+    return east, north
+end
+
+local function Mate(i)
+    local m = mates[i]
+    if m then return m end
+    m = CreateFrame("Frame", nil, UIParent)
+    m:SetSize(20, 20)
+    B.UnderWindows(m)
+    m:EnableMouse(true)
+    m.art = m:CreateTexture(nil, "OVERLAY")
+    m.art:SetAllPoints()
+    m.art:SetTexture("Interface\\Minimap\\ROTATING-MINIMAPGROUPARROW")
+    m.far = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    if STANDARD_TEXT_FONT and m.far.SetFont then m.far:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE") end
+    m:SetScript("OnEnter", function(self)
+        if not (GameTooltip and self.unit) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(UnitName(self.unit))
+        GameTooltip:AddLine(self.yards .. " yards away", 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    m:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    mates[i] = m
+    return m
+end
+
+function B.MapMatesStep()
+    local mm, n = _G.Minimap, 0
+    local panel = _G.BoxerUIRightPanel
+    local radius = C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
+    if B.MapTabOpen() and keep and not B.RoutesDocked and mm and mm:IsShown() and panel and panel:IsShown() and Number(radius) and radius > 0 then
+        local _, y, _, h = B.PanelRect("right")
+        local _, cy = mm:GetCenter()
+        local ui, own = UIParent:GetEffectiveScale(), mm:GetEffectiveScale()
+        if cy then
+            local k = own / ui                              -- the map's units in ours
+            local tall = (h - 44 - 50)                      -- between the button row and the bar at the foot
+            local up = (y + h - 44 - tall / 2) - cy * k     -- the middle of the picture, above the map frame's own
+            local wide = mm:GetWidth() * k
+            local raid = IsInRaid and IsInRaid()
+            for i = 1, raid and 40 or 4 do
+                local unit = (raid and "raid" or "party") .. i
+                if UnitExists and UnitExists(unit) and not UnitIsUnit(unit, "player") and UnitIsConnected(unit) then
+                    local east, north = B.MapOffset(unit)
+                    local x, z, turn
+                    if east then x, z, turn = B.MapEdge(east / radius * wide / 2, north / radius * wide / 2, wide / 2 - 11, tall / 2 - 11) end
+                    if x then
+                        n = n + 1
+                        local m = Mate(n)
+                        m.unit, m.yards = unit, math.floor(math.sqrt(east * east + north * north) + 0.5)
+                        m:ClearAllPoints()
+                        m:SetPoint("CENTER", mm, "CENTER", x, z + up)
+                        m.art:SetRotation(turn)
+                        local _, class = UnitClass(unit)
+                        local c = RAID_CLASS_COLORS and class and RAID_CLASS_COLORS[class]
+                        if UnitIsDeadOrGhost(unit) then m.art:SetVertexColor(0.5, 0.5, 0.5)
+                        else m.art:SetVertexColor(c and c.r or 0.4, c and c.g or 0.7, c and c.b or 1) end
+                        -- the distance sits on the inner side of the arrow
+                        m.far:ClearAllPoints()
+                        if z > 0 then m.far:SetPoint("TOP", m, "BOTTOM", 0, 2) else m.far:SetPoint("BOTTOM", m, "TOP", 0, -2) end
+                        m.far:SetText(m.yards)
+                        m:SetAlpha(panel:GetAlpha())
+                        m:Show()
+                    end
+                end
+            end
+        end
+    end
+    for i = n + 1, #mates do mates[i]:Hide() end
+    return n
+end
+
+local watch, since = CreateFrame("Frame"), 0
+local broke = false
+watch:SetScript("OnUpdate", function(_, dt)
+    since = since + (dt or 0)
+    if since < 0.1 then return end
+    since = 0
+    local ok, why = pcall(B.MapMatesStep)
+    if not ok and not broke and geterrorhandler then broke = true; geterrorhandler()(why) end
+end)

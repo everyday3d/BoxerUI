@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.37.0
+
+Fully quit and restart the game after updating (there is a new file).
+
+### New
+- A Guild tab worth sniffing around: banner, message of the day, guild and officer chat in big easy text, a roster with filters, professions, notes and alts, and a log of who came and went.
+- Promote, demote, remove, invite and leave, each behind a confirm button. Your guild key opens my tab (a switch gives it back to the game).
+- Share your professions with guild mates who run me (on by default, with a switch).
+- Pack members too far away for the lower right map show as arrows on its edge, with the distance. Not in dungeons, where the game gives no positions.
+
+### Fixed
+- The game no longer blocks /invite and /ginvite and blames an addon.
+- Class colors in chat no longer cause "secret string" errors in dungeons.
+- Typing notices, reactions and the rest from other Heyo users arrive again, without an error.
+- Auto accept also knows your friends by name, and tells you when it leaves an invite waiting.
+
 ## 1.36.0
 
 Fully quit and restart the game after updating (there are new files).

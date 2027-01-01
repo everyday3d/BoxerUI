@@ -793,6 +793,10 @@ local function OptionsMenu(owner)
                 if text ~= "" and not B.FriendsImport(text) then B.Print("That is not a BoxerUI friends export.") end
             end)
         end)
+        root:CreateButton(d.guildKey == false and "Open guild with the guild key" or "Leave the guild key to the game", function()
+            d.guildKey = d.guildKey == false
+            if B.GuildBindKey then B.GuildBindKey() end
+        end)
         root:CreateButton(d.key == false and "Open with the social key" or "Leave the social key to the game", function()
             d.key = d.key == false
             BindKey()
@@ -949,4 +953,5 @@ function B.FriendsStart()
     end)
     BindKey()
     if B.FriendFeeds then B.FriendFeeds() end
+    if B.GuildStart then B.GuildStart() end
 end

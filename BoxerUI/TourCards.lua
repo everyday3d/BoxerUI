@@ -124,6 +124,18 @@ B.TOUR = {
       show = { "Open friends", function()
           if _G.BoxerUIWelcome then _G.BoxerUIWelcome:Hide() end
           if B.Friends then B.Friends() end end } },
+    { key = "guild", title = "The whole pack", line = "Roll call!", since = "1.37.0", short = true, move = false,
+      where = "Your guild key, or the Guild tab under the friends window.",
+      rows = { Row("The guild key opens it", function() return B.FriendsData().guildKey ~= false end,
+                   function(v) B.FriendsData().guildKey = v and true or false; B.GuildBindKey() end, { has = function() return B.GuildBindKey ~= nil end }),
+               Row("Tell guild mates my professions", function() return B.FriendsData().guildShare ~= false end,
+                   function(v) B.FriendsData().guildShare = v and true or false end, { has = function() return B.GuildOpen ~= nil end }) },
+      show = { "Open guild", function()
+          if _G.BoxerUIWelcome then _G.BoxerUIWelcome:Hide() end
+          if B.GuildOpen then B.GuildOpen() end end } },
+    { key = "mapmates", title = "Lost pups", line = "I can find them!", since = "1.37.0", short = true, move = false,
+      where = "The lower right map tab: arrows on its edge point at pack members too far away to show.",
+      rows = {} },
     { key = "frames", title = "Your frames", line = "That's your handsome face.", short = true, move = true,
       where = "BoxerUI window > Add-ons > Unit frames.",
       target = function() return Named("PillboxUF_playerFrame") end,

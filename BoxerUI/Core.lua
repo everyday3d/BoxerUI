@@ -595,7 +595,6 @@ boot:SetScript("OnEvent", function(self)
     if B.TagsStart then B.TagsStart() end
     SLASH_BOXERUI1 = "/boxer"
     SLASH_BOXERUI2 = "/bx"
-    SlashCmdList = SlashCmdList or {}
     SlashCmdList.BOXERUI = Command
     -- /rl reloads the interface
     SLASH_BOXERUIRELOAD1 = "/rl"
