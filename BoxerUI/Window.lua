@@ -355,8 +355,9 @@ local function Build()
     for _, extra in ipairs(B.pages or {}) do
         local f = Own(extra.key, extra.label, extra.about, function(f) extra.build(f, Tip) end)
         f.icon, f.refresh = extra.icon, extra.refresh
-        -- search is reached by typing in the box, not from a list
-        if extra.key == "theme" or extra.key == "credits" then f.group = "general" elseif extra.key ~= "search" then f.group = "journal" end
+        -- search is reached by typing in the box, not from a list; a page may say which list it belongs to
+        f.group = extra.group
+        if not f.group then if extra.key == "theme" or extra.key == "credits" then f.group = "general" elseif extra.key ~= "search" then f.group = "journal" end end
     end
 
     -- what's new, opened from the home page (not on any list: Back returns there)

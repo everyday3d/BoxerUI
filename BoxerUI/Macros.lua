@@ -203,6 +203,53 @@ function B.SetGem(m, gem)
     return true
 end
 
+-- the game counts a gem macro as usable with no gem in your bags, so its button on our bars is greyed by us.
+-- Looks only at our own buttons and only colours their picture
+local dimmed = {}
+local function Hidden(v) return issecretvalue and issecretvalue(v) end
+local function GemMissing(slot)
+    local kind = GetActionInfo(slot)
+    if Hidden(kind) or kind ~= "macro" then return false end
+    local name = GetActionText(slot)
+    if not name or Hidden(name) then return false end
+    local body = GetMacroBody(name)
+    if not body or Hidden(body) then return false end
+    local item = GEM_ITEM[body:match("^#showtooltip Mana (%a+)") or ""]
+    if not item then return false end
+    local have = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(item)
+    return have ~= nil and not Hidden(have) and have == 0
+end
+
+function B.GemDim(button)
+    local who = button.GetName and button:GetName()
+    if not (button.icon and who and who:find("^BoxerUI")) then return end
+    local slot = button._state_type == "action" and not Hidden(button._state_action) and tonumber(button._state_action)
+    local ok, gone = false, false
+    if slot then ok, gone = pcall(GemMissing, slot) end
+    if ok and gone then
+        dimmed[button] = true
+        button.icon:SetDesaturated(true)
+        button.icon:SetVertexColor(0.4, 0.4, 0.4)
+    elseif dimmed[button] then
+        dimmed[button] = nil
+        button.icon:SetDesaturated(false)
+        button.icon:SetVertexColor(1, 1, 1)
+    end
+end
+
+function B.GemDimStart()
+    local bars = LibStub and LibStub("LibActionButton-1.0", true)
+    if not bars then return end
+    local function All() for button in pairs(bars.buttonRegistry or {}) do B.GemDim(button) end end
+    bars.RegisterCallback(B, "OnButtonUsable", function(_, button) B.GemDim(button) end)
+    bars.RegisterCallback(B, "OnButtonUpdate", function(_, button) B.GemDim(button) end)
+    local f = CreateFrame("Frame")
+    pcall(f.RegisterEvent, f, "BAG_UPDATE_DELAYED")
+    pcall(f.RegisterEvent, f, "PLAYER_ENTERING_WORLD")
+    f:SetScript("OnEvent", All)
+    All()
+end
+
 local ui
 
 local function Show()

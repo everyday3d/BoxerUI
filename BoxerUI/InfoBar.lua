@@ -155,7 +155,7 @@ Reg({ key = "mail", label = "New mail", events = { "UPDATE_PENDING_MAIL", "MAIL_
     return string.format("|TInterface\\AddOns\\BoxerUI\\media\\mail:16:16|t |cff55ff77(%d%s)|r", n, more and "+" or "")
 end })
 
-Reg({ key = "friends", label = "Friends online", events = { "FRIENDLIST_UPDATE", "PLAYER_ENTERING_WORLD" }, text = function()
+Reg({ key = "friends", label = "Friends online", click = function() if B.Friends then B.Friends() end end, events = { "FRIENDLIST_UPDATE", "PLAYER_ENTERING_WORLD" }, text = function()
     local n = (C_FriendList and Plain(C_FriendList.GetNumOnlineFriends)) or 0
     return "Friends " .. tostring(n)
 end })

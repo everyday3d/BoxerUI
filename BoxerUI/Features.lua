@@ -218,6 +218,8 @@ function PAGES.combat(page, top, Tip)
     r = Option(page, r, "Nameplates (experimental, /reload)", "Slim glass nameplates for enemies, with threat colours and cast bars.", B.PlatesOn, function(v) B.SetPlates(v) end)
     r = Option(page, r, "Threat glow on enemy nameplates", "For tanks: in a fight each enemy plate glows by threat, above and beside its health bar so the cast bar stays clear. Also /boxer glow.", B.GlowOn, function(v) B.SetGlow(v) end)
     r = Option(page, r, "Button glows", "Our bars' buttons shine: gold for a proc, teal for your buff running out, orange for an old spell rank, red for a restock item running low.", B.GlowsOn, function(v) B.SetGlows(v) end)
+    r = Option(page, r, "Proc alerts", "The game's spell alert art flashes round you when a proc goes off, and ready abilities glow. Choose alerts sets the size, sound, timers and which ones show.", B.AlertsOn, function(v) B.SetAlerts(v) end, 0, 130)
+    if B.AlertWindow then Press(r, 520, 110, "Choose alerts", function() B.AlertWindow() end) end
     r = Option(page, r, "Buff reminder", "An icon when one of your own long buffs is running out or gone. Click to cast it again, right click to drop the reminder.", B.BuffsOn, function(v) B.SetBuffs(v) end)
     r = Option(page, r, "Old spell rank check", "Tells you when a button holds a lower rank than you know, and offers to swap in the best one.", B.RanksOn, function(v) B.SetRanks(v) end)
     r = Option(page, r, "Sheep timer (mage)", "A small bar while your Polymorph holds, with a warning and a sound ten seconds before it ends. Drag it where you like.", B.SheepOn, function(v) B.SetSheep(v) end)

@@ -5,6 +5,12 @@ local ADDON, ns = ...
 local B = ns.B
 
 local NOTES = {
+    { version = "1.36.0", title = "I bark when you proc!", lines = {
+          "Spell alerts: art round you, a chime and glowing buttons when a proc lands. /boxer alerts picks which.",
+          "My own friends window, with groups and tags, plus Who, Guild, Ignore and a drag and drop Raid grid.",
+          "/rl reloads the screen, and the mana gem button goes grey when you have no gem.",
+      } },
+
     { version = "1.35.0", title = "Fetched it!", lines = {
           "Search your bags and what matches jumps to the top. Clear the box and it all goes back.",
       } },

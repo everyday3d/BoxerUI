@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.36.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- Spell alerts: when a proc lands or something is ready, art shows round your character, with a chime and a glow on the button. Choose which ones on the Proc alerts page (/boxer alerts). Based on the spell list and art of SpellActivationOverlay by Ennvina (MIT). If you run that addon, mine stay out of its way.
+- Ready abilities also glow on the default action bars and the stance bar.
+- A friends window of my own, on your social key or /boxer friends:
+  - Your own groups with colors, favorites, tags with icons, nicknames and private notes. Drag friends onto a group.
+  - Friend requests, recently added, sorting, filters you can write yourself, and search.
+  - Your own name and line formats, themes, colors, fonts, compact and simple modes.
+  - Who, Guild, Ignore and Raid tabs. The raid tab is a grid of eight groups: drag people to move or swap them, sort by role, split in two, and auto assist.
+- /rl reloads the interface.
+- The tour has cards for spell alerts and the friends window.
+
+### Fixed
+- The mana gem button from the starter macros goes grey when you have no gem in your bags.
+- The tabs on the side of the social window have a background.
+
 ## 1.35.1
 
 ### Fixed

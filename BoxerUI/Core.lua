@@ -291,6 +291,8 @@ local function Command(msg)
     elseif cmd == "bars" then B.SetBars(not B.BarsOn())
     elseif cmd == "plates" then B.SetPlates(not B.PlatesOn())
     elseif cmd == "glow" then B.SetGlow(not B.GlowOn())
+    elseif cmd == "alerts" then B.AlertCommand(rest)
+    elseif cmd == "friends" then B.Friends()
     elseif cmd == "deaths" then B.DeathCommand(rest)
     elseif cmd == "find" or cmd == "lfg" then B.Finder.Toggle()
     elseif cmd == "backup" then
@@ -586,11 +588,17 @@ boot:SetScript("OnEvent", function(self)
     if B.TrackerStart then B.TrackerStart() end
     if B.RunsStart then B.RunsStart() end
     if B.GlowsStart then B.GlowsStart() end
+    if B.AlertsStart then B.AlertsStart() end
+    if B.GemDimStart then B.GemDimStart() end
+    if B.FriendsStart then B.FriendsStart() end
     if B.KeysStart then B.KeysStart() end
     if B.TagsStart then B.TagsStart() end
     SLASH_BOXERUI1 = "/boxer"
     SLASH_BOXERUI2 = "/bx"
     SlashCmdList = SlashCmdList or {}
     SlashCmdList.BOXERUI = Command
+    -- /rl reloads the interface
+    SLASH_BOXERUIRELOAD1 = "/rl"
+    SlashCmdList.BOXERUIRELOAD = function() ReloadUI() end
 end)
 B.Command = Command

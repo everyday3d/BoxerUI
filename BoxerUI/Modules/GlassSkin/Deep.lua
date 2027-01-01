@@ -31,7 +31,7 @@ local RULES = {
     -- the chosen side tab and the chosen row: the accent colour
     { "common%-sidetab%-selected", "accent", 0.9 }, { "options_list_active", "accent", 0.35 }, { "spellbook%-tab%-frame%-glow", "accent", 0.5 },
     -- ornate pieces that still do a job: turned into soft glass
-    { "common%-sidetab%-hover", "glass", 0.55 }, { "common%-sidetab$", "glass", 0.30 },
+    { "common%-sidetab%-hover", "glass", 0.55 }, { "common%-sidetab$", "sidetab", 0.30 },
     { "framedivider", "glass", 0.18 }, { "devider", "glass", 0.18 }, { "divider", "glass", 0.18 }, { "scrollline", "glass", 0.15 },
     { "minimal%-scrollbar%-track", "glass", 0.18 }, { "minimal%-scrollbar%-small%-thumb", "glass", 0.55 }, { "minimal%-scrollbar%-arrow", "glass", 0.5 },
     { "common%-search%-border", "glass", 0.35 }, { "common%-coinbox", "glass", 0.28 }, { "common%-currencybox", "glass", 0.28 },
@@ -143,6 +143,15 @@ local function Apply(tex, parent)
         -- (the quest page is also cut into Spoken's text fade strips, whose repainting undoes a plain SetAlpha)
         if (w >= 150 and h >= 150) or atlas:lower() == "questdetailsbackgrounds" then G.Gone(tex) else tex:SetAlpha(0) end
     elseif what == "glass" then
+        if tex.SetDesaturated then tex:SetDesaturated(true) end
+        tex:SetVertexColor(1, 1, 1, amount or 0.3)
+    elseif what == "sidetab" then
+        -- these hang beside the window over the game world: soft glass alone is see-through, so a dark body goes under it
+        if parent and not parent.glassBack then
+            parent.glassBack = G.Slice(parent, G.MEDIA .. "panel", "BACKGROUND", -8, 11, 0.5)
+            parent.glassBack:Place(3, 3, 3, 3)
+            parent.glassBack:SetColor(0.05 * BoxerUITint[1], 0.07 * BoxerUITint[2], 0.10 * BoxerUITint[3], 0.94)
+        end
         if tex.SetDesaturated then tex:SetDesaturated(true) end
         tex:SetVertexColor(1, 1, 1, amount or 0.3)
     elseif what == "accent" then

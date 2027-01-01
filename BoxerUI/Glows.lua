@@ -1,7 +1,9 @@
 -- Button glows on BoxerUI's own bars: a proc (gold), a long buff of yours that is running out or gone (teal), a lower rank
 -- than you know (orange), an item on your restock list running low (red). The idea is Glowing Bars' (vattiss); the code is ours.
--- Kept away from taint on purpose: only our own buttons are read, the light is our own frame, nothing of the game's buttons or
--- its glow functions is touched, no attribute is set, and lights are only made out of combat.
+-- The proc alerts' ready abilities also shine on the game's own bars and stance buttons, where those are showing.
+-- Kept away from taint on purpose: the light is our own frame (for the game's buttons one of the screen's, only laid over the
+-- button), nothing is hooked, written or parented onto the game's buttons, no attribute is set, and lights are only made out
+-- of combat.
 local ADDON, ns = ...
 local B = ns.B
 
@@ -31,6 +33,7 @@ function B.GlowReason(slot, due)
         local shown = over and over(id)
         if procs[id] or (not Secret(shown) and shown) then return "proc" end
         local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+        if name and not Secret(name) and B.AlertReady and B.AlertReady(name) then return "proc" end
         if name and not Secret(name) and due[name] then return "buff" end
         if ranks[slot] then return "rank" end
     elseif kind == "item" then
@@ -40,12 +43,23 @@ function B.GlowReason(slot, due)
     end
 end
 
-local function Make(button)
-    local f = CreateFrame("Frame", nil, button)
-    f:SetPoint("CENTER")
+-- as big as the button looks on screen
+local function Fit(f, button)
     local w = button:GetWidth()
     if not w or Secret(w) or w < 8 then w = 36 end
-    f:SetSize(w * 1.4, w * 1.4)
+    if f.over then
+        local its, ours = button:GetEffectiveScale(), UIParent:GetEffectiveScale()
+        if type(its) == "number" and type(ours) == "number" and not Secret(its) and ours > 0 then w = w * its / ours end
+    end
+    f:SetSize(w * f.wide, w * f.wide)
+end
+
+-- over: one of the game's buttons. The light is the screen's child and only lies on it
+local function Make(button, over)
+    local f = CreateFrame("Frame", nil, over and UIParent or button)
+    f:SetPoint("CENTER", button, "CENTER")
+    f.over, f.wide = over and true or false, 1.4
+    if over then f:SetFrameStrata(button:GetFrameStrata() or "MEDIUM") end
     f:SetFrameLevel(button:GetFrameLevel() + 5)
     local t = f:CreateTexture(nil, "OVERLAY")
     t:SetAllPoints(); t:SetBlendMode("ADD")
@@ -59,26 +73,27 @@ local function Make(button)
         anim:SetLooping("REPEAT")
     else
         t:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-        f:SetSize(w * 1.75, w * 1.75)
+        f.wide = 1.75
         local fade = anim:CreateAnimation("Alpha")
         fade:SetFromAlpha(1); fade:SetToAlpha(0.35); fade:SetDuration(0.6)
         anim:SetLooping("BOUNCE")
     end
     f.tex, f.anim = t, anim
+    Fit(f, button)
     f:Hide()
     return f
 end
 
-local function Light(button, reason)
+local function Light(button, reason, over)
     local f = lights[button]
+    -- made ahead, out of combat, so a proc in the middle of a fight has a light waiting
+    if not f and not (InCombatLockdown and InCombatLockdown()) then f = Make(button, over); lights[button] = f end
     if not reason then
         if f and f.reason then f.reason = nil; f.anim:Stop(); f:Hide() end
         return
     end
-    if not f then
-        if InCombatLockdown and InCombatLockdown() then return end
-        f = Make(button); lights[button] = f
-    end
+    if not f then return end
+    if over then Fit(f, button) end
     if f.reason == reason then return end
     f.reason = reason
     local c = COLOUR[reason]
@@ -95,8 +110,42 @@ local function Each(fn)
     end
 end
 
+local THEIR_BARS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton", "MultiBarRightButton",
+    "MultiBarLeftButton", "MultiBar5Button", "MultiBar6Button", "MultiBar7Button" }
+
+local function Ready(id)
+    if not id or Secret(id) then return nil end
+    local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+    if name and not Secret(name) and B.AlertReady and B.AlertReady(name) then return "proc" end
+end
+
+-- the game lights its own procs on its own buttons, so only the alerts' ready abilities are ours to add
+local function TheirReason(button, stance)
+    if not button:IsVisible() then return nil end
+    if stance then return Ready(GetShapeshiftFormInfo and select(4, GetShapeshiftFormInfo(stance))) end
+    local slot = button.action
+    if Secret(slot) or type(slot) ~= "number" then return nil end
+    local kind, id = GetActionInfo(slot)
+    if Secret(kind) or kind ~= "spell" then return nil end
+    return Ready(id)
+end
+
+local function Theirs(button, stance)
+    if not button then return end
+    local ok, reason = pcall(TheirReason, button, stance)
+    reason = ok and reason or nil
+    -- nothing is made for a button that is not on screen (our bars have taken its place)
+    if reason or lights[button] or button:IsVisible() then Light(button, reason, true) end
+end
+
+local function GameGlows()
+    for _, prefix in ipairs(THEIR_BARS) do for i = 1, 12 do Theirs(_G[prefix .. i]) end end
+    for i = 1, 10 do Theirs(_G["StanceButton" .. i], i) end
+end
+
 function B.GlowRefresh()
-    if not B.GlowsOn() then Each(function(button) Light(button, nil) end); return end
+    GameGlows()
+    if not B.GlowsOn() then Each(function(button) if lights[button] then Light(button, nil) end end); return end
     local due = {}
     for _, d in ipairs(B.BuffsDue and B.BuffsDue() or {}) do due[d.name] = true end
     local now = GetTime()

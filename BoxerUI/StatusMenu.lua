@@ -1108,7 +1108,7 @@ do
         end
 
         local f = Icon("BoxerUIFriendsButton", "Interface\\FriendsFrame\\UI-Toast-FriendOnlineIcon", "Friends online",
-            function() if _G.ToggleFriendsFrame then pcall(ToggleFriendsFrame, 1) end end,
+            function() if B.Friends then B.Friends() elseif _G.ToggleFriendsFrame then pcall(ToggleFriendsFrame, 1) end end,
             function()
                 local n, names = Online()
                 if n == 0 then GameTooltip:AddLine("Nobody is on.", 0.6, 0.6, 0.6) end
