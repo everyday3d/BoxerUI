@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.35.1
+
+### Fixed
+- The map on the lower right tab no longer goes black. With the panel pinned and faded, the game stopped drawing the map and left only your arrow. The map now stays at full strength while the rest of the panel fades.
+
 ## 1.35.0
 
 ### New

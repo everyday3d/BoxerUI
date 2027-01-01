@@ -39,13 +39,13 @@ local function Parts(key)
             list[#list + 1] = _G.DetailsBaseFrame1
             list[#list + 1] = _G.DetailsRowFrame1
         end
-        -- dimming the map tab: the map and its words go faint with the panel
+        -- dimming the map tab: its words go faint with the panel. The minimap itself never does: at less than full strength
+        -- the game stops drawing its ground and leaves only your arrow, which looks like a black map.
         if B.MapTabOpen and B.MapTabOpen() then
             local view = _G.BoxerUIZoneMap
             list[#list + 1] = _G.BoxerUIMapLowWords
             if B.RoutesDocked then list[#list + 1] = _G.ForeverDungeonRoutesMini
-            elseif view and view.IsShown and view:IsShown() then list[#list + 1] = view
-            else list[#list + 1] = _G.Minimap end
+            elseif view and view.IsShown and view:IsShown() then list[#list + 1] = view end
         end
     elseif key == "tracker" then
         list[#list + 1] = _G.Questie_BaseFrame
