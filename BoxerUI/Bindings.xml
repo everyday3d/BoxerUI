@@ -5,4 +5,10 @@
     <Binding name="HEYO_PALETTE">
         SlashCmdList["HEYO"]("go")
     </Binding>
+    <Binding name="BOXERUI_JOURNAL" header="BOXERUI">
+        SlashCmdList["BOXERUI"]("journal")
+    </Binding>
+    <Binding name="BOXERUI_REMEMBER">
+        SlashCmdList["BOXERUI"]("journal add")
+    </Binding>
 </Bindings>

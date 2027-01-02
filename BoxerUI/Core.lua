@@ -293,6 +293,8 @@ local function Command(msg)
     elseif cmd == "glow" then B.SetGlow(not B.GlowOn())
     elseif cmd == "alerts" then B.AlertCommand(rest)
     elseif cmd == "friends" then B.Friends()
+    elseif cmd == "journal" then B.JournalCommand(rest)
+    elseif cmd == "campfire" then B.Campfire(true)
     elseif cmd == "deaths" then B.DeathCommand(rest)
     elseif cmd == "find" or cmd == "lfg" then B.Finder.Toggle()
     elseif cmd == "backup" then

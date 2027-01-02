@@ -665,6 +665,7 @@ local function BuildNow()
     frame:SetBackdropColor(0.04 * BoxerUITint[1], 0.04 * BoxerUITint[2], 0.06 * BoxerUITint[3], (DB() and DB().bagsAlpha) or 0.92)
     frame:SetBackdropBorderColor(0.6, 0.6, 0.7, 1)
     if addon.Look then addon.Look.Backdrop(frame, (DB() and DB().bagsAlpha) or 0.92) end
+    if addon.SkinWindow then addon.SkinWindow(frame) end          -- Bagtastic's looks (Skins.lua)
     local pos = DB() and DB().bagsPos
     if isBank then
         frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -80, 110)      -- placed beside the bag window each time the bank opens
@@ -796,6 +797,9 @@ local function BuildNow()
     end)
     panel:Action("Add a category...", function() panel:Hide(); AskName() end)
     panel:Head("Looks")
+    if addon.NextSkin then
+        panel:Choice("Bag look", "INV_Misc_Bag_08", function() return addon.SkinChosen().name end, addon.NextSkin)
+    end
     panel:Choice("Item size", "INV_Misc_Spyglass_02", function() return tostring(SZ) end,
         function() local v = (DB().bagsItemSize or 37) + 5; if v > 47 then v = 27 end; DB().bagsItemSize = v end)
     panel:Choice("Background", "INV_Fabric_Silk_01", function() return math.floor(((DB().bagsAlpha or 0.92) * 100) + 0.5) .. "%" end,

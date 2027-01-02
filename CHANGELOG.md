@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.38.0
+
+Fully quit and restart the game after updating (there are new files).
+
+### New
+- An adventure journal (/boxer journal, the dog menu, or a key of your own): your days written up as you play, with level ups, zones, deaths, close calls, dungeon recaps, rares, firsts and duels.
+- People pages: who you grouped, traded and fought with, what you did together, your own note, and friend or foe marks. A Nearby list, a pop-up when you see someone you know, a line on their tooltip, and "remember them" on the right-click menu.
+- Your path inked on the world map, and dots where you keep meeting someone.
+- Keepsakes: paw print stamps on big days, your first herb, fish and feather pressed in the pages, a ribbon for the best friend of the week and a postcard stamp for each new zone.
+- Campfire mode: sit still somewhere restful and a little fire sums up how your session went.
+- Switches for all of it, in the options and on two new tour cards. Counting the days you whisper someone starts off, and the words are never kept.
+
+### Changed
+- Gear that is an upgrade wears the game's green arrow.
+
+The game hides the combat log, so "who got me" means enemy players who had you targeted when you fell. Long quest chains need Questie.
+
 ## 1.37.0
 
 Fully quit and restart the game after updating (there is a new file).

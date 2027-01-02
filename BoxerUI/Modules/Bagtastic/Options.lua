@@ -24,6 +24,10 @@ local CHECKS = {
         function(db) return db.bagsNewSection ~= false end,
         function(db, v) if v then db.bagsNewSection = nil else db.bagsNewSection = false end end,
         "Fresh loot sits together at the top." },
+    { "A green arrow on gear that is better than what I wear",
+        function(db) return db.gearAdvisor ~= false and db.gearArrows ~= false end,
+        function(db, v) if v then db.gearAdvisor, db.gearArrows = nil, nil else db.gearArrows = false end end,
+        "Scored for your class and spec." },
     { "Item tooltips show how many I have in bags, bank, mail and worn",
         function(db) return db.itemTooltip ~= false end,
         function(db, v) db.itemTooltip = v end,
@@ -54,7 +58,8 @@ local CHECKS = {
         "Buy and swap bank bags from there." },
 }
 -- which column each sits in, and the heading over the first of a group
-local WHERE = { { 1, "The window" }, { 1 }, { 1 }, { 1, "Counting" }, { 1 }, { 2, "Vendors and loot" }, { 2 }, { 2 }, { 2 }, { 2, "At the bank" } }
+local WHERE = { { 1, "The window" }, { 1 }, { 1 }, { 1 }, { 1, "Counting" }, { 1 }, { 2, "Vendors and loot" }, { 2 }, { 2 }, { 2 }, { 2, "At the bank" } }
+if ADDON == "BoxerUI" then table.remove(CHECKS, 4); table.remove(WHERE, 4) end          -- BoxerUI marks upgrades itself
 
 local boxes, built, page = {}, false, nil
 
@@ -79,6 +84,46 @@ local function Build()
             if db and not addon.bagsQuiet then row[3](db, self:GetChecked() and true or false) end
             addon.OptionsRefresh()
         end)
+    end
+    -- the bag looks, each shown as it is
+    if addon.SkinPictures then
+        local low = math.min(page.y[1], page.y[2])
+        page.y[1], page.y[2] = low, low
+        page:Heading(1, "Bag look")
+        page.y[2] = page.y[1]
+        local _, y = page:Take(1, 96, 8)
+        page.y[2] = page.y[1]
+        local tiles = {}
+        local function Mark(chosen)
+            for _, t in ipairs(tiles) do
+                local on = t.key == chosen.key
+                for _, line in ipairs(t.lines) do line:SetShown(on) end
+                t.name:SetTextColor(on and 0.5 or 0.8, on and 0.88 or 0.82, on and 0.83 or 0.86)
+            end
+        end
+        for i, skin in ipairs(addon.Skins) do
+            local t = CreateFrame("Button", nil, page.body)
+            t.tile, t.key = true, skin.key
+            t:SetSize(152, 96); t:SetPoint("TOPLEFT", 10 + (i - 1) * 162, y)
+            local art = CreateFrame("Frame", nil, t)
+            art:SetSize(146, 70); art:SetPoint("TOP", 0, -3)
+            local set = addon.SkinPictures(art, 20)
+            set.Skin(skin.key); set.Fit(146, 70)
+            t.lines = {}
+            for n, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+                local line = t:CreateTexture(nil, "OVERLAY")
+                line:SetColorTexture(0.5, 0.88, 0.83, 1)
+                line:SetPoint(side[1]); line:SetPoint(side[2])
+                if n < 3 then line:SetHeight(2) else line:SetWidth(2) end
+                t.lines[n] = line
+            end
+            t.name = t:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            t.name:SetPoint("BOTTOM", 0, 6); t.name:SetText(skin.name)
+            t:SetScript("OnClick", function() addon.SetSkin(skin.key) end)
+            tiles[i] = t
+        end
+        addon.SkinWatch(Mark)
+        Mark(addon.SkinChosen())
     end
     page:Button(1, "Open my bags", 150, function() addon.Command("") end)
     page:Button(1, "Put the bag window back", 150, function() addon.Command("reset") end)

@@ -14,6 +14,7 @@ local L = ns.L
 local Print = addon.Print
 
 local function DB() return addon.GetDB() end
+if ADDON == "Bagtastic" and addon.bagsQuiet then return end          -- Forever Lazy is in charge and scores gear itself
 
 --------------------------------------------------------------------------------
 -- The game's stat names, as short keys
@@ -750,10 +751,16 @@ local function Mark(button, link)
         m = CreateFrame("Frame", nil, button)
         m:SetAllPoints()
         m:SetFrameLevel((button:GetFrameLevel() or 1) + 5)
-        local text = m:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
-        text:SetPoint("TOPRIGHT", -1, -1)
-        text:SetText("^")
-        text:SetTextColor(0.2, 1, 0.2)
+        if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("bags-greenarrow") then
+            local arrow = m:CreateTexture(nil, "OVERLAY")
+            arrow:SetAtlas("bags-greenarrow", true)
+            arrow:SetPoint("BOTTOMRIGHT", -1, 1)
+        else
+            local text = m:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+            text:SetPoint("TOPRIGHT", -1, -1)
+            text:SetText("^")
+            text:SetTextColor(0.2, 1, 0.2)
+        end
         marks[button] = m
     end
     if m then m:SetShown(show) end
