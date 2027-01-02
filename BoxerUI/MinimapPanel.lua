@@ -763,6 +763,7 @@ local function Pieces(map)
     end
     return out
 end
+B.MapPieces = Pieces
 
 local function Where(map, unit)
     local pos = C_Map.GetPlayerMapPosition(map, unit)

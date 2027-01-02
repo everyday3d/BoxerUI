@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.39.0
+
+Fully quit and restart the game after updating (there is a new picture).
+
+### New
+- The journal's "Places I have been" are old Polaroids now: the game's own map of each zone as the photo, filling in as you explore, with the name written underneath.
+- Hundreds of new journal lines: over a hundred just for finding new places, and many more for levels, deaths, loot, duels, dungeons, quests and quiet days.
+
+### Fixed
+- A busy day now runs on to the next page instead of being cut off with "...".
+- The journal's title fits its plate.
+
 ## 1.38.1
 
 ### Fixed

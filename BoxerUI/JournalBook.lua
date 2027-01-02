@@ -5,6 +5,7 @@ local B = ns.B
 
 local MEDIA = "Interface\\AddOns\\BoxerUI\\media\\ledger_"
 local ROWS = 9
+local ROOM = 206                                          -- how tall the writing on one page may be
 local INK, FAINT, RED, GOLD = { 0.16, 0.08, 0.02 }, { 0.27, 0.16, 0.05 }, { 0.5, 0.15, 0.1 }, { 1, 0.85, 0.48 }
 
 local book
@@ -44,6 +45,39 @@ local function People()
     return out
 end
 
+-- A long day runs on over as many pages as it needs, so nothing is cut off with "..."
+local cache = setmetatable({}, { __mode = "k" })
+local function Height(text)
+    book.measure:SetText(text)
+    local h = book.measure.GetStringHeight and book.measure:GetStringHeight()
+    if type(h) == "number" and h > 0 then return h end
+    local rows = 0
+    for line in (text .. "\n"):gmatch("(.-)\n") do rows = rows + math.max(1, math.ceil(#line / 28)) end
+    return rows * 15
+end
+
+local function Sheets(d)
+    local lines = B.JournalDay(d)
+    local key = table.concat(lines, "\n")
+    local c = cache[d]
+    if c and c.key == key then return c end
+    c = { key = key }
+    local text
+    for _, line in ipairs(lines) do
+        local longer = text and (text .. "\n" .. line) or line
+        if text and Height(longer) > ROOM then
+            c[#c + 1] = { d = d, text = text }
+            text = line
+        else
+            text = longer
+        end
+    end
+    c[#c + 1] = { d = d, text = text or "", last = true }
+    for i = 2, #c do c[i].more = true end
+    cache[d] = c
+    return c
+end
+
 local function SaveNote()
     if book and chosen then B.JournalNote(chosen, book.note:GetText()) end
 end
@@ -74,7 +108,7 @@ local function Build()
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -4, -36)
 
-    f.title = Say(f, 22, 256, 36, "CENTER", GOLD); f.title:SetText("Adventure Journal")
+    f.title = Say(f, 19, 256, 36, "CENTER", GOLD); f.title:SetText("Adventure Journal")
     f.storyTab = Word(f, "My story", 14, "TOPLEFT", 58, 446, GOLD, function() SaveNote(); view = "story"; B.JournalDraw() end)
     f.peopleTab = Word(f, "People", 14, "TOPRIGHT", 454, 446, GOLD, function() view = "people"; B.JournalDraw() end)
 
@@ -109,8 +143,21 @@ local function Build()
     f.stamps = {}
     for i = 1, 6 do
         local x, y = 276 + ((i - 1) % 2) * 96, 126 + math.floor((i - 1) / 2) * 90
-        f.stamps[i] = { art = Picture("stamps", 90, 72, x, y), word = Own(Say(f, 10, x + 45, y + 72, "TOP", INK)) }
+        -- an old Polaroid: the card, the place in its window, the years on top and the name underneath
+        local function Layer(level, w, h, dx, dy)
+            local t = Own(f:CreateTexture(nil, "ARTWORK", nil, level))
+            t:SetSize(w, h); t:SetPoint("TOPLEFT", x + dx, -(y + dy))
+            return t
+        end
+        local card, photo, age = Layer(2, 88, 86, 0, 0), Layer(3, 76, 54, 6, 6), Layer(6, 88, 86, 0, 0)
+        card:SetTexture(art .. "polaroid"); card:SetTexCoord(0, 1, 0, 0.5)
+        age:SetTexture(art .. "polaroid"); age:SetTexCoord(0, 1, 0.5, 1)
+        photo:SetTexture(art .. "stamps")
+        local word = Own(Say(f, 10, x + 44, y + 72, "CENTER", INK))
+        if word.SetFont then word:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 9, "") end
+        f.stamps[i] = { art = photo, card = card, age = age, word = word, x = x, y = y, bits = {}, own = Own }
     end
+    for _, slot in ipairs(f.stamps) do slot.word:SetWidth(82) end
     f.stampPage = Own(Say(f, 11, 372, 420, "TOP", FAINT))
 
     f.mark = Word(f, "", 13, "TOPLEFT", 280, 420, RED, function() if chosen then B.JournalNextMark(chosen); B.JournalDraw() end end)
@@ -123,7 +170,9 @@ local function Build()
         B.JournalDraw()
     end)
 
-    -- story: a day on each page
+    -- story: a day on each page, running on to the next when it was a busy one
+    f.measure = Say(f, 12, 46, 146, "TOPLEFT", INK, 186)
+    f.measure:SetSpacing(2); f.measure:SetAlpha(0)
     f.days = {}
     for i, x in ipairs({ 46, 280 }) do
         local d = {}
@@ -134,9 +183,9 @@ local function Build()
         d.paws = {}
         for n = 1, 3 do
             local art = f:CreateTexture(nil, "ARTWORK", nil, 3)
-            art:SetTexture("Interface\\AddOns\\BoxerUI\\media\\keep_paw"); art:SetSize(46, 46)
-            art:SetPoint("TOPLEFT", x + (n - 1) * 62 + 6, n == 2 and -366 or -358)
-            local word = Say(f, 10, x + (n - 1) * 62 + 29, 416, "TOP", FAINT)
+            art:SetTexture("Interface\\AddOns\\BoxerUI\\media\\keep_paw"); art:SetSize(40, 40)
+            art:SetPoint("TOPLEFT", x + (n - 1) * 62 + 9, n == 2 and -361 or -356)
+            local word = Say(f, 10, x + (n - 1) * 62 + 29, 402, "TOP", FAINT)
             d.paws[n] = { art = art, word = word }
         end
         f.days[i] = d
@@ -193,18 +242,22 @@ function B.JournalDraw()
     local keeps = view == "keeps"
     book.keepTab.words:SetTextColor(keeps and 1 or 0.7, keeps and 1 or 0.6, keeps and 1 or 0.35)
 
-    local days = B.JournalBook().days
-    local last = math.max(0, math.ceil(#days / 2) - 1)
-    spread = math.max(0, math.min(spread, last))
-    -- spread 0 is the newest pair; each page keeps its day
-    local first = math.max(1, #days - 1 - spread * 2)
+    local days, pages = B.JournalBook().days, {}
+    if story then
+        for _, d in ipairs(days) do for _, sheet in ipairs(Sheets(d)) do pages[#pages + 1] = sheet end end
+    end
+    local last = math.max(0, math.ceil(#pages / 2) - 1)
+    if story then spread = math.max(0, math.min(spread, last)) end
+    -- spread 0 is the newest pair of pages
+    local first = math.max(1, #pages - 1 - spread * 2)
     for i, page in ipairs(book.days) do
-        local d = days[first + i - 1]
+        local sheet = pages[first + i - 1]
+        local d = sheet and sheet.d
         page.head:SetText(d and ("Day " .. d.n) or "")
-        page.where:SetText(d and (d.date .. ", " .. d.zone) or "")
-        page.body:SetText(d and table.concat(B.JournalDay(d), "\n") or (#days == 0 and i == 1 and "Nothing written yet. Off you go!" or ""))
+        page.where:SetText(d and (d.date .. ", " .. d.zone .. (sheet.more and " (more)" or "")) or "")
+        page.body:SetText(sheet and sheet.text or (#days == 0 and i == 1 and "Nothing written yet. Off you go!" or ""))
         for _, part in ipairs({ page.head, page.where, page.body }) do part:SetShown(story) end
-        local paws = d and B.JournalPaws and B.JournalPaws(d) or {}
+        local paws = sheet and sheet.last and B.JournalPaws and B.JournalPaws(d) or {}
         for n, paw in ipairs(page.paws) do
             local mark = story and paws[n]
             paw.art:SetShown(mark and true or false); paw.word:SetShown(mark and true or false)
@@ -272,6 +325,24 @@ function B.JournalDraw()
     if not (book.note.HasFocus and book.note:HasFocus()) then book.note:SetText(p.note or "") end
 end
 
+-- the zone's own map in the Polaroid's window
+local function Paint(slot, zone)
+    local art = zone and B.JournalZoneArt and B.JournalZoneArt(zone, 76, 54)
+    for i, p in ipairs(art or {}) do
+        local t = slot.bits[i]
+        if not t then
+            t = slot.own(book:CreateTexture(nil, "ARTWORK", nil, 4))
+            slot.bits[i] = t
+        end
+        t:SetDrawLayer("ARTWORK", p.level == 1 and 5 or 4)
+        t:SetTexture(p.file); t:SetVertexColor(1, 0.9, 0.74); t:SetTexCoord(p.l, p.r, p.t, p.b); t:SetSize(p.w, p.h)
+        t:ClearAllPoints(); t:SetPoint("TOPLEFT", book, "TOPLEFT", slot.x + 6 + p.x, -(slot.y + 6 + p.y))
+        t:SetShown(true)
+    end
+    for i = #(art or {}) + 1, #slot.bits do slot.bits[i]:SetShown(false) end
+    return art ~= nil
+end
+
 function B.JournalDrawKeeps()
     local kept = B.JournalBook().keeps or {}
     for i, slot in ipairs(book.pressed) do
@@ -289,8 +360,15 @@ function B.JournalDrawKeeps()
     top = math.max(0, math.min(top, pages - 1))
     for i, slot in ipairs(book.stamps) do
         local zone = places[top * 6 + i]
-        slot.art:SetShown(zone ~= nil); slot.word:SetShown(zone ~= nil)
-        if zone then slot.art:SetTexCoord(B.JournalStampAt(zone)); slot.word:SetText(zone) end
+        for _, part in ipairs({ slot.card, slot.age, slot.word }) do part:SetShown(zone ~= nil) end
+        -- the game's map is the photo; somewhere it has none gets our painted picture of the place
+        local mapped = Paint(slot, zone)
+        slot.art:SetShown(zone ~= nil and not mapped)
+        if zone then
+            local l, r, t, b = B.JournalStampAt(zone)
+            slot.art:SetTexCoord(l + 26 / 1024, r - 26 / 1024, t + 30 / 1024, b - 30 / 1024)
+            slot.word:SetText(zone)
+        end
     end
     book.stampPage:SetText(#places == 0 and "Go somewhere new!" or pages > 1 and ("page " .. (top + 1) .. " of " .. pages .. " (mouse wheel)") or "")
 end

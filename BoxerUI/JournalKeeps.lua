@@ -105,9 +105,52 @@ for i, name in ipairs(ZONES) do PICTURE[name] = i end
 
 -- the stamp's place on the 1024 sheet: left, right, top, bottom
 function B.JournalStampAt(zone)
-    local i = (PICTURE[zone] or #ZONES + 1) - 1
+    local i = (zone and PICTURE[zone] or #ZONES + 1) - 1
     local x, y = (i % 4) * 256, math.floor(i / 4) * 204
     return x / 1024, (x + 256) / 1024, y / 1024, (y + 204) / 1024
+end
+
+-- The game's own map of a zone, for its stamp. The painting fills in as the zone gets explored.
+local ids
+local function MapNamed(zone)
+    if not (C_Map and C_Map.GetMapChildrenInfo and C_Map.GetMapInfo and C_Map.GetBestMapForUnit) then return end
+    if not ids then
+        local root = C_Map.GetBestMapForUnit("player")
+        local info = root and C_Map.GetMapInfo(root)
+        while info and (info.parentMapID or 0) > 0 do
+            root = info.parentMapID
+            info = C_Map.GetMapInfo(root)
+        end
+        local all = root and C_Map.GetMapChildrenInfo(root, nil, true)
+        if not all or #all == 0 then return end
+        ids = {}
+        for _, m in ipairs(all) do
+            -- a zone wins over a cave or a floor of the same name
+            if m.name and (m.mapType == 3 or not ids[m.name]) then ids[m.name] = m.mapID end
+        end
+    end
+    return ids[zone]
+end
+
+-- the pieces of the picture, cut to fill a w by h window: each with its file, place, size and texture corner
+function B.JournalZoneArt(zone, w, h)
+    local map = B.MapPieces and MapNamed(zone)
+    local pieces = map and B.MapPieces(map)
+    if not pieces or #pieces == 0 then return end
+    local scale = math.max(w / pieces.w, h / pieces.h)
+    local left, top = (pieces.w - w / scale) / 2, (pieces.h - h / scale) / 2
+    local right, bottom = left + w / scale, top + h / scale
+    local out = {}
+    for _, p in ipairs(pieces) do
+        local x1, y1 = math.max(p.x, left), math.max(p.y, top)
+        local x2, y2 = math.min(p.x + p.w, right, pieces.w), math.min(p.y + p.h, bottom, pieces.h)
+        if x2 > x1 and y2 > y1 then
+            out[#out + 1] = { file = p.file, level = p.level, x = (x1 - left) * scale, y = (y1 - top) * scale,
+                w = (x2 - x1) * scale, h = (y2 - y1) * scale,
+                l = p.r * (x1 - p.x) / p.w, r = p.r * (x2 - p.x) / p.w, t = p.b * (y1 - p.y) / p.h, b = p.b * (y2 - p.y) / p.h }
+        end
+    end
+    return out
 end
 
 function B.JournalStamps()
