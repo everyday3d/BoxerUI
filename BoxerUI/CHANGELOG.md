@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.38.1
+
+### Fixed
+- The journal's inked path no longer vanishes from the world map: it draws over OpenMap's seamless world, in the right places, and shows your walks from every zone.
+- Questie's quest marks on the lower right map sit on the game's own mark again, so one giver shows one "!".
+
 ## 1.38.0
 
 Fully quit and restart the game after updating (there are new files).

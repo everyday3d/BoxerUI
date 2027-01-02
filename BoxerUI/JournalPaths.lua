@@ -92,39 +92,90 @@ local function Dot(i)
     return d
 end
 
--- draw one map's ink on a sheet `w` by `h`, `zoom` being how much the map is scaled on screen
-function B.PathDraw(map, w, h, zoom)
-    local path = (B.JournalBook().paths or {})[map]
+local MOSTLINES, MOSTDOTS = 2500, 200
+
+-- OpenMap paints one seamless world over the map and swaps the map underneath as the view moves
+local function Stitched()
+    local api = _G.OpenMapAPI
+    if api and api.IsStitched and api.CanvasFromWorldPos and api.IsStitched() then return api end
+end
+
+-- where a map's corner falls on the canvas, asked of OpenMap by way of the game's world position
+local function Corner(api, map, x, y)
+    local continent, pos = C_Map.GetWorldPosFromMapPos(map, CreateVector2D(x, y))
+    if not (Readable(continent) and pos) then return end
+    local wx, wy = pos.x, pos.y
+    if pos.GetXY then wx, wy = pos:GetXY() end
+    return api.CanvasFromWorldPos(continent, Readable(wx), Readable(wy))
+end
+
+-- how a map's points land on the canvas: offset and size, or nothing when it has no place on it
+local function Frame(api, map, host)
+    if not api then
+        if map == host then return 0, 0, 1, 1 end
+        return
+    end
+    if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end
+    local ax, ay = Corner(api, map, 0, 0)
+    local bx, by = Corner(api, map, 1, 1)
+    if ax and ay and bx and by then return ax, ay, bx - ax, by - ay end
+end
+
+-- which maps to ink: just the one shown, or all of them on the seamless world, the ones in front of me first
+local function Maps(api, host)
+    if not api then return { host } end
+    local out, had = {}, {}
+    local function Add(map) if map and not had[map] then had[map] = true; out[#out + 1] = map end end
+    Add(host)
+    Add(B.JournalWhere())
+    local rest = {}
+    for map in pairs(B.JournalBook().paths or {}) do rest[#rest + 1] = map end
+    table.sort(rest)
+    for _, map in ipairs(rest) do Add(map) end
+    return out
+end
+
+-- draw the ink on a sheet `w` by `h` laid over the map `host`, `zoom` being how much it is scaled on screen
+function B.PathDraw(host, w, h, zoom)
+    local api = Stitched()
     local thin = 2.5 / math.max(0.1, zoom or 1)
-    local n = 0
-    if B.PathsOn() and path then
-        for i = 3, #path, 2 do
-            local ax, ay, bx, by = path[i - 2], path[i - 1], path[i], path[i + 1]
-            if ax >= 0 and bx >= 0 then
-                n = n + 1
-                local l = lines[n]
-                if not l then l = sheet:CreateLine(nil, "ARTWORK"); lines[n] = l end
-                l:SetColorTexture(INK[1], INK[2], INK[3], 0.75)
-                l:SetThickness(thin)
-                l:SetStartPoint("TOPLEFT", sheet, ax / 1000 * w, -ay / 1000 * h)
-                l:SetEndPoint("TOPLEFT", sheet, bx / 1000 * w, -by / 1000 * h)
-                l:Show()
+    local size = 10 / math.max(0.1, zoom or 1)
+    local paths = B.JournalBook().paths or {}
+    local n, k = 0, 0
+    for _, map in ipairs(Maps(api, host)) do
+        local left, top, wide, tall = Frame(api, map, host)
+        if left then
+            local function At(x, y) return (left + wide * x) * w, -(top + tall * y) * h end
+            local path = B.PathsOn() and paths[map]
+            for i = path and #path - 1 or 0, 3, -2 do                   -- newest first
+                if n >= MOSTLINES then break end
+                local ax, ay, bx, by = path[i - 2], path[i - 1], path[i], path[i + 1]
+                if ax >= 0 and bx >= 0 then
+                    n = n + 1
+                    local l = lines[n]
+                    if not l then l = sheet:CreateLine(nil, "ARTWORK"); lines[n] = l end
+                    l:SetColorTexture(INK[1], INK[2], INK[3], 0.75)
+                    l:SetThickness(thin)
+                    l:SetStartPoint("TOPLEFT", sheet, At(ax / 1000, ay / 1000))
+                    l:SetEndPoint("TOPLEFT", sheet, At(bx / 1000, by / 1000))
+                    l:Show()
+                end
+            end
+            for _, m in ipairs((B.PathsOn() or B.mapPerson) and B.JournalMarks(map) or {}) do
+                if k >= MOSTDOTS then break end
+                k = k + 1
+                local d = Dot(k)
+                d.text, d.day = m.text, m.day
+                d:SetSize(size, size); d.rim:SetSize(size * 1.35, size * 1.35); d.face:SetSize(size, size)
+                d.face:SetVertexColor(m.colour[1], m.colour[2], m.colour[3])
+                d:ClearAllPoints(); d:SetPoint("CENTER", sheet, "TOPLEFT", At(m.x, m.y))
+                d:Show()
             end
         end
     end
     for i = n + 1, #lines do lines[i]:Hide() end
-    local marks = (B.PathsOn() or B.mapPerson) and B.JournalMarks(map) or {}
-    local size = 10 / math.max(0.1, zoom or 1)
-    for i, m in ipairs(marks) do
-        local d = Dot(i)
-        d.text, d.day = m.text, m.day
-        d:SetSize(size, size); d.rim:SetSize(size * 1.35, size * 1.35); d.face:SetSize(size, size)
-        d.face:SetVertexColor(m.colour[1], m.colour[2], m.colour[3])
-        d:ClearAllPoints(); d:SetPoint("CENTER", sheet, "TOPLEFT", m.x * w, -m.y * h)
-        d:Show()
-    end
-    for i = #marks + 1, #dots do dots[i]:Hide() end
-    return n, #marks
+    for i = k + 1, #dots do dots[i]:Hide() end
+    return n, k
 end
 
 local function Overlay()
@@ -135,21 +186,24 @@ local function Overlay()
     sheet = CreateFrame("Frame", nil, canvas)
     sheet.tile = true
     sheet:SetAllPoints()
-    sheet:SetFrameLevel((canvas:GetFrameLevel() or 1) + 8)
     local wait = 0
     sheet:SetScript("OnShow", function() drawn, wait = nil, 1 end)
     sheet:SetScript("OnUpdate", function(_, gone)
         wait = wait + gone
         local id = map.GetMapID and map:GetMapID()
         local zoom = canvas:GetScale()
-        local key = tostring(id) .. " " .. math.floor((zoom or 1) * 100)
-        if id and (key ~= drawn or wait >= STEP) then
+        local api = Stitched()
+        local key = tostring(id) .. " " .. math.floor((zoom or 1) * 100) .. (api and " stitched" or "")
+        if id and ((key ~= drawn and wait >= 0.1) or wait >= STEP) then
             drawn, wait = key, 0
+            -- above the map's own art (its explored ground is a pin layer from 2000 up) and above OpenMap's painting
+            local level = (canvas:GetFrameLevel() or 1) + 2100
+            local art = api and api.ArtTopLevel and api.ArtTopLevel()
+            sheet:SetFrameLevel(math.min(9900, math.max(level, (tonumber(art) or 0) + 5)))
             pcall(B.PathDraw, id, sheet:GetWidth(), sheet:GetHeight(), zoom)
         end
     end)
 end
-
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(STEP, function() pcall(Walk) end) end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")

@@ -466,15 +466,16 @@ function B.MapInside(x, y, width, corner, height)
 end
 -- where each mark was last put by its own addon: every adjustment starts from there, so none adds up
 local home, shifted = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
--- on the lower right tab the picture is seen higher than the map frame says it is (measured on screen: from 18 under the
--- panel's top). The part clear of the button row and the bar at the foot: its middle and height, in the map's own units.
+-- on the lower right tab the game draws the map higher than its frame says. Where it puts you was measured on screen,
+-- against its own quest mark: 0.24 of the map's width under the panel's top. Marks are laid round that same spot, in a
+-- strip that stays clear of the button row. Its middle and height, in the map's own units.
 local function Picture(mm)
     local _, y, w, h = B.PanelRect("right")
     local _, cy = mm:GetCenter()
     if type(cy) ~= "number" then return end
     local ui, own = UIParent:GetEffectiveScale(), mm:GetEffectiveScale()
-    local tall = h - 44 - 50          -- between the button row and the bar at the foot
-    return ((y + h - 44 - tall / 2) * ui - cy * own) / own, tall * ui / own
+    local middle = y + h - math.floor(w - 20) * 0.24
+    return (middle * ui - cy * own) / own, (h - 102) * ui / own
 end
 local function Keep(icon, point, rel, relPoint, x, y)
     local mm = Map()
