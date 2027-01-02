@@ -155,7 +155,7 @@ local function Build()
         photo:SetTexture(art .. "stamps")
         local word = Own(Say(f, 10, x + 44, y + 72, "CENTER", INK))
         if word.SetFont then word:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 9, "") end
-        f.stamps[i] = { art = photo, card = card, age = age, word = word, x = x, y = y, bits = {}, own = Own }
+        f.stamps[i] = { art = photo, card = card, age = age, word = word, x = x, y = y, bits = {}, glow = {}, own = Own }
     end
     for _, slot in ipairs(f.stamps) do slot.word:SetWidth(82) end
     f.stampPage = Own(Say(f, 11, 372, 420, "TOP", FAINT))
@@ -335,11 +335,20 @@ local function Paint(slot, zone)
             slot.bits[i] = t
         end
         t:SetDrawLayer("ARTWORK", p.level == 1 and 5 or 4)
-        t:SetTexture(p.file); t:SetVertexColor(1, 0.9, 0.74); t:SetTexCoord(p.l, p.r, p.t, p.b); t:SetSize(p.w, p.h)
+        t:SetTexture(p.file); t:SetVertexColor(1, 0.97, 0.92); t:SetTexCoord(p.l, p.r, p.t, p.b); t:SetSize(p.w, p.h)
         t:ClearAllPoints(); t:SetPoint("TOPLEFT", book, "TOPLEFT", slot.x + 6 + p.x, -(slot.y + 6 + p.y))
         t:SetShown(true)
+        local g = slot.glow[i]
+        if not g then
+            g = slot.own(book:CreateTexture(nil, "ARTWORK", nil, 5))
+            g:SetBlendMode("ADD"); g:SetAlpha(0.08)
+            slot.glow[i] = g
+        end
+        g:SetTexture(p.file); g:SetTexCoord(p.l, p.r, p.t, p.b); g:SetSize(p.w, p.h)
+        g:ClearAllPoints(); g:SetPoint("TOPLEFT", book, "TOPLEFT", slot.x + 6 + p.x, -(slot.y + 6 + p.y))
+        g:SetShown(true)
     end
-    for i = #(art or {}) + 1, #slot.bits do slot.bits[i]:SetShown(false) end
+    for i = #(art or {}) + 1, #slot.bits do slot.bits[i]:SetShown(false); slot.glow[i]:SetShown(false) end
     return art ~= nil
 end
 

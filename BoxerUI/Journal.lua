@@ -39,7 +39,7 @@ end
 function B.JournalAdd(kind, a, b)
     if not B.JournalOn() then return end
     local d = Today()
-    local e = { k = kind, a = a, b = b, zone = Zone() }
+    local e = { k = kind, a = a, b = b, zone = Zone(), s = B.JournalBook().session }
     if B.JournalWhere then e.m, e.x, e.y = B.JournalWhere() end
     d.events[#d.events + 1] = e
     if B.RestTally then local rest = B.RestTally(); if rest[kind] then rest[kind] = rest[kind] + 1 end end

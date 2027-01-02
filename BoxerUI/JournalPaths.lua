@@ -44,18 +44,27 @@ function B.PathAdd(map, x, y)
     return true
 end
 
+-- The ink is for this play session only, so the map is clear again next time. A /reload is the same session.
+function B.PathSession(login)
+    local book = B.JournalBook()
+    if login or not book.session then
+        book.session = (book.session or 0) + 1
+        book.paths = {}
+    end
+end
+
 local function Walk()
     if not (B.JournalOn() and B.PathsOn()) then return end
     local map, x, y = B.JournalWhere()
     if map then B.PathAdd(map, x, y) end
 end
 
--- the marks on one map: every event that knows where it happened
+-- the marks on one map: this session's events that know where they happened
 function B.JournalMarks(map)
-    local out = {}
+    local out, now = {}, B.JournalBook().session
     for _, d in ipairs(B.JournalBook().days) do
         for i, e in ipairs(d.events) do
-            if e.m == map and MARKS[e.k] then out[#out + 1] = { x = e.x, y = e.y, colour = MARKS[e.k], text = B.JournalLine(e, d.n + i), day = d.n } end
+            if e.s == now and e.m == map and MARKS[e.k] then out[#out + 1] = { x = e.x, y = e.y, colour = MARKS[e.k], text = B.JournalLine(e, d.n + i), day = d.n } end
         end
     end
     local p = B.mapPerson and B.JournalBook().people[B.mapPerson]
@@ -207,4 +216,8 @@ end
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(STEP, function() pcall(Walk) end) end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:SetScript("OnEvent", function() pcall(Overlay) end)
+ev:SetScript("OnEvent", function(_, _, login)
+    pcall(B.PathSession, login == true)
+    drawn = nil
+    pcall(Overlay)
+end)

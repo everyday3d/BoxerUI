@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.39.1
+
+Fully quit and restart the game after updating.
+
+### New
+- The bag window's four looks are in BoxerUI too: Frosted glass, Leather satchel, Tackle box and Strongbox. Pick one with "Bag look" in the bag settings.
+
+### Changed
+- The inked path and its marks on the world map now last for one play session, so the map is clear again when you next log in. A /reload keeps them.
+- The Polaroid photos are brighter and clearer.
+
 ## 1.39.0
 
 Fully quit and restart the game after updating (there is a new picture).
